@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.apollo)
 }
 
 android {
@@ -15,6 +16,7 @@ android {
         versionName = "1.0"
 
         buildConfigField("boolean", "USE_MOCK_API", "true")
+        buildConfigField("String", "API_URL", "\"https://pickaroo-api.onrender.com/\"")
 
         testInstrumentationRunner = "com.example.pikaroo.PikarooTestRunner"
     }
@@ -54,6 +56,7 @@ android {
 }
 
 dependencies {
+    implementation(libs.apollo.runtime)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
@@ -95,4 +98,11 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
 
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+}
+
+apollo {
+    service("pickaroo") {
+        packageName.set("com.example.pikaroo.graphql.generated")
+        schemaFile.set(file("src/main/graphql/schema.graphqls"))
+    }
 }
