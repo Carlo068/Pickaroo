@@ -53,7 +53,7 @@ class PlaceOrderViewModel(
         val previousState = _state.value
         val acceptedQuoteId = previousState.acceptedQuoteId.takeIf {
             previousState.acceptedCart == cart.items && previousState.acceptedDelivery == delivery
-        }
+        } ?: cart.quoteId.takeIf { cart.isServerBacked && cart.quoteMode == delivery.method }
         _state.value = PlaceOrderUiState(isSaving = true)
         viewModelScope.launch {
             val saved = try {

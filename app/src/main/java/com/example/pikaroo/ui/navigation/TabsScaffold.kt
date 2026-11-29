@@ -44,6 +44,7 @@ import com.example.pikaroo.ui.orders.view.TrackingView
 import com.example.pikaroo.ui.cart.viewmodel.CartViewModel
 import androidx.compose.ui.res.stringResource
 import com.example.pikaroo.R
+import com.example.pikaroo.appContainer
 
 @Composable
 fun TabsScaffold(
@@ -57,7 +58,7 @@ fun TabsScaffold(
     val productosViewModel: ProductsViewModel = viewModel(factory = ProductsViewModel.Factory)
 
     val context = LocalContext.current
-    val cartViewModel: CartViewModel = viewModel(factory = CartViewModel.factory(context))
+    val cartViewModel: CartViewModel = viewModel(factory = CartViewModel.factory(context, context.appContainer().shopperCartRepository))
     val cartState by cartViewModel.uiState.collectAsState()
     val placeOrderViewModel: PlaceOrderViewModel = viewModel(factory = PlaceOrderViewModel.Factory)
     val placeState by placeOrderViewModel.state.collectAsState()
@@ -115,6 +116,7 @@ fun TabsScaffold(
                             nestedNavController.navigate(AppRoute.Receipt.create(order.id)) { launchSingleTop = true }
                         }
                     },
+                    onDeliveryMethodSelected = cartViewModel::refresh,
                     cartItemCount = cartState.itemCount,
                     onOpenCart = openCart
                 )

@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.pikaroo.ui.cart.data.CartPreferences
 import com.example.pikaroo.ui.cart.data.CartStorage
+import com.example.pikaroo.ui.cart.data.ShopperCartRepository
 import com.example.pikaroo.ui.cart.model.CartItem
 import com.example.pikaroo.ui.cart.model.CartUiState
 import com.example.pikaroo.ui.products.model.Product
@@ -14,17 +15,29 @@ import com.example.pikaroo.ui.cart.model.ComboDto
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.CancellationException
+import com.example.pikaroo.ui.order.model.DeliveryMethod
 
 /**
  * Dueño del carrito. Recibe un [CartStorage] para poder probarse sin Android
  * (en las pruebas se usa uno en memoria); en la app se usa [CartPreferences].
  */
-class CartViewModel(private val storage: CartStorage) : ViewModel() {
+class CartViewModel(private val storage: CartStorage, private val remote: ShopperCartRepository? = null) : ViewModel() {
+    private val remoteMutationMutex = Mutex()
 
-    private val _uiState = MutableStateFlow(CartUiState(storage.load()))
+    private val _uiState = MutableStateFlow(
+        if (remote == null) CartUiState(storage.load()) else CartUiState(isServerBacked = true, isLoading = true)
+    )
     val uiState: StateFlow<CartUiState> = _uiState.asStateFlow()
 
+    init { if (remote != null) refresh() }
+
     fun add(product: Product) {
+        if (remote != null) { mutate { remote.add(CartItem.from(product), 1) }; return }
         val items = _uiState.value.items
         val existing = items.find { it.cartKey == product.id }
         val updated = if (existing == null) {
@@ -36,6 +49,7 @@ class CartViewModel(private val storage: CartStorage) : ViewModel() {
     }
 
     fun add(combo: ComboDto) {
+        if (remote != null) { mutate { remote.add(CartItem.from(combo), 1) }; return }
         val existing = _uiState.value.items.find { it.cartKey == "package:${combo.id}" }
         val updated = if (existing == null) {
             _uiState.value.items + CartItem.from(combo)
@@ -46,23 +60,34 @@ class CartViewModel(private val storage: CartStorage) : ViewModel() {
     }
 
     fun increment(productId: String) {
+        if (remote != null) { changeQuantity(productId, 1); return }
         commit(_uiState.value.items.map {
             if (it.cartKey == productId) it.copy(quantity = it.quantity + 1) else it
         })
     }
 
     fun decrement(productId: String) {
+        if (remote != null) { changeQuantity(productId, -1); return }
         commit(_uiState.value.items
             .map { if (it.cartKey == productId) it.copy(quantity = it.quantity - 1) else it }
             .filter { it.quantity > 0 })
     }
 
     fun remove(productId: String) {
+        if (remote != null) {
+            val item = _uiState.value.items.find { it.cartKey == productId } ?: _uiState.value.unavailable
+                .find { it.cartKey == productId }
+                ?.let { CartItem(it.productId ?: it.packageId.orEmpty(), it.name, 0.0, "", it.quantity, packageId = it.packageId) }
+                ?: return
+            mutate { remote.remove(item, _uiState.value.quoteMode ?: DeliveryMethod.PICKUP) }
+            return
+        }
         commit(_uiState.value.items.filterNot { it.cartKey == productId })
     }
 
     /** Descuenta solo el snapshot confirmado: conserva artículos añadidos durante el guardado. */
     fun removeOrderedItems(ordered: List<CartItem>) {
+        if (remote != null) { refresh(_uiState.value.quoteMode ?: DeliveryMethod.PICKUP); return }
         val quantities = ordered.associate { it.cartKey to it.quantity }
         commit(_uiState.value.items.map {
             it.copy(quantity = it.quantity - (quantities[it.cartKey] ?: 0))
@@ -70,7 +95,36 @@ class CartViewModel(private val storage: CartStorage) : ViewModel() {
     }
 
     fun clear() {
+        if (remote != null) {
+            _uiState.value.items.toList().forEach { item -> mutate { remote.remove(item, DeliveryMethod.PICKUP) } }
+            return
+        }
         commit(emptyList())
+    }
+
+    fun refresh(mode: DeliveryMethod = DeliveryMethod.PICKUP) {
+        if (remote != null) mutate { remote.refresh(mode) }
+    }
+
+    private fun changeQuantity(key: String, delta: Int) {
+        val item = _uiState.value.items.find { it.cartKey == key } ?: return
+        val quantity = (item.quantity + delta).coerceAtLeast(0)
+        mutate { remote!!.setQuantity(item, quantity, _uiState.value.quoteMode ?: DeliveryMethod.PICKUP) }
+    }
+
+    private fun mutate(action: suspend () -> CartUiState) {
+        viewModelScope.launch {
+            try {
+                remoteMutationMutex.withLock {
+                    _uiState.value = _uiState.value.copy(isLoading = true, error = null)
+                    _uiState.value = action()
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.value = _uiState.value.copy(isLoading = false, error = error.message ?: "Unable to update cart")
+            }
+        }
     }
 
     private fun commit(items: List<CartItem>) {
@@ -79,8 +133,8 @@ class CartViewModel(private val storage: CartStorage) : ViewModel() {
     }
 
     companion object {
-        fun factory(context: Context): ViewModelProvider.Factory = viewModelFactory {
-            initializer { CartViewModel(CartPreferences(context.applicationContext)) }
+        fun factory(context: Context, remote: ShopperCartRepository? = null): ViewModelProvider.Factory = viewModelFactory {
+            initializer { CartViewModel(CartPreferences(context.applicationContext), remote) }
         }
     }
 }

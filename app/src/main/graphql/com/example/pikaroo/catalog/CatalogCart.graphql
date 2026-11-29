@@ -29,21 +29,31 @@ query CatalogPackages {
 }
 
 mutation AddToCart($productId: ID, $packageId: ID, $quantity: Int!) {
-  addToCart(productId: $productId, packageId: $packageId, quantity: $quantity) {
-    itemCount
-  }
+  addToCart(productId: $productId, packageId: $packageId, quantity: $quantity) { itemCount }
 }
 
-mutation ClearCart {
-  clearCart
+mutation SetCartItemQuantity($productId: ID, $packageId: ID, $quantity: Int!) {
+  setCartItemQuantity(productId: $productId, packageId: $packageId, quantity: $quantity) { itemCount }
+}
+
+mutation RemoveFromCart($productId: ID, $packageId: ID) {
+  removeFromCart(productId: $productId, packageId: $packageId) { itemCount }
 }
 
 query CartQuote($mode: OrderMode!) {
   cart(mode: $mode) {
+    store { id name deliveryFee freeDeliveryThreshold }
+    itemCount
+    items {
+      type
+      available
+      quantity
+      product { id name effectivePrice imageUrl stock store { id } }
+      package { id name price imageUrl availableStock store { id } }
+    }
+    unavailable { type productId packageId name quantity reason availableQuantity }
     quoteError
-    items { type quantity product { id } package { id } }
-    unavailable { name quantity reason }
-    quote { quoteId total }
+    quote { quoteId subtotal deliveryFee total mode }
   }
 }
 

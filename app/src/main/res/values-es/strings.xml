@@ -179,6 +179,9 @@
     <string name="common_back">Regresar</string>
     <string name="cart_title">Mi carrito</string>
     <string name="cart_empty_title">Tu carrito está vacío</string>
+    <string name="cart_loading_quote">Actualizando cotización del carrito…</string>
+    <string name="cart_remove_unavailable">Quitar artículo</string>
+    <string name="cart_refresh">Actualizar carrito</string>
     <string name="cart_empty_subtitle">Agrega productos para empezar tu pedido</string>
     <string name="cart_remove_description">Eliminar %1$s</string>
     <string name="cart_decrease_description">Quitar uno</string>

@@ -48,6 +48,7 @@ fun OrderView(
     onLookupOrder: (() -> Unit)? = null,
     onOpenLastOrder: (() -> Unit)? = null,
     onConfirmOrder: ((OrderState) -> Unit)? = null,
+    onDeliveryMethodSelected: (DeliveryMethod) -> Unit = {},
     onOpenCart: () -> Unit = {},
     viewModel: OrderViewModel = viewModel()
 ) {
@@ -166,14 +167,14 @@ fun OrderView(
                         icon = Icons.Default.Storefront,
                         title = stringResource(R.string.checkout_method_pickup),
                         subtitle = if (state.method == DeliveryMethod.PICKUP) stringResource(R.string.checkout_method_selected) else stringResource(R.string.checkout_method_pickup_hint),
-                        onClick = { if (!isSaving) viewModel.selectMethod(DeliveryMethod.PICKUP) }
+                        onClick = { if (!isSaving) { viewModel.selectMethod(DeliveryMethod.PICKUP); onDeliveryMethodSelected(DeliveryMethod.PICKUP) } }
                     )
                     DeliveryMethodCard(
                         modifier = Modifier.weight(1f),
                         icon = Icons.Default.LocalShipping,
                         title = stringResource(R.string.checkout_method_delivery),
                         subtitle = if (state.method == DeliveryMethod.DELIVERY) stringResource(R.string.checkout_method_selected) else stringResource(R.string.checkout_method_delivery_hint),
-                        onClick = { if (!isSaving) viewModel.selectMethod(DeliveryMethod.DELIVERY) }
+                        onClick = { if (!isSaving) { viewModel.selectMethod(DeliveryMethod.DELIVERY); onDeliveryMethodSelected(DeliveryMethod.DELIVERY) } }
                     )
                 }
                 Spacer(Modifier.height(20.dp))
@@ -214,9 +215,13 @@ fun OrderView(
                 Text(stringResource(R.string.checkout_total_line, formatPrice(state.total(cart))),
                     modifier = Modifier.testTag("checkout_total"),
                     fontWeight = FontWeight.Bold)
+                if (cart.isServerBacked && (cart.isLoading || cart.quoteMode != state.method)) {
+                    Text(stringResource(R.string.cart_loading_quote), color = Color.Gray)
+                }
+                if (cart.quoteError != null) Text(cart.quoteError, color = MaterialTheme.colorScheme.error)
                 Button(
                     onClick = { showReview = true },
-                    enabled = !isSaving && state.canReview(cart),
+                    enabled = !isSaving && state.canReview(cart) && cart.quoteReady && (!cart.isServerBacked || cart.quoteMode == state.method),
                     modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp)
                         .testTag("checkout_review")
                 ) { Text(if (isSaving) stringResource(R.string.checkout_saving) else stringResource(R.string.checkout_review_button)) }

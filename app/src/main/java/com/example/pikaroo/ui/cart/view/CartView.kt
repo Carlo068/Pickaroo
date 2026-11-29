@@ -67,6 +67,7 @@ fun CartView(
         onIncrement = cartViewModel::increment,
         onDecrement = cartViewModel::decrement,
         onRemove = cartViewModel::remove,
+        onRetry = { cartViewModel.refresh(state.quoteMode ?: com.example.pikaroo.ui.order.model.DeliveryMethod.PICKUP) },
         onCheckout = onCheckout
     )
 }
@@ -78,6 +79,7 @@ fun CartContent(
     onIncrement: (String) -> Unit,
     onDecrement: (String) -> Unit,
     onRemove: (String) -> Unit,
+    onRetry: () -> Unit = {},
     onCheckout: () -> Unit
 ) {
     Column(
@@ -111,6 +113,14 @@ fun CartContent(
             }
         }
 
+        if (state.isLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (state.error != null || state.quoteError != null) {
+            Column(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 20.dp, vertical = 8.dp)) {
+                Text(state.error ?: state.quoteError.orEmpty(), color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = onRetry) { Text(stringResource(R.string.cart_refresh)) }
+            }
+        }
+
         if (state.isEmpty) {
             EmptyCart(modifier = Modifier.weight(1f))
         } else {
@@ -126,6 +136,16 @@ fun CartContent(
                         onDecrement = { onDecrement(item.cartKey) },
                         onRemove = { onRemove(item.cartKey) }
                     )
+                }
+                items(state.unavailable, key = { "unavailable:${it.cartKey}" }) { item ->
+                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF3E0))) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                            Text(item.name, fontWeight = FontWeight.SemiBold)
+                            Text("Unavailable: ${item.reason.replace('_', ' ').lowercase()}", color = PikarooTextGray)
+                            Text("Available quantity: ${item.availableQuantity}", color = PikarooTextGray)
+                            TextButton(onClick = { onRemove(item.cartKey) }) { Text(stringResource(R.string.cart_remove_unavailable)) }
+                        }
+                    }
                 }
             }
             CartSummary(state = state, onCheckout = onCheckout)
@@ -319,6 +339,7 @@ private fun CartSummary(state: CartUiState, onCheckout: () -> Unit) {
             Spacer(modifier = Modifier.height(16.dp))
             Button(
                 onClick = onCheckout,
+                enabled = !state.isLoading && state.quoteReady && state.unavailable.isEmpty(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp)
