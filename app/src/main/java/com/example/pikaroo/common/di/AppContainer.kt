@@ -7,6 +7,7 @@ import com.example.pikaroo.ui.shop.data.ShopOrdersRepository
 import com.example.pikaroo.ui.shop.data.ApiShopOrdersRepository
 import com.example.pikaroo.BuildConfig
 import com.example.pikaroo.common.mock.MockPickarooApi
+import com.example.pikaroo.common.network.PickarooApolloClient
 import com.example.pikaroo.common.preferences.StringStore
 import com.example.pikaroo.ui.auth.data.AuthorizedCalls
 import com.example.pikaroo.ui.auth.data.SessionRepository
@@ -43,6 +44,8 @@ class AppContainer(
 ) {
 
     val sessionRepository: SessionRepository by lazy { SessionRepository(sessionStore) }
+
+    val apolloClient by lazy { PickarooApolloClient(sessionRepository).create() }
 
     val mockApi: MockPickarooApi by lazy(mockApiFactory)
 
