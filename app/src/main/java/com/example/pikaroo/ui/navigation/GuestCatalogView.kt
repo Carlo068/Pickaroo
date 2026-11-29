@@ -71,7 +71,7 @@ fun GuestCatalogView(onRequireLogin: () -> Unit) {
                     onAddToCart = { onRequireLogin() },
                     showCartButton = false
                 )
-                1 -> OffersView()
+                1 -> OffersView(productsViewModel) { onRequireLogin() }
                 else -> ProductsView(productsViewModel) { onRequireLogin() }
             }
         }

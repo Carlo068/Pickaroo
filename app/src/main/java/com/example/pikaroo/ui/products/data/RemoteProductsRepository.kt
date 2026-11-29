@@ -19,6 +19,7 @@ class RemoteProductsRepository(private val apollo: ApolloClient) : ProductsRepos
                 imageUrl = item.imageUrl.orEmpty(),
                 category = item.category.name,
                 storeId = item.store.id,
+                activeDiscountPercent = item.activeDiscountPercent,
             )
         }
 
