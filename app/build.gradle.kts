@@ -22,7 +22,9 @@ android {
     }
 
     buildTypes {
+        // Keep debug on deterministic local data; ship release against the deployed API.
         release {
+            buildConfigField("boolean", "USE_MOCK_API", "false")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
