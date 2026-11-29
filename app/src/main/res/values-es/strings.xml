@@ -107,6 +107,8 @@
 
     <!-- Offers -->
     <string name="offers_title">Ofertas</string>
+    <string name="offers_empty">No hay ofertas vigentes por ahora.</string>
+    <string name="offer_discount_badge">%1$d%% de descuento</string>
 
     <!-- User -->
     <string name="user_title">Usuario</string>

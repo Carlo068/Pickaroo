@@ -174,6 +174,22 @@ fun ProductCard(product: Product, onAdd: () -> Unit = {}) {
                 }
             }
 
+            if (product.activeDiscountPercent > 0.0) {
+                Surface(
+                    modifier = Modifier.align(Alignment.TopStart).padding(10.dp),
+                    color = PikarooOrange,
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.offer_discount_badge, product.activeDiscountPercent.toInt()),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp
+                    )
+                }
+            }
+
             // Add Button (YA USA DRY)
             IconButton(
                 onClick = onAdd,

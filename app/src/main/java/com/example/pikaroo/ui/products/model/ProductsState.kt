@@ -12,6 +12,7 @@ data class Product(
     @SerializedName("imageUrl", alternate = ["image_url", "image"]) val imageUrl: String,
     @SerializedName("category") val category: String,
     val storeId: String? = null,
+    val activeDiscountPercent: Double = 0.0,
 )
 
 data class ProductResponse(

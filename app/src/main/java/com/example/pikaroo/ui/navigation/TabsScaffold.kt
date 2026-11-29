@@ -92,7 +92,10 @@ fun TabsScaffold(
             }
 
             composable(AppRoute.Offers.route) {
-                OffersView()
+                OffersView(
+                    productsViewModel = productosViewModel,
+                    onAddToCart = cartViewModel::add
+                )
             }
 
             composable(AppRoute.Order.route) {
