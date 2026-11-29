@@ -17,6 +17,7 @@ import com.example.pikaroo.ui.auth.network.MockAuthenticator
 import com.example.pikaroo.ui.auth.network.RemoteAuthApi
 import com.example.pikaroo.ui.driver.data.ApiDriverRepository
 import com.example.pikaroo.ui.driver.data.DriverRepository
+import com.example.pikaroo.ui.driver.data.GraphQlDriverRepository
 import com.example.pikaroo.ui.driver.location.DriverLocationPreferences
 import com.example.pikaroo.ui.driver.location.DriverTracking
 import com.example.pikaroo.ui.driver.network.DriverApi
@@ -75,7 +76,10 @@ class AppContainer(
 
     val driverLocationPreferences: DriverLocationPreferences by lazy { DriverLocationPreferences(sessionStore) }
 
-    val driverRepository: DriverRepository by lazy { ApiDriverRepository(driverApi, authorizedCalls) }
+    val driverRepository: DriverRepository by lazy {
+        if (useMockApi) ApiDriverRepository(driverApi, authorizedCalls)
+        else GraphQlDriverRepository(apolloClient, authorizedCalls)
+    }
 
     val userRepository: UserRepository by lazy { ApiUserRepository(authApi, authorizedCalls) }
 

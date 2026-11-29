@@ -4,6 +4,7 @@ import com.example.pikaroo.ui.auth.data.AuthorizedCalls
 import com.example.pikaroo.ui.driver.model.AvailableOrderDto
 import com.example.pikaroo.ui.driver.model.DriverLocationRequest
 import com.example.pikaroo.ui.driver.network.DriverApi
+import com.example.pikaroo.ui.orders.model.DriverLocationDto
 import com.example.pikaroo.ui.orders.model.OrderDto
 import retrofit2.HttpException
 
@@ -20,6 +21,9 @@ interface DriverRepository {
     suspend fun deliver(orderId: String): OrderDto
 
     suspend fun reportLocation(orderId: String, lat: Double, lng: Double)
+
+    /** Última ubicación reportada para una entrega que está en reparto. */
+    suspend fun location(orderId: String): DriverLocationDto? = null
 }
 
 class ApiDriverRepository(
@@ -43,4 +47,6 @@ class ApiDriverRepository(
 
     override suspend fun reportLocation(orderId: String, lat: Double, lng: Double) =
         authorized.call { api.reportLocation(it, DriverLocationRequest(orderId, lat, lng)) }
+
+    override suspend fun location(orderId: String): DriverLocationDto? = null
 }
