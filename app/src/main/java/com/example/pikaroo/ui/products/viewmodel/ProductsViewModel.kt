@@ -11,14 +11,19 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.pikaroo.appContainer
 import com.example.pikaroo.ui.products.data.ProductsRepository
+import com.example.pikaroo.ui.products.data.ProductFavoritesRepository
 import com.example.pikaroo.ui.products.model.ALL_CATEGORIES
+import com.example.pikaroo.ui.products.model.FAVORITES_CATEGORY
 import com.example.pikaroo.ui.products.model.ProductsState
 import kotlinx.coroutines.launch
 import com.example.pikaroo.R
 import com.example.pikaroo.common.text.UiText
 
-class ProductsViewModel(private val repository: ProductsRepository) : ViewModel() {
-    var state by mutableStateOf(ProductsState())
+class ProductsViewModel(
+    private val repository: ProductsRepository,
+    private val favoritesRepository: ProductFavoritesRepository? = null
+) : ViewModel() {
+    var state by mutableStateOf(ProductsState(favoriteProductIds = favoritesRepository?.favorites().orEmpty()))
         private set
 
     init {
@@ -62,6 +67,8 @@ class ProductsViewModel(private val repository: ProductsRepository) : ViewModel(
     fun selectCategory(category: String) {
         val filtered = if (category == ALL_CATEGORIES) {
             state.products
+        } else if (category == FAVORITES_CATEGORY) {
+            state.products.filter { it.id in state.favoriteProductIds }
         } else {
             state.products.filter { it.category == category }
         }
@@ -71,9 +78,21 @@ class ProductsViewModel(private val repository: ProductsRepository) : ViewModel(
         )
     }
 
+    /** Returns false for guests, whose favorite action should route to sign-in. */
+    fun toggleFavorite(productId: String): Boolean {
+        val favorites = favoritesRepository?.toggle(productId) ?: return false
+        state = state.copy(
+            favoriteProductIds = favorites,
+            filteredProducts = if (state.selectedCategory == FAVORITES_CATEGORY) {
+                state.products.filter { it.id in favorites }
+            } else state.filteredProducts
+        )
+        return true
+    }
+
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer { ProductsViewModel(appContainer().productsRepository) }
+            initializer { ProductsViewModel(appContainer().productsRepository, appContainer().productFavoritesRepository) }
         }
     }
 }

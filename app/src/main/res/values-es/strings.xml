@@ -96,6 +96,8 @@
     <string name="home_categories_see_all">Ver todas</string>
     <string name="home_products">Productos</string>
     <string name="home_products_see_all">Ver todos</string>
+    <string name="home_favorites">Favoritos</string>
+    <string name="home_favorites_see_all">Ver favoritos</string>
     <string name="home_products_empty">No hay productos disponibles</string>
     <string name="home_products_no_results">No se encontraron productos</string>
     <string name="home_products_error">No se pudieron cargar los productos: %1$s</string>
@@ -119,8 +121,11 @@
     <string name="products_subtitle">Encuentra todo lo que necesitas</string>
     <string name="products_error">Error: %1$s</string>
     <string name="products_category_all">Todos</string>
+    <string name="product_favorites">Favoritos</string>
     <string name="products_error_unknown">Error desconocido</string>
     <string name="product_add_description">Añadir %1$s</string>
+    <string name="product_add_favorite_description">Agregar %1$s a favoritos</string>
+    <string name="product_remove_favorite_description">Quitar %1$s de favoritos</string>
     <string name="product_stock_count">Disponibles: %1$d</string>
     <string name="product_out_of_stock">Agotado</string>
     <string name="product_out_of_stock_named">%1$s está agotado</string>

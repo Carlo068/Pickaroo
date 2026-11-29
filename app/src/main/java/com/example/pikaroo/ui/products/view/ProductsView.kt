@@ -12,6 +12,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -29,6 +31,7 @@ import coil.compose.SubcomposeAsyncImage
 import coil.compose.SubcomposeAsyncImageContent
 import com.example.pikaroo.ui.products.model.Product
 import com.example.pikaroo.ui.products.model.ALL_CATEGORIES
+import com.example.pikaroo.ui.products.model.FAVORITES_CATEGORY
 import com.example.pikaroo.ui.products.viewmodel.ProductsViewModel
 import com.example.pikaroo.ui.theme.PikarooBackground
 import com.example.pikaroo.ui.theme.PikarooOrange
@@ -41,9 +44,13 @@ import com.example.pikaroo.common.text.asString
 @Composable
 fun ProductsView(
     viewModel: ProductsViewModel = viewModel(factory = ProductsViewModel.Factory),
-    onAddToCart: (Product) -> Unit = {}
+    onAddToCart: (Product) -> Unit = {},
+    onToggleFavorite: (Product) -> Unit = {}
 ) {
     val state = viewModel.state
+    val categories = if (state.favoriteProductIds.isEmpty()) state.categories else {
+        listOf(ALL_CATEGORIES, FAVORITES_CATEGORY) + state.categories.drop(1)
+    }
 
     Column(
         modifier = Modifier
@@ -76,7 +83,7 @@ fun ProductsView(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(vertical = 8.dp)
         ) {
-            items(state.categories) { category ->
+            items(categories) { category ->
                 val isSelected = state.selectedCategory == category
                 Surface(
                     modifier = Modifier.clickable { viewModel.selectCategory(category) },
@@ -86,7 +93,11 @@ fun ProductsView(
                     shadowElevation = if (isSelected) 4.dp else 1.dp
                 ) {
                     Text(
-                        text = if (category == ALL_CATEGORIES) stringResource(R.string.products_category_all) else category,
+                        text = when (category) {
+                            ALL_CATEGORIES -> stringResource(R.string.products_category_all)
+                            FAVORITES_CATEGORY -> stringResource(R.string.product_favorites)
+                            else -> category
+                        },
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
                         color = if (isSelected) Color.White else Color.Black,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
@@ -132,7 +143,12 @@ fun ProductsView(
                 contentPadding = PaddingValues(bottom = 24.dp)
             ) {
                 items(state.filteredProducts) { product ->
-                    ProductCard(product = product, onAdd = { onAddToCart(product) })
+                    ProductCard(
+                        product = product,
+                        isFavorite = product.id in state.favoriteProductIds,
+                        onToggleFavorite = { onToggleFavorite(product) },
+                        onAdd = { onAddToCart(product) }
+                    )
                 }
             }
         }
@@ -140,7 +156,12 @@ fun ProductsView(
 }
 
 @Composable
-fun ProductCard(product: Product, onAdd: () -> Unit = {}) {
+fun ProductCard(
+    product: Product,
+    isFavorite: Boolean = false,
+    onToggleFavorite: () -> Unit = {},
+    onAdd: () -> Unit = {}
+) {
     val outOfStock = product.stock == 0
     Card(
         modifier = Modifier
@@ -152,14 +173,19 @@ fun ProductCard(product: Product, onAdd: () -> Unit = {}) {
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column {
-                ProductImage(
-                    imageUrl = product.imageUrl,
-                    contentDescription = product.name,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(140.dp)
-                        .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
-                )
+                Box(modifier = Modifier.fillMaxWidth().height(140.dp)) {
+                    ProductImage(
+                        imageUrl = product.imageUrl,
+                        contentDescription = product.name,
+                        modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                    )
+                    ProductFavoriteButton(
+                        productName = product.name,
+                        isFavorite = isFavorite,
+                        onClick = onToggleFavorite,
+                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
+                    )
+                }
                 
                 Column(modifier = Modifier.fillMaxWidth().weight(1f).padding(12.dp)) {
                     Text(
@@ -241,6 +267,30 @@ fun ProductCard(product: Product, onAdd: () -> Unit = {}) {
                 )
             }
         }
+    }
+}
+
+@Composable
+fun ProductFavoriteButton(
+    productName: String,
+    isFavorite: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    IconButton(
+        onClick = onClick,
+        modifier = modifier.size(38.dp).background(Color.White.copy(alpha = 0.94f), CircleShape)
+    ) {
+        Icon(
+            imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+            contentDescription = stringResource(
+                if (isFavorite) R.string.product_remove_favorite_description
+                else R.string.product_add_favorite_description,
+                productName
+            ),
+            tint = PikarooOrange,
+            modifier = Modifier.size(21.dp)
+        )
     }
 }
 

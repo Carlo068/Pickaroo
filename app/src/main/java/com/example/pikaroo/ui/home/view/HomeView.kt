@@ -3,6 +3,7 @@ package com.example.pikaroo.ui.home.view
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import com.example.pikaroo.ui.products.model.ALL_CATEGORIES
+import com.example.pikaroo.ui.products.model.FAVORITES_CATEGORY
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -34,6 +35,7 @@ import com.example.pikaroo.ui.products.model.Product
 import com.example.pikaroo.ui.products.viewmodel.ProductsViewModel
 import com.example.pikaroo.ui.products.view.formatMxn
 import com.example.pikaroo.ui.products.view.ProductImage
+import com.example.pikaroo.ui.products.view.ProductFavoriteButton
 import com.example.pikaroo.ui.theme.PikarooOrange
 import com.example.pikaroo.ui.theme.PikarooTextGray
 import java.text.Normalizer
@@ -49,6 +51,7 @@ fun HomeView(
     cartItemCount: Int = 0,
     onOpenCart: () -> Unit = {},
     onAddToCart: (Product) -> Unit = {},
+    onToggleFavorite: (Product) -> Unit = {},
     showCartButton: Boolean = true
 ) {
     val state = viewModel.state
@@ -242,9 +245,33 @@ fun HomeView(
                 }
 
                 else -> {
-                    items(visibleProducts) { product ->
-                        HomeProductCard(product = product, onAdd = { onAddToCart(product) })
+                    items(visibleProducts, key = { it.id }) { product ->
+                        HomeProductCard(
+                            product = product,
+                            isFavorite = product.id in state.favoriteProductIds,
+                            onToggleFavorite = { onToggleFavorite(product) },
+                            onAdd = { onAddToCart(product) }
+                        )
                     }
+                }
+            }
+
+            val favoriteProducts = state.products.filter { it.id in state.favoriteProductIds }
+            if (favoriteProducts.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    HomeSectionHeader(
+                        title = stringResource(R.string.home_favorites),
+                        action = stringResource(R.string.home_favorites_see_all),
+                        onClick = { onOpenProducts(FAVORITES_CATEGORY) }
+                    )
+                }
+                items(favoriteProducts, key = { "favorite-${it.id}" }) { product ->
+                    HomeProductCard(
+                        product = product,
+                        isFavorite = true,
+                        onToggleFavorite = { onToggleFavorite(product) },
+                        onAdd = { onAddToCart(product) }
+                    )
                 }
             }
         }
@@ -428,7 +455,12 @@ private fun HomePortfolioCard(portfolio: HomePortfolio) {
 }
 
 @Composable
-private fun HomeProductCard(product: Product, onAdd: () -> Unit) {
+private fun HomeProductCard(
+    product: Product,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
+    onAdd: () -> Unit
+) {
     val outOfStock = product.stock == 0
     Card(
         modifier = Modifier
@@ -446,6 +478,12 @@ private fun HomeProductCard(product: Product, onAdd: () -> Unit) {
                     imageUrl = product.imageUrl,
                     contentDescription = product.name,
                     modifier = Modifier.fillMaxSize()
+                )
+                ProductFavoriteButton(
+                    productName = product.name,
+                    isFavorite = isFavorite,
+                    onClick = onToggleFavorite,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
                 )
                 if (product.activeDiscountPercent > 0.0) {
                     Surface(

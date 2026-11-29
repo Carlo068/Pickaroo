@@ -98,6 +98,8 @@
     <string name="home_categories_see_all">See all</string>
     <string name="home_products">Products</string>
     <string name="home_products_see_all">See all</string>
+    <string name="home_favorites">Favorites</string>
+    <string name="home_favorites_see_all">See favorites</string>
     <string name="home_products_empty">No products available</string>
     <string name="home_products_no_results">No products found</string>
     <string name="home_products_error">Couldn\'t load the products: %1$s</string>
@@ -121,8 +123,11 @@
     <string name="products_subtitle">Find everything you need</string>
     <string name="products_error">Error: %1$s</string>
     <string name="products_category_all">All</string>
+    <string name="product_favorites">Favorites</string>
     <string name="products_error_unknown">Unknown error</string>
     <string name="product_add_description">Add %1$s</string>
+    <string name="product_add_favorite_description">Add %1$s to favorites</string>
+    <string name="product_remove_favorite_description">Remove %1$s from favorites</string>
     <string name="product_stock_count">%1$d in stock</string>
     <string name="product_out_of_stock">Out of stock</string>
     <string name="product_out_of_stock_named">%1$s is out of stock</string>
