@@ -1,6 +1,7 @@
 package com.example.pikaroo.ui.cart
 
 import com.example.pikaroo.ui.cart.model.CartItem
+import com.example.pikaroo.ui.cart.model.ComboDto
 import com.example.pikaroo.ui.cart.viewmodel.CartViewModel
 import com.example.pikaroo.ui.products.model.Product
 import org.junit.Assert.assertEquals
@@ -58,6 +59,20 @@ class CartViewModelTest {
 
         assertEquals(listOf("1", "2"), viewModel.uiState.value.items.map { it.productId })
         assertEquals(5.50, viewModel.uiState.value.subtotal, 0.0001)
+    }
+
+    @Test
+    fun `package cart lines keep a separate identity and persist their type`() {
+        val combo = ComboDto("1", "Family pack", "", 20.0, "", "store-1", "Central")
+
+        viewModel.add(combo)
+        viewModel.increment("package:1")
+
+        val item = viewModel.uiState.value.items.single()
+        assertEquals("1", item.packageId)
+        assertEquals("store-1", item.storeId)
+        assertEquals(2, item.quantity)
+        assertEquals(listOf(item), storage.saved)
     }
 
     @Test

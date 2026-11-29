@@ -2,6 +2,8 @@ package com.example.pikaroo.ui.order
 
 import com.example.pikaroo.MainDispatcherRule
 import com.example.pikaroo.ui.cart.FakeCartStorage
+import com.example.pikaroo.ui.cart.data.CartCheckoutRepository
+import com.example.pikaroo.ui.cart.data.CartPriceChangedException
 import com.example.pikaroo.ui.cart.model.*
 import com.example.pikaroo.ui.cart.viewmodel.CartViewModel
 import com.example.pikaroo.ui.order.model.*
@@ -24,6 +26,20 @@ private class CreationRepository : OrdersRepository {
     override suspend fun get(id: String): OrderDto = error("Unexpected get")
     override suspend fun listMine(): List<OrderDto> = error("Unexpected list")
     override suspend fun events(id: String): List<OrderEventDto> = error("Unexpected events")
+}
+
+private class ReconfirmingCheckout(private val order: OrderDto) : CartCheckoutRepository {
+    val acceptedQuoteIds = mutableListOf<String?>()
+    override suspend fun checkout(
+        items: List<CartItem>,
+        delivery: OrderState,
+        idempotencyKey: String,
+        acceptedQuoteId: String?,
+    ): OrderDto {
+        acceptedQuoteIds += acceptedQuoteId
+        if (acceptedQuoteId == null) throw CartPriceChangedException("quote-new", 9.5)
+        return order
+    }
 }
 
 class PlaceOrderViewModelTest {
@@ -73,6 +89,23 @@ class PlaceOrderViewModelTest {
         vm.place(CartUiState(), delivery) { fail("Should not save") }
         vm.place(cart, OrderState(DeliveryMethod.DELIVERY, " ")) { fail("Should not save") }
         assertTrue(repository.requests.isEmpty())
+    }
+
+    @Test fun `changed quote requires confirmation and reuses the accepted quote`() = runTest {
+        val checkout = ReconfirmingCheckout(order())
+        val vm = PlaceOrderViewModel(CreationRepository(), checkout)
+        var successes = 0
+
+        vm.place(cart, delivery) { successes++ }
+        runCurrent()
+        assertEquals(9.5, vm.state.value.updatedQuoteTotal!!, 0.0)
+        assertEquals("quote-new", vm.state.value.acceptedQuoteId)
+        assertEquals(0, successes)
+
+        vm.place(cart, delivery) { successes++ }
+        runCurrent()
+        assertEquals(listOf(null, "quote-new"), checkout.acceptedQuoteIds)
+        assertEquals(1, successes)
     }
 
     @Test fun `items added while an order saves are preserved`() {

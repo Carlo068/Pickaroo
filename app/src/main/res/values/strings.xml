@@ -216,6 +216,7 @@
     <string name="checkout_lookup_qr">Look up by QR</string>
     <string name="checkout_last_order">Last order</string>
     <string name="checkout_save_error">Couldn\'t save your order. Your cart is still there. Please try again.</string>
+    <string name="checkout_price_changed">The price changed. Review the updated total and confirm again.</string>
 
     <!-- Common messages -->
     <string name="error_offline_retry">No connection. Please try again.</string>

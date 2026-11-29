@@ -1,0 +1,62 @@
+query CatalogCategories {
+  categories { id name sortOrder }
+}
+
+query CatalogProducts {
+  products(activeOnly: true, limit: 100, offset: 0) {
+    id
+    name
+    description
+    effectivePrice
+    imageUrl
+    category { name }
+    store { id }
+  }
+}
+
+query CatalogPackages {
+  packages(activeOnly: true) {
+    id
+    name
+    description
+    price
+    imageUrl
+    store { id name }
+  }
+}
+
+mutation AddToCart($productId: ID, $packageId: ID, $quantity: Int!) {
+  addToCart(productId: $productId, packageId: $packageId, quantity: $quantity) {
+    itemCount
+  }
+}
+
+mutation ClearCart {
+  clearCart
+}
+
+query CartQuote($mode: OrderMode!) {
+  cart(mode: $mode) {
+    quoteError
+    items { type quantity product { id } package { id } }
+    unavailable { name quantity reason }
+    quote { quoteId total }
+  }
+}
+
+mutation CheckoutCart($input: CheckoutCartInput!) {
+  checkoutCart(input: $input) {
+    id
+    number
+    user { id }
+    mode
+    store { id name address { street city lat lng } }
+    deliveryAddress { street city lat lng }
+    status
+    items { name quantity unitPrice discountPercent lineTotal product { id } package { id } }
+    subtotal
+    deliveryFee
+    total
+    createdAt
+  }
+}

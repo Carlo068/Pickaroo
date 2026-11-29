@@ -34,7 +34,9 @@ class ProductsViewModel(private val repository: ProductsRepository) : ViewModel(
                 
                 Log.d("ProductsViewModel", "Productos recibidos: ${products.size}")
                 
-                val categories = listOf(ALL_CATEGORIES) + products.map { it.category }.distinct().sorted()
+                val remoteCategories = repository.getCategories()
+                val categoryNames = remoteCategories.ifEmpty { products.map { it.category }.distinct().sorted() }
+                val categories = listOf(ALL_CATEGORIES) + categoryNames
                 
                 state = state.copy(
                     products = products,

@@ -216,6 +216,7 @@
     <string name="checkout_lookup_qr">Consultar QR</string>
     <string name="checkout_last_order">Último pedido</string>
     <string name="checkout_save_error">No se pudo guardar el pedido. Tu carrito sigue disponible. Intenta de nuevo.</string>
+    <string name="checkout_price_changed">El precio cambió. Revisa el nuevo total y confirma de nuevo.</string>
 
     <!-- Common messages -->
     <string name="error_offline_retry">Sin conexión. Intenta de nuevo.</string>

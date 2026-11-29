@@ -44,6 +44,7 @@ fun OrderView(
     cart: CartUiState = CartUiState(),
     isSaving: Boolean = false,
     saveError: UiText? = null,
+    updatedQuoteTotal: Double? = null,
     onLookupOrder: (() -> Unit)? = null,
     onOpenLastOrder: (() -> Unit)? = null,
     onConfirmOrder: ((OrderState) -> Unit)? = null,
@@ -62,7 +63,7 @@ fun OrderView(
                         R.string.checkout_review_message,
                         if (state.method == DeliveryMethod.PICKUP) stringResource(R.string.checkout_review_pickup)
                         else stringResource(R.string.checkout_review_delivery, state.address.trim()),
-                        formatPrice(state.total(cart)),
+                        formatPrice(updatedQuoteTotal ?: state.total(cart)),
                         stringResource(
                             if (state.method == DeliveryMethod.PICKUP) R.string.checkout_pay_in_store
                             else R.string.checkout_pay_on_delivery

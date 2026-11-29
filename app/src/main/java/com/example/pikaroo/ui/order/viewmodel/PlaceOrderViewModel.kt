@@ -10,6 +10,9 @@ import com.example.pikaroo.ui.cart.model.CartUiState
 import com.example.pikaroo.ui.order.model.DeliveryMethod
 import com.example.pikaroo.ui.order.model.OrderState
 import com.example.pikaroo.ui.orders.data.OrdersRepository
+import com.example.pikaroo.ui.cart.data.CartCheckoutRepository
+import com.example.pikaroo.ui.cart.data.CartPriceChangedException
+import com.example.pikaroo.ui.cart.model.CartItem
 import com.example.pikaroo.ui.orders.model.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,9 +22,19 @@ import java.util.UUID
 import com.example.pikaroo.R
 import com.example.pikaroo.common.text.UiText
 
-data class PlaceOrderUiState(val isSaving: Boolean = false, val error: UiText? = null)
+data class PlaceOrderUiState(
+    val isSaving: Boolean = false,
+    val error: UiText? = null,
+    val updatedQuoteTotal: Double? = null,
+    val acceptedQuoteId: String? = null,
+    val acceptedCart: List<CartItem>? = null,
+    val acceptedDelivery: OrderState? = null,
+)
 
-class PlaceOrderViewModel(private val orders: OrdersRepository) : ViewModel() {
+class PlaceOrderViewModel(
+    private val orders: OrdersRepository,
+    private val cartCheckout: CartCheckoutRepository? = null,
+) : ViewModel() {
     private val _state = MutableStateFlow(PlaceOrderUiState())
     val state = _state.asStateFlow()
     private var pending: CreateOrderRequest? = null
@@ -37,13 +50,26 @@ class PlaceOrderViewModel(private val orders: OrdersRepository) : ViewModel() {
         val request = pending?.takeIf { it.copy(requestId = "") == draft }
             ?: draft.copy(requestId = UUID.randomUUID().toString())
         pending = request
+        val previousState = _state.value
+        val acceptedQuoteId = previousState.acceptedQuoteId.takeIf {
+            previousState.acceptedCart == cart.items && previousState.acceptedDelivery == delivery
+        }
         _state.value = PlaceOrderUiState(isSaving = true)
         viewModelScope.launch {
             val saved = try {
-                orders.create(request)
+                cartCheckout?.checkout(cart.items, delivery, request.requestId, acceptedQuoteId) ?: orders.create(request)
             } catch (e: CancellationException) {
                 _state.value = PlaceOrderUiState()
                 throw e
+            } catch (e: CartPriceChangedException) {
+                _state.value = PlaceOrderUiState(
+                    error = UiText.Res(R.string.checkout_price_changed),
+                    updatedQuoteTotal = e.total,
+                    acceptedQuoteId = e.quoteId,
+                    acceptedCart = cart.items.toList(),
+                    acceptedDelivery = delivery,
+                )
+                return@launch
             } catch (_: Exception) {
                 _state.value = PlaceOrderUiState(error = UiText.Res(R.string.checkout_save_error))
                 return@launch
@@ -57,7 +83,7 @@ class PlaceOrderViewModel(private val orders: OrdersRepository) : ViewModel() {
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer { PlaceOrderViewModel(appContainer().ordersRepository) }
+            initializer { PlaceOrderViewModel(appContainer().ordersRepository, appContainer().cartCheckoutRepository) }
         }
     }
 }
