@@ -55,6 +55,10 @@ class ProductsViewModel(private val repository: ProductsRepository) : ViewModel(
         }
     }
 
+    fun retry() {
+        if (!state.isLoading) fetchProducts()
+    }
+
     fun selectCategory(category: String) {
         val filtered = if (category == ALL_CATEGORIES) {
             state.products

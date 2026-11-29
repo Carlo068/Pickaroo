@@ -50,6 +50,7 @@
     <string name="mode_switch_to_driver">Switch to driver mode</string>
     <string name="mode_switch_to_customer">Switch to customer mode</string>
     <string name="common_logout">Log out</string>
+    <string name="common_retry">Retry</string>
 
     <!-- Shop -->
     <string name="shop_home_title">Shop mode</string>
