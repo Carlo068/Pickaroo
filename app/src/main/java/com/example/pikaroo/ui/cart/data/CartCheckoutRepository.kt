@@ -8,13 +8,15 @@ import com.apollographql.apollo.api.Optional
 import com.example.pikaroo.graphql.generated.AddToCartMutation
 import com.example.pikaroo.graphql.generated.CartQuoteQuery
 import com.example.pikaroo.graphql.generated.CheckoutCartMutation
-import com.example.pikaroo.graphql.generated.ClearCartMutation
+import com.example.pikaroo.graphql.generated.SetCartItemQuantityMutation
+import com.example.pikaroo.graphql.generated.RemoveFromCartMutation
 import com.example.pikaroo.graphql.generated.type.CheckoutCartInput
 import com.example.pikaroo.graphql.generated.type.LocationInput
 import com.example.pikaroo.graphql.generated.type.OrderMode
 import com.example.pikaroo.ui.auth.data.AuthorizedCalls
 import com.example.pikaroo.ui.cart.model.CartItem
 import com.example.pikaroo.ui.cart.model.CartUiState
+import com.example.pikaroo.ui.cart.model.UnavailableCartItem
 import com.google.gson.JsonObject
 import com.example.pikaroo.ui.order.model.DeliveryMethod
 import com.example.pikaroo.ui.order.model.OrderState
@@ -40,10 +42,64 @@ interface CartCheckoutRepository {
     ): OrderDto
 }
 
+interface ShopperCartRepository {
+    suspend fun refresh(mode: DeliveryMethod): CartUiState
+    suspend fun add(item: CartItem, quantity: Int): CartUiState
+    suspend fun setQuantity(item: CartItem, quantity: Int, mode: DeliveryMethod): CartUiState
+    suspend fun remove(item: CartItem, mode: DeliveryMethod): CartUiState
+}
+
 class GraphQlCartCheckoutRepository(
     private val apollo: ApolloClient,
     private val authorized: AuthorizedCalls,
-) : CartCheckoutRepository {
+) : CartCheckoutRepository, ShopperCartRepository {
+
+    override suspend fun refresh(mode: DeliveryMethod): CartUiState = authorized.call { fetchCart(mode) }
+
+    override suspend fun add(item: CartItem, quantity: Int): CartUiState = authorized.call {
+        apollo.mutation(AddToCartMutation(
+            productId = Optional.present(item.productId.takeUnless { item.packageId != null }),
+            packageId = Optional.present(item.packageId), quantity = quantity,
+        )).execute().requireData()
+        fetchCart(DeliveryMethod.PICKUP)
+    }
+
+    override suspend fun setQuantity(item: CartItem, quantity: Int, mode: DeliveryMethod): CartUiState = authorized.call {
+        apollo.mutation(SetCartItemQuantityMutation(
+            productId = Optional.present(item.productId.takeUnless { item.packageId != null }),
+            packageId = Optional.present(item.packageId), quantity = quantity,
+        )).execute().requireData()
+        fetchCart(mode)
+    }
+
+    override suspend fun remove(item: CartItem, mode: DeliveryMethod): CartUiState = authorized.call {
+        apollo.mutation(RemoveFromCartMutation(
+            productId = Optional.present(item.productId.takeUnless { item.packageId != null }),
+            packageId = Optional.present(item.packageId),
+        )).execute().requireData()
+        fetchCart(mode)
+    }
+
+    private suspend fun fetchCart(mode: DeliveryMethod): CartUiState {
+        val apiMode = if (mode == DeliveryMethod.DELIVERY) OrderMode.DELIVERY else OrderMode.PICKUP
+        val cart = apollo.query(CartQuoteQuery(apiMode)).execute().requireData().cart
+        return CartUiState(
+            items = cart.items.mapNotNull { line ->
+                val product = line.product
+                val pkg = line.`package`
+                when {
+                    product != null -> CartItem(product.id, product.name, product.effectivePrice, product.imageUrl.orEmpty(), line.quantity, storeId = product.store.id, availableQuantity = product.stock)
+                    pkg != null -> CartItem(pkg.id, pkg.name, pkg.price, pkg.imageUrl.orEmpty(), line.quantity, packageId = pkg.id, storeId = pkg.store.id, availableQuantity = pkg.availableStock)
+                    else -> null
+                }
+            },
+            unavailable = cart.unavailable.map { UnavailableCartItem(it.productId, it.packageId, it.name, it.quantity, it.reason.name, it.availableQuantity) },
+            serverItemCount = cart.itemCount, storeId = cart.store?.id, storeName = cart.store?.name,
+            quoteId = cart.quote?.quoteId, quoteSubtotal = cart.quote?.subtotal,
+            quoteDeliveryFee = cart.quote?.deliveryFee, quoteTotal = cart.quote?.total,
+            quoteMode = mode, quoteError = cart.quoteError, isServerBacked = true,
+        )
+    }
 
     override suspend fun checkout(
         items: List<CartItem>,
@@ -55,7 +111,6 @@ class GraphQlCartCheckoutRepository(
             require(items.isNotEmpty()) { "The cart is empty" }
             val mode = if (delivery.method == DeliveryMethod.DELIVERY) OrderMode.DELIVERY else OrderMode.PICKUP
             val quoteId = acceptedQuoteId ?: run {
-                syncCart(items)
                 val quote = apollo.query(CartQuoteQuery(mode)).execute().requireData().cart
                 if (quote.unavailable.isNotEmpty()) {
                     throw IllegalStateException("Some cart items are no longer available")
@@ -64,11 +119,6 @@ class GraphQlCartCheckoutRepository(
                 val freshQuote = quote.quote ?: throw IllegalStateException("The API could not create a checkout quote")
                 val freshQuoteId = freshQuote.quoteId
                     ?: throw IllegalStateException("The API could not issue a checkout quote ID")
-                val localCart = CartUiState(items)
-                val displayedTotal = if (delivery.method == DeliveryMethod.DELIVERY) localCart.total else localCart.subtotal
-                if (kotlin.math.abs(freshQuote.total - displayedTotal) >= 0.01) {
-                    throw CartPriceChangedException(freshQuoteId, freshQuote.total)
-                }
                 freshQuoteId
             }
             val input = checkoutInput(items, delivery, mode, idempotencyKey, quoteId)
@@ -86,19 +136,6 @@ class GraphQlCartCheckoutRepository(
             }
             order.toOrderDto()
         }
-
-    private suspend fun syncCart(items: List<CartItem>) {
-        apollo.mutation(ClearCartMutation()).execute().requireData()
-        items.forEach { item ->
-            apollo.mutation(
-                AddToCartMutation(
-                    productId = Optional.present(item.productId.takeUnless { item.packageId != null }),
-                    packageId = Optional.present(item.packageId),
-                    quantity = item.quantity,
-                )
-            ).execute().requireData()
-        }
-    }
 
     private fun checkoutInput(
         items: List<CartItem>,

@@ -104,4 +104,8 @@ class AppContainer(
     val cartCheckoutRepository: CartCheckoutRepository? by lazy {
         if (useMockApi) null else GraphQlCartCheckoutRepository(apolloClient, authorizedCalls)
     }
+
+    val shopperCartRepository: com.example.pikaroo.ui.cart.data.ShopperCartRepository? by lazy {
+        cartCheckoutRepository as? com.example.pikaroo.ui.cart.data.ShopperCartRepository
+    }
 }

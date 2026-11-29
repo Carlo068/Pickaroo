@@ -181,6 +181,9 @@
     <string name="common_back">Back</string>
     <string name="cart_title">My cart</string>
     <string name="cart_empty_title">Your cart is empty</string>
+    <string name="cart_loading_quote">Updating cart quote…</string>
+    <string name="cart_remove_unavailable">Remove item</string>
+    <string name="cart_refresh">Refresh cart</string>
     <string name="cart_empty_subtitle">Add products to start your order</string>
     <string name="cart_remove_description">Remove %1$s</string>
     <string name="cart_decrease_description">Remove one</string>
