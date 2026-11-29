@@ -1,0 +1,19 @@
+query AvailableDeliveries {
+  availableDeliveries(limit: 100, offset: 0) { ...OrderDetails }
+}
+
+query CurrentDelivery {
+  currentDelivery { ...OrderDetails }
+}
+
+mutation AcceptDelivery($orderId: ID!) {
+  acceptDelivery(orderId: $orderId) { ...OrderDetails }
+}
+
+mutation UpdateDeliveryStatus($id: ID!, $status: OrderStatus!) {
+  updateOrderStatus(id: $id, status: $status) { ...OrderDetails }
+}
+
+mutation ReportDriverLocation($orderId: ID!, $lat: Float!, $lng: Float!) {
+  reportDriverLocation(orderId: $orderId, lat: $lat, lng: $lng)
+}
