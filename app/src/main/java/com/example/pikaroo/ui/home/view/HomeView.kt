@@ -48,7 +48,8 @@ fun HomeView(
     onOpenProducts: (String) -> Unit,
     cartItemCount: Int = 0,
     onOpenCart: () -> Unit = {},
-    onAddToCart: (Product) -> Unit = {}
+    onAddToCart: (Product) -> Unit = {},
+    showCartButton: Boolean = true
 ) {
     val state = viewModel.state
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -107,11 +108,13 @@ fun HomeView(
 
             Spacer(modifier = Modifier.width(8.dp))
 
-            CartIconButton(
-                itemCount = cartItemCount,
-                onClick = onOpenCart,
-                iconSize = 28.dp
-            )
+            if (showCartButton) {
+                CartIconButton(
+                    itemCount = cartItemCount,
+                    onClick = onOpenCart,
+                    iconSize = 28.dp
+                )
+            }
         }
 
         HorizontalDivider(color = Color(0xFFF0F0F0))
