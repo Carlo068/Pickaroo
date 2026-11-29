@@ -1,0 +1,47 @@
+query MappingStores {
+  stores(activeOnly: false) {
+    id
+    name
+    address {
+      street
+      city
+      lat
+      lng
+    }
+  }
+}
+
+query MappingPackages {
+  packages(activeOnly: false) {
+    id
+    name
+    description
+    price
+    imageUrl
+    store {
+      id
+      name
+      address {
+        street
+        city
+        lat
+        lng
+      }
+    }
+  }
+}
+
+query MappingAccess {
+  myAccess {
+    userId
+    role
+    permissions
+  }
+}
+
+query MappingOrderStatuses {
+  orders(limit: 1) {
+    status
+    mode
+  }
+}
