@@ -160,22 +160,25 @@ fun HomeView(
                 )
             }
 
-            // Tres categorías por fila, sin una cuadrícula vertical anidada.
-            items(categories.chunked(3)) { categoryRow ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    categoryRow.forEach { category ->
-                        HomeCategoryCard(
-                            category = category,
-                            modifier = Modifier.weight(1f),
-                            onClick = { onOpenProducts(category) }
-                        )
-                    }
+            // Cada fila ocupa el ancho completo; sin span, las dos columnas del grid
+            // encogen las tres tarjetas y hacen que las etiquetas se partan en sílabas.
+            categories.chunked(3).forEach { categoryRow ->
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        categoryRow.forEach { category ->
+                            HomeCategoryCard(
+                                category = category,
+                                modifier = Modifier.weight(1f),
+                                onClick = { onOpenProducts(category) }
+                            )
+                        }
 
-                    repeat(3 - categoryRow.size) {
-                        Spacer(modifier = Modifier.weight(1f))
+                        repeat(3 - categoryRow.size) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
                     }
                 }
             }
