@@ -69,10 +69,25 @@ fun GuestCatalogView(onRequireLogin: () -> Unit) {
                     },
                     onOpenCart = onRequireLogin,
                     onAddToCart = { onRequireLogin() },
+                    onToggleFavorite = { product ->
+                        if (!productsViewModel.toggleFavorite(product.id)) onRequireLogin()
+                    },
                     showCartButton = false
                 )
-                1 -> OffersView(productsViewModel) { onRequireLogin() }
-                else -> ProductsView(productsViewModel) { onRequireLogin() }
+                1 -> OffersView(
+                    productsViewModel = productsViewModel,
+                    onAddToCart = { onRequireLogin() },
+                    onToggleFavorite = { product ->
+                        if (!productsViewModel.toggleFavorite(product.id)) onRequireLogin()
+                    }
+                )
+                else -> ProductsView(
+                    viewModel = productsViewModel,
+                    onAddToCart = { onRequireLogin() },
+                    onToggleFavorite = { product ->
+                        if (!productsViewModel.toggleFavorite(product.id)) onRequireLogin()
+                    }
+                )
             }
         }
     }

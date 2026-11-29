@@ -32,6 +32,7 @@ import com.example.pikaroo.ui.orders.network.RemoteOrdersApi
 import com.example.pikaroo.ui.products.data.MockProductsRepository
 import com.example.pikaroo.ui.products.data.ProductsRepository
 import com.example.pikaroo.ui.products.data.RemoteProductsRepository
+import com.example.pikaroo.ui.products.data.ProductFavoritesRepository
 import com.example.pikaroo.ui.cart.data.CartCheckoutRepository
 import com.example.pikaroo.ui.cart.data.GraphQlCartCheckoutRepository
 import com.example.pikaroo.ui.user.data.UserRepository
@@ -48,6 +49,10 @@ class AppContainer(
 ) {
 
     val sessionRepository: SessionRepository by lazy { SessionRepository(sessionStore) }
+
+    val productFavoritesRepository: ProductFavoritesRepository by lazy {
+        ProductFavoritesRepository(sessionRepository, sessionStore)
+    }
 
     val apolloClient by lazy { PickarooApolloClient(sessionRepository).create() }
 

@@ -87,14 +87,16 @@ fun TabsScaffold(
                     },
                     cartItemCount = cartState.itemCount,
                     onOpenCart = openCart,
-                    onAddToCart = cartViewModel::add
+                    onAddToCart = cartViewModel::add,
+                    onToggleFavorite = { productosViewModel.toggleFavorite(it.id) }
                 )
             }
 
             composable(AppRoute.Offers.route) {
                 OffersView(
                     productsViewModel = productosViewModel,
-                    onAddToCart = cartViewModel::add
+                    onAddToCart = cartViewModel::add,
+                    onToggleFavorite = { productosViewModel.toggleFavorite(it.id) }
                 )
             }
 
@@ -121,7 +123,8 @@ fun TabsScaffold(
             composable(AppRoute.Products.route) {
                 ProductsView(
                     viewModel = productosViewModel,
-                    onAddToCart = cartViewModel::add
+                    onAddToCart = cartViewModel::add,
+                    onToggleFavorite = { productosViewModel.toggleFavorite(it.id) }
                 )
             }
 

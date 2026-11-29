@@ -31,7 +31,8 @@ import com.example.pikaroo.ui.theme.PikarooOrange
 @Composable
 fun OffersView(
     productsViewModel: ProductsViewModel = viewModel(factory = ProductsViewModel.Factory),
-    onAddToCart: (Product) -> Unit = {}
+    onAddToCart: (Product) -> Unit = {},
+    onToggleFavorite: (Product) -> Unit = {}
 ) {
     val state = productsViewModel.state
     val offers = state.products.filter { it.activeDiscountPercent > 0.0 }
@@ -76,7 +77,12 @@ fun OffersView(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(offers, key = { it.id }) { product ->
-                    ProductCard(product = product, onAdd = { onAddToCart(product) })
+                    ProductCard(
+                        product = product,
+                        isFavorite = product.id in state.favoriteProductIds,
+                        onToggleFavorite = { onToggleFavorite(product) },
+                        onAdd = { onAddToCart(product) }
+                    )
                 }
             }
         }

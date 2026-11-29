@@ -24,12 +24,14 @@ data class ProductResponse(
 
 /** Stands for "every category" in the filter; the screen shows it as text from resources. */
 const val ALL_CATEGORIES = "__all__"
+const val FAVORITES_CATEGORY = "__favorites__"
 
 data class ProductsState(
     val products: List<Product> = emptyList(),
     val filteredProducts: List<Product> = emptyList(),
     val categories: List<String> = listOf(ALL_CATEGORIES),
     val selectedCategory: String = ALL_CATEGORIES,
+    val favoriteProductIds: Set<String> = emptySet(),
     val isLoading: Boolean = false,
     val error: UiText? = null
 )
