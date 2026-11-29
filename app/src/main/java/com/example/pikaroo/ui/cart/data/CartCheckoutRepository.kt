@@ -128,6 +128,7 @@ class GraphQlCartCheckoutRepository(
         val address = deliveryAddress
         return OrderDto(
             id = id,
+            orderNumber = number,
             shopId = store.id,
             customerId = user.id,
             fulfilment = fulfilment,

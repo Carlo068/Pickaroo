@@ -64,10 +64,11 @@ data class OrderDto(
     val delivery: DeliveryDto?,
     @SerializedName("created_at") val createdAt: String,
     val shop: ShopSummaryDto? = null,
-    @SerializedName("payment_status") val paymentStatus: String? = null
+    @SerializedName("payment_status") val paymentStatus: String? = null,
+    val orderNumber: String? = null,
 ) {
     /** Número que ve el cliente: order_1004 -> 1004. */
-    val number: String get() = id.removePrefix("order_")
+    val number: String get() = orderNumber ?: id.removePrefix("order_")
 
     /** Entrega con repartidor en camino: el cliente puede ver su ubicación. */
     val tracksDriver: Boolean

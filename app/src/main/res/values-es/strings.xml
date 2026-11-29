@@ -278,6 +278,10 @@
     <string name="receipt_pickup_code">Clave de recogida: %1$s</string>
     <string name="receipt_products">Productos</string>
     <string name="receipt_track">Ver seguimiento</string>
+    <string name="order_cancel">Cancelar pedido</string>
+    <string name="order_cancel_title">¿Cancelar este pedido?</string>
+    <string name="order_cancel_confirm">Esta acción no se puede deshacer. El pedido quedará cancelado.</string>
+    <string name="order_cancel_error">No se pudo cancelar el pedido. Intenta de nuevo.</string>
     <string name="receipt_qr_description">QR de la orden</string>
     <string name="receipt_qr_error">No se pudo generar el QR. Puedes usar el ID de la orden.</string>
     <string name="receipt_qr_retry">Generar QR de nuevo</string>

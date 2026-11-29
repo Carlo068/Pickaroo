@@ -8,6 +8,7 @@ import com.example.pikaroo.ui.orders.data.OrdersRepository
 import com.example.pikaroo.ui.orders.model.*
 import com.example.pikaroo.ui.orders.viewmodel.ReceiptViewModel
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.runCurrent
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -22,6 +23,8 @@ private class ReceiptRepository : OrdersRepository {
     var saved = listOf(receiptOrder())
     var fail = false
     var created = 0
+    var cancelled = 0
+    override val supportsCancel = true
     override suspend fun create(request: CreateOrderRequest): OrderDto { created++; error("Unexpected write") }
     override suspend fun listMine(): List<OrderDto> = saved
     override suspend fun get(id: String): OrderDto {
@@ -30,6 +33,11 @@ private class ReceiptRepository : OrdersRepository {
     }
     override suspend fun events(id: String): List<OrderEventDto> = emptyList()
     override suspend fun driverLocation(id: String): DriverLocationDto? = null
+    override suspend fun cancel(id: String): OrderDto {
+        cancelled++
+        return saved.first { it.id == id }.copy(status = OrderStatus.CANCELLED)
+            .also { updated -> saved = listOf(updated) }
+    }
 }
 
 class ReceiptViewModelTest {
@@ -43,6 +51,12 @@ class ReceiptViewModelTest {
             assertFalse(model.state.value.isLoading)
         }
         assertEquals(0, repository.created)
+    }
+
+    @Test fun `GraphQL order number is preferred over its database id`() {
+        val order = receiptOrder(id = "653e800f6aa6f52121e98101").copy(orderNumber = "PK-1042")
+
+        assertEquals("PK-1042", order.number)
     }
 
     @Test fun `latest uses creation time rather than repository list order`() = runTest {
@@ -61,5 +75,18 @@ class ReceiptViewModelTest {
         assertNotNull(model.state.value.order)
         repository.saved = emptyList()
         assertEquals(UiText.Res(R.string.orders_empty), ReceiptViewModel(null, repository).state.value.error)
+    }
+
+    @Test fun `pending order cancellation updates the saved receipt`() = runTest {
+        val repository = ReceiptRepository()
+        val model = ReceiptViewModel("order_1001", repository)
+        runCurrent()
+
+        model.cancel()
+        runCurrent()
+
+        assertEquals(1, repository.cancelled)
+        assertEquals(OrderStatus.CANCELLED, model.state.value.order?.status)
+        assertFalse(model.canCancel && model.state.value.order?.status == OrderStatus.PLACED)
     }
 }
