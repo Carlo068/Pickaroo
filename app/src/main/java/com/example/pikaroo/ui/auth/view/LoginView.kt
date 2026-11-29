@@ -45,6 +45,7 @@ import com.example.pikaroo.common.text.asString
 @Composable
 fun LoginView(
     onLoginSuccess: () -> Unit,
+    onBrowseCatalog: () -> Unit = {},
     viewModel: LoginViewModel = viewModel()
 ) {
     val isLogin = viewModel.isLoginTab
@@ -281,6 +282,10 @@ fun LoginView(
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.clickable { viewModel.toggleTab(!isLogin) }
                 )
+            }
+
+            TextButton(onClick = onBrowseCatalog, modifier = Modifier.testTag("browse_catalog")) {
+                Text(text = stringResource(R.string.login_browse_catalog), color = PikarooOrange)
             }
         }
     }

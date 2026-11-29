@@ -19,6 +19,8 @@
     <string name="login_confirm_password">Confirm password</string>
     <string name="login_forgot_password">Forgot your password?</string>
     <string name="login_submit">Sign in</string>
+    <string name="login_browse_catalog">Continue browsing as guest</string>
+    <string name="guest_catalog_title">Explore Pikaroo</string>
     <string name="register_submit">Create account</string>
     <string name="login_tab_register">Sign up</string>
     <string name="login_connecting">Connecting… the first time can take a few seconds.</string>

@@ -33,7 +33,7 @@ fun AppNavigation() {
     val startDestination = remember {
         when {
             session.isLoggedIn() && session.activeMode() != null -> homeRouteFor(session.activeMode())
-            OnboardingPreferences(context).hasCompletedOnboarding() -> AppRoute.Login.route
+            OnboardingPreferences(context).hasCompletedOnboarding() -> AppRoute.Catalog.route
             else -> "onboarding"
         }
     }
@@ -75,7 +75,7 @@ fun AppNavigation() {
         composable("onboarding") {
             OnboardingView(
                 onFinishOnboarding = {
-                    rootNavController.navigate(AppRoute.Login.route) {
+                    rootNavController.navigate(AppRoute.Catalog.route) {
                         popUpTo("onboarding") {
                             inclusive = true
                         }
@@ -86,7 +86,21 @@ fun AppNavigation() {
         }
 
         composable(AppRoute.Login.route) {
-            LoginView(onLoginSuccess = { goHome(AppRoute.Login.route) })
+            LoginView(
+                onLoginSuccess = { goHome(AppRoute.Login.route) },
+                onBrowseCatalog = {
+                    rootNavController.navigate(AppRoute.Catalog.route) {
+                        popUpTo(AppRoute.Login.route) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+
+        composable(AppRoute.Catalog.route) {
+            GuestCatalogView(onRequireLogin = {
+                rootNavController.navigate(AppRoute.Login.route) { launchSingleTop = true }
+            })
         }
 
         composable(AppRoute.Tabs.route) {
