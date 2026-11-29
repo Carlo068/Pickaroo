@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -23,7 +24,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.AsyncImage
+import coil.compose.AsyncImagePainter
+import coil.compose.SubcomposeAsyncImage
+import coil.compose.SubcomposeAsyncImageContent
 import com.example.pikaroo.ui.products.model.Product
 import com.example.pikaroo.ui.products.model.ALL_CATEGORIES
 import com.example.pikaroo.ui.products.viewmodel.ProductsViewModel
@@ -138,27 +141,27 @@ fun ProductsView(
 
 @Composable
 fun ProductCard(product: Product, onAdd: () -> Unit = {}) {
+    val outOfStock = product.stock == 0
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .height(260.dp),
+            .height(310.dp),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column {
-                AsyncImage(
-                    model = product.imageUrl,
+                ProductImage(
+                    imageUrl = product.imageUrl,
                     contentDescription = product.name,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(140.dp)
-                        .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)),
-                    contentScale = ContentScale.Crop
+                        .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
                 )
                 
-                Column(modifier = Modifier.padding(12.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().weight(1f).padding(12.dp)) {
                     Text(
                         text = product.name,
                         fontWeight = FontWeight.Bold,
@@ -167,17 +170,39 @@ fun ProductCard(product: Product, onAdd: () -> Unit = {}) {
                         color = Color.Black
                     )
                     Text(
-                        text = product.category,
+                        text = product.storeName ?: product.category,
                         fontSize = 12.sp,
                         color = PikarooTextGray
                     )
+                    if (product.storeName != null) {
+                        Text(
+                            text = product.category,
+                            fontSize = 11.sp,
+                            color = PikarooTextGray
+                        )
+                    }
+                    product.stock?.let { stock ->
+                        Text(
+                            text = if (stock == 0) stringResource(R.string.product_out_of_stock)
+                            else stringResource(R.string.product_stock_count, stock),
+                            fontSize = 12.sp,
+                            color = when {
+                                stock == 0 -> MaterialTheme.colorScheme.error
+                                stock < 10 -> PikarooOrange
+                                else -> PikarooTextGray
+                            }
+                        )
+                    }
                     Spacer(modifier = Modifier.weight(1f))
-                    Text(
-                        text = "$${product.price}",
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 18.sp,
-                        color = Color.Black
-                    )
+                    Text(text = formatMxn(product.price), fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = Color.Black)
+                    if (product.activeDiscountPercent > 0.0 && (product.originalPrice ?: product.price) > product.price) {
+                        Text(
+                            text = formatMxn(product.originalPrice!!),
+                            fontSize = 13.sp,
+                            color = PikarooTextGray,
+                            textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough
+                        )
+                    }
                 }
             }
 
@@ -200,6 +225,7 @@ fun ProductCard(product: Product, onAdd: () -> Unit = {}) {
             // Add Button (YA USA DRY)
             IconButton(
                 onClick = onAdd,
+                enabled = !outOfStock,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(8.dp)
@@ -208,11 +234,38 @@ fun ProductCard(product: Product, onAdd: () -> Unit = {}) {
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,
-                    contentDescription = stringResource(R.string.product_add_description, product.name),
+                    contentDescription = if (outOfStock) stringResource(R.string.product_out_of_stock_named, product.name)
+                    else stringResource(R.string.product_add_description, product.name),
                     tint = Color.White,
                     modifier = Modifier.size(20.dp)
                 )
             }
+        }
+    }
+}
+
+@Composable
+fun ProductImage(imageUrl: String, contentDescription: String, modifier: Modifier = Modifier) {
+    SubcomposeAsyncImage(
+        model = imageUrl.takeIf(String::isNotBlank),
+        contentDescription = contentDescription,
+        modifier = modifier,
+        contentScale = ContentScale.Crop
+    ) {
+        if (imageUrl.isBlank() || painter.state is AsyncImagePainter.State.Error || painter.state is AsyncImagePainter.State.Loading) {
+            Box(
+                modifier = Modifier.fillMaxSize().background(Color(0xFFF5F5F5)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.ShoppingCart,
+                    contentDescription = stringResource(R.string.product_no_image),
+                    tint = PikarooTextGray,
+                    modifier = Modifier.size(42.dp)
+                )
+            }
+        } else {
+            SubcomposeAsyncImageContent()
         }
     }
 }

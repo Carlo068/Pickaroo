@@ -7,11 +7,13 @@ query CatalogProducts {
     id
     name
     description
+    price
     effectivePrice
     activeDiscountPercent
+    stock
     imageUrl
     category { name }
-    store { id }
+    store { id name }
   }
 }
 

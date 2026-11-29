@@ -123,6 +123,10 @@
     <string name="products_category_all">All</string>
     <string name="products_error_unknown">Unknown error</string>
     <string name="product_add_description">Add %1$s</string>
+    <string name="product_stock_count">%1$d in stock</string>
+    <string name="product_out_of_stock">Out of stock</string>
+    <string name="product_out_of_stock_named">%1$s is out of stock</string>
+    <string name="product_no_image">No product image</string>
     <plurals name="products_count">
         <item quantity="one">%1$d product</item>
         <item quantity="other">%1$d products</item>

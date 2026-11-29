@@ -24,16 +24,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.AsyncImage
 import com.example.pikaroo.ui.cart.view.CartIconButton
 import com.example.pikaroo.ui.products.model.Product
 import com.example.pikaroo.ui.products.viewmodel.ProductsViewModel
+import com.example.pikaroo.ui.products.view.formatMxn
+import com.example.pikaroo.ui.products.view.ProductImage
 import com.example.pikaroo.ui.theme.PikarooOrange
 import com.example.pikaroo.ui.theme.PikarooTextGray
 import java.text.Normalizer
@@ -429,10 +429,11 @@ private fun HomePortfolioCard(portfolio: HomePortfolio) {
 
 @Composable
 private fun HomeProductCard(product: Product, onAdd: () -> Unit) {
+    val outOfStock = product.stock == 0
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .height(270.dp),
+            .height(300.dp),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
             containerColor = Color.White
@@ -440,20 +441,34 @@ private fun HomeProductCard(product: Product, onAdd: () -> Unit) {
         border = BorderStroke(1.dp, Color(0xFFEEEEEE))
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            AsyncImage(
-                model = product.imageUrl,
-                contentDescription = product.name,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(140.dp),
-                contentScale = ContentScale.Crop
-            )
+            Box(modifier = Modifier.fillMaxWidth().height(128.dp)) {
+                ProductImage(
+                    imageUrl = product.imageUrl,
+                    contentDescription = product.name,
+                    modifier = Modifier.fillMaxSize()
+                )
+                if (product.activeDiscountPercent > 0.0) {
+                    Surface(
+                        modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
+                        color = PikarooOrange,
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.offer_discount_badge, product.activeDiscountPercent.toInt()),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+            }
 
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .padding(12.dp)
+                    .padding(10.dp)
             ) {
                 Text(
                     text = product.name,
@@ -465,12 +480,33 @@ private fun HomeProductCard(product: Product, onAdd: () -> Unit) {
                 )
 
                 Text(
-                    text = product.category,
+                    text = product.storeName ?: product.category,
                     fontSize = 12.sp,
                     color = PikarooTextGray,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (product.storeName != null) {
+                    Text(
+                        text = product.category,
+                        fontSize = 11.sp,
+                        color = PikarooTextGray,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                product.stock?.let { stock ->
+                    Text(
+                        text = if (stock == 0) stringResource(R.string.product_out_of_stock)
+                        else stringResource(R.string.product_stock_count, stock),
+                        fontSize = 12.sp,
+                        color = when {
+                            stock == 0 -> MaterialTheme.colorScheme.error
+                            stock < 10 -> PikarooOrange
+                            else -> PikarooTextGray
+                        }
+                    )
+                }
 
                 Spacer(modifier = Modifier.weight(1f))
 
@@ -478,25 +514,36 @@ private fun HomeProductCard(product: Product, onAdd: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "$${product.price}",
-                        modifier = Modifier.weight(1f),
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.Black,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = formatMxn(product.price),
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.Black,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (product.activeDiscountPercent > 0.0 && (product.originalPrice ?: product.price) > product.price) {
+                            Text(
+                                text = formatMxn(product.originalPrice!!),
+                                fontSize = 12.sp,
+                                color = PikarooTextGray,
+                                textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough
+                            )
+                        }
+                    }
 
                     IconButton(
                         onClick = onAdd,
+                        enabled = !outOfStock,
                         modifier = Modifier
                             .size(40.dp)
                             .background(PikarooOrange, CircleShape)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Add,
-                            contentDescription = stringResource(R.string.product_add_description, product.name),
+                            contentDescription = if (outOfStock) stringResource(R.string.product_out_of_stock_named, product.name)
+                            else stringResource(R.string.product_add_description, product.name),
                             tint = Color.White,
                             modifier = Modifier.size(20.dp)
                         )
