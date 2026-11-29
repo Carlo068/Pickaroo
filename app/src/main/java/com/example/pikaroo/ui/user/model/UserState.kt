@@ -11,5 +11,15 @@ data class UserState(
     val profile: MeResponse? = null,
     val error: UiText? = null,
     val language: AppLanguage = AppLanguage.SYSTEM,
-    val showLanguageDialog: Boolean = false
+    val showLanguageDialog: Boolean = false,
+    val showProfileDialog: Boolean = false,
+    val showEmailDialog: Boolean = false,
+    val showPasswordDialog: Boolean = false,
+    val nameInput: String = "",
+    val usernameInput: String = "",
+    val emailInput: String = "",
+    val currentPassword: String = "",
+    val newPassword: String = "",
+    val passwordChanged: Boolean = false,
+    val emailChangeRequested: Boolean = false
 )

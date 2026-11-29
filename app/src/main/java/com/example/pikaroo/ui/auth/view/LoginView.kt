@@ -166,6 +166,7 @@ fun LoginView(
                 modifier = Modifier.testTag(if (isLogin) "login_username" else "register_email"),
                 enabled = !uiState.isLoading
             )
+            if (!isLogin) Text(stringResource(R.string.register_password_hint), color = Color.Gray, fontSize = 12.sp)
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -218,6 +219,10 @@ fun LoginView(
                     fontSize = 14.sp,
                     modifier = Modifier.fillMaxWidth().testTag("auth_error")
                 )
+            }
+            if (uiState.registrationSubmitted) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(stringResource(R.string.register_verify_email), color = PikarooOrange, fontSize = 14.sp, modifier = Modifier.fillMaxWidth())
             }
 
             Spacer(modifier = Modifier.height(32.dp))

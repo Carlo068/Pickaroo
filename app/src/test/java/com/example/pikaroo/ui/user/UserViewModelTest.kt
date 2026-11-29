@@ -24,6 +24,9 @@ class UserViewModelTest {
         var failure: Exception? = null
         var gate: CompletableDeferred<Unit>? = null
         override suspend fun me(): MeResponse { calls++; gate?.await(); failure?.let { throw it }; return profile }
+        override suspend fun updateCustomerProfile(name: String, username: String) = true
+        override suspend fun requestCustomerEmailChange(email: String) = true
+        override suspend fun changeCustomerPassword(currentPassword: String, newPassword: String) = true
     }
 
     private class FakeLanguageStore(var language: AppLanguage = AppLanguage.SYSTEM) : AppLanguageStore {

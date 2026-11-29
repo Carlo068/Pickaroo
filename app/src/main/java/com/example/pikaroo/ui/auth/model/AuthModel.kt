@@ -57,6 +57,16 @@ data class LoginResponse(
     val permissions: List<String>
 )
 
+/** Registration creates a shared account and requires email verification before sign in. */
+data class RegistrationResponse(
+    val accepted: Boolean = true,
+    val user: UserDto = UserDto("", "", "", ""),
+    val access: String = "",
+    val refresh: String = "",
+    val roles: List<RoleAssignment> = emptyList(),
+    val permissions: List<String> = emptyList()
+)
+
 /** Respuesta de auth/refresh: el refresh anterior queda revocado. */
 data class RefreshResponse(
     val access: String,
@@ -81,7 +91,8 @@ data class MeResponse(
 data class LoginUiState(
     val isLoading: Boolean = false,
     val error: UiText? = null,
-    val isLoggedIn: Boolean = false
+    val isLoggedIn: Boolean = false,
+    val registrationSubmitted: Boolean = false
 )
 
 /** Campos del formulario de inicio de sesión (lo que el usuario escribe). */

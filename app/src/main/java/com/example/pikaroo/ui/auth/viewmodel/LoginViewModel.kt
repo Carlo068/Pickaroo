@@ -87,12 +87,12 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun onRegisterPasswordChange(password: String) {
-        registerState = registerState.copy(password = password)
+        registerState = registerState.copy(password = password.take(1024))
         clearError()
     }
 
     fun onRegisterConfirmPasswordChange(confirmPassword: String) {
-        registerState = registerState.copy(confirmPassword = confirmPassword)
+        registerState = registerState.copy(confirmPassword = confirmPassword.take(1024))
         clearError()
     }
 
@@ -151,10 +151,9 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             try {
                 // No se reintenta el registro automáticamente: una respuesta perdida podría duplicar la petición.
-                val response = authService.register(request)
-                session.save(response)
+                authService.register(request)
                 registerState = RegisterState()
-                _uiState.update { it.copy(isLoading = false, isLoggedIn = true) }
+                _uiState.update { it.copy(isLoading = false, registrationSubmitted = true) }
             } catch (e: CancellationException) { throw e
             } catch (e: HttpException) {
                 _uiState.update { it.copy(isLoading = false, error = registrationErrorMessage(e.toApiError()?.code)) }
