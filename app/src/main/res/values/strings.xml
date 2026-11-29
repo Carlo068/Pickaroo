@@ -278,6 +278,10 @@
     <string name="receipt_pickup_code">Pickup code: %1$s</string>
     <string name="receipt_products">Products</string>
     <string name="receipt_track">Track order</string>
+    <string name="order_cancel">Cancel order</string>
+    <string name="order_cancel_title">Cancel this order?</string>
+    <string name="order_cancel_confirm">This action cannot be undone. The order will be cancelled.</string>
+    <string name="order_cancel_error">The order could not be cancelled. Please try again.</string>
     <string name="receipt_qr_description">Order QR code</string>
     <string name="receipt_qr_error">Couldn\'t generate the QR code. You can use the order ID instead.</string>
     <string name="receipt_qr_retry">Generate QR code again</string>

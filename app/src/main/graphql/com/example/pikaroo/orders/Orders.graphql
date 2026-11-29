@@ -1,0 +1,32 @@
+fragment OrderDetails on Order {
+  id
+  number
+  user { id }
+  mode
+  store { id name address { street city lat lng } }
+  deliveryAddress { street city lat lng }
+  driver { id }
+  status
+  statusHistory { status at byRole by { name } }
+  items { name quantity unitPrice discountPercent lineTotal product { id } package { id } }
+  subtotal
+  deliveryFee
+  total
+  createdAt
+}
+
+query MyOrders {
+  orders(limit: 100, offset: 0) { ...OrderDetails }
+}
+
+query OrderById($id: ID!) {
+  order(id: $id) { ...OrderDetails }
+}
+
+mutation CancelOrder($id: ID!) {
+  cancelOrder(id: $id) { ...OrderDetails }
+}
+
+query OrderDriverLocation($orderId: ID!) {
+  driverLocation(orderId: $orderId) { lat lng updatedAt }
+}

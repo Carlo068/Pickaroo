@@ -24,6 +24,7 @@ import com.example.pikaroo.ui.driver.network.MockDriverService
 import com.example.pikaroo.ui.driver.network.RemoteDriverApi
 import com.example.pikaroo.ui.orders.data.ApiOrdersRepository
 import com.example.pikaroo.ui.orders.data.OrdersRepository
+import com.example.pikaroo.ui.orders.data.GraphQlOrdersRepository
 import com.example.pikaroo.ui.orders.network.MockOrdersService
 import com.example.pikaroo.ui.orders.network.OrdersApi
 import com.example.pikaroo.ui.orders.network.RemoteOrdersApi
@@ -78,7 +79,10 @@ class AppContainer(
 
     val userRepository: UserRepository by lazy { ApiUserRepository(authApi, authorizedCalls) }
 
-    val ordersRepository: OrdersRepository by lazy { ApiOrdersRepository(ordersApi, authorizedCalls) }
+    val ordersRepository: OrdersRepository by lazy {
+        if (useMockApi) ApiOrdersRepository(ordersApi, authorizedCalls)
+        else GraphQlOrdersRepository(apolloClient, authorizedCalls)
+    }
 
     val authApi: AuthApi by lazy {
         if (useMockApi) MockAuthService(mockApi) else RemoteAuthApi(apolloClient)

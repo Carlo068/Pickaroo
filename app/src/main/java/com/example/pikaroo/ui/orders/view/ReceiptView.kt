@@ -38,7 +38,7 @@ import com.example.pikaroo.common.text.asString
 fun ReceiptView(orderId: String?, onBack: () -> Unit, onTracking: (String) -> Unit) {
     val model: ReceiptViewModel = viewModel(factory = ReceiptViewModel.factory(orderId))
     val state by model.state.collectAsState()
-    ReceiptContent(state, onBack, model::load, onTracking)
+    ReceiptContent(state, onBack, model::load, onTracking, model.canCancel, model::cancel)
 }
 
 @Composable
@@ -46,9 +46,27 @@ fun ReceiptContent(
     state: ReceiptUiState,
     onBack: () -> Unit,
     onRetry: () -> Unit,
-    onTracking: (String) -> Unit
+    onTracking: (String) -> Unit,
+    canCancel: Boolean = false,
+    onCancel: () -> Unit = {},
 ) {
     val clipboard = LocalClipboardManager.current
+    var confirmCancel by remember { mutableStateOf(false) }
+    if (confirmCancel) {
+        AlertDialog(
+            onDismissRequest = { confirmCancel = false },
+            title = { Text(stringResource(R.string.order_cancel_title)) },
+            text = { Text(stringResource(R.string.order_cancel_confirm)) },
+            confirmButton = {
+                TextButton(onClick = { confirmCancel = false; onCancel() }) {
+                    Text(stringResource(R.string.order_cancel))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmCancel = false }) { Text(stringResource(R.string.common_cancel)) }
+            },
+        )
+    }
     LazyColumn(modifier = Modifier.fillMaxSize().background(Color.White).testTag("receipt_scroll"),
         contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -98,6 +116,13 @@ fun ReceiptContent(
                     Text(stringResource(R.string.checkout_total_line, formatPrice(order.total)), Modifier.testTag("receipt_total"),
                         style = MaterialTheme.typography.headlineSmall)
                     TextButton(onClick = { onTracking(order.id) }) { Text(stringResource(R.string.receipt_track)) }
+                    if (canCancel && order.status == com.example.pikaroo.ui.orders.model.OrderStatus.PLACED) {
+                        TextButton(onClick = { confirmCancel = true }, enabled = !state.isCancelling) {
+                            if (state.isCancelling) CircularProgressIndicator(Modifier.size(16.dp))
+                            else Text(stringResource(R.string.order_cancel))
+                        }
+                        state.cancelError?.let { Text(it.asString(), color = MaterialTheme.colorScheme.error) }
+                    }
                 }
             }
         }

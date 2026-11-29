@@ -13,6 +13,8 @@ interface OrdersRepository {
     suspend fun listMine(): List<OrderDto>
     suspend fun get(id: String): OrderDto
     suspend fun events(id: String): List<OrderEventDto>
+    suspend fun cancel(id: String): OrderDto = throw UnsupportedOperationException("Order cancellation is not supported")
+    val supportsCancel: Boolean get() = false
 
     /** Última ubicación del repartidor; null si todavía no ha reportado una. */
     suspend fun driverLocation(id: String): DriverLocationDto?

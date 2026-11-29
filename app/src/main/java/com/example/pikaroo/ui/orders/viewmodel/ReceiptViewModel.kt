@@ -16,13 +16,43 @@ import retrofit2.HttpException
 import com.example.pikaroo.R
 import com.example.pikaroo.common.text.UiText
 
-data class ReceiptUiState(val order: OrderDto? = null, val isLoading: Boolean = true, val error: UiText? = null)
+data class ReceiptUiState(
+    val order: OrderDto? = null,
+    val isLoading: Boolean = true,
+    val error: UiText? = null,
+    val isCancelling: Boolean = false,
+    val cancelError: UiText? = null,
+)
 
 class ReceiptViewModel(private val orderId: String?, private val repository: OrdersRepository) : ViewModel() {
     private val _state = MutableStateFlow(ReceiptUiState())
     val state = _state.asStateFlow()
 
     private var jobActive = false
+
+    val canCancel: Boolean get() = repository.supportsCancel
+
+    fun cancel() {
+        val order = _state.value.order ?: return
+        if (!canCancel || order.status != com.example.pikaroo.ui.orders.model.OrderStatus.PLACED || _state.value.isCancelling) return
+        _state.value = _state.value.copy(isCancelling = true, cancelError = null)
+        viewModelScope.launch {
+            try {
+                val updated = repository.cancel(order.id)
+                _state.value = _state.value.copy(order = updated, isCancelling = false)
+            } catch (e: CancellationException) {
+                _state.value = _state.value.copy(isCancelling = false)
+                throw e
+            } catch (e: HttpException) {
+                _state.value = _state.value.copy(
+                    isCancelling = false,
+                    cancelError = UiText.Res(if (e.code() == 403) R.string.order_error_forbidden else R.string.order_cancel_error),
+                )
+            } catch (_: Exception) {
+                _state.value = _state.value.copy(isCancelling = false, cancelError = UiText.Res(R.string.order_cancel_error))
+            }
+        }
+    }
 
     init { load() }
 
