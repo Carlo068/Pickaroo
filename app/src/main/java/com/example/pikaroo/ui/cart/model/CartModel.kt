@@ -8,8 +8,11 @@ data class CartItem(
     val name: String,
     val price: Double,
     val imageUrl: String,
-    val quantity: Int
+    val quantity: Int,
+    val packageId: String? = null,
+    val storeId: String? = null,
 ) {
+    val cartKey: String get() = packageId?.let { "package:$it" } ?: productId
     val lineTotal: Double get() = price * quantity
 
     companion object {
@@ -18,7 +21,18 @@ data class CartItem(
             name = product.name,
             price = product.price,
             imageUrl = product.imageUrl,
-            quantity = quantity
+            quantity = quantity,
+            storeId = product.storeId,
+        )
+
+        fun from(combo: ComboDto, quantity: Int = 1) = CartItem(
+            productId = combo.id,
+            name = combo.name,
+            price = combo.price,
+            imageUrl = combo.imageUrl,
+            quantity = quantity,
+            packageId = combo.id,
+            storeId = combo.shopId,
         )
     }
 }

@@ -30,6 +30,8 @@ import com.example.pikaroo.ui.orders.network.RemoteOrdersApi
 import com.example.pikaroo.ui.products.data.MockProductsRepository
 import com.example.pikaroo.ui.products.data.ProductsRepository
 import com.example.pikaroo.ui.products.data.RemoteProductsRepository
+import com.example.pikaroo.ui.cart.data.CartCheckoutRepository
+import com.example.pikaroo.ui.cart.data.GraphQlCartCheckoutRepository
 import com.example.pikaroo.ui.user.data.UserRepository
 import com.example.pikaroo.ui.user.data.ApiUserRepository
 
@@ -83,6 +85,10 @@ class AppContainer(
     }
 
     val productsRepository: ProductsRepository by lazy {
-        if (useMockApi) MockProductsRepository() else RemoteProductsRepository()
+        if (useMockApi) MockProductsRepository() else RemoteProductsRepository(apolloClient)
+    }
+
+    val cartCheckoutRepository: CartCheckoutRepository? by lazy {
+        if (useMockApi) null else GraphQlCartCheckoutRepository(apolloClient, authorizedCalls)
     }
 }

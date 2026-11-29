@@ -19,6 +19,13 @@ class CartJsonTest {
     }
 
     @Test
+    fun `package cart lines retain their package and store ids`() {
+        val combo = CartItem("pkg-1", "Family pack", 20.0, "image", 2, packageId = "pkg-1", storeId = "store-1")
+
+        assertEquals(listOf(combo), CartJson.decode(CartJson.encode(listOf(combo))))
+    }
+
+    @Test
     fun `blank json decodes to an empty cart`() {
         assertTrue(CartJson.decode("").isEmpty())
         assertTrue(CartJson.decode("   ").isEmpty())

@@ -119,12 +119,12 @@ fun CartContent(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(state.items, key = { it.productId }) { item ->
+                items(state.items, key = { it.cartKey }) { item ->
                     CartItemRow(
                         item = item,
-                        onIncrement = { onIncrement(item.productId) },
-                        onDecrement = { onDecrement(item.productId) },
-                        onRemove = { onRemove(item.productId) }
+                        onIncrement = { onIncrement(item.cartKey) },
+                        onDecrement = { onDecrement(item.cartKey) },
+                        onRemove = { onRemove(item.cartKey) }
                     )
                 }
             }
@@ -223,7 +223,7 @@ private fun CartItemRow(
             Column(horizontalAlignment = Alignment.End) {
                 IconButton(
                     onClick = onRemove,
-                    modifier = Modifier.testTag(CartTestTags.remove(item.productId))
+                    modifier = Modifier.testTag(CartTestTags.remove(item.cartKey))
                 ) {
                     Icon(
                         Icons.Default.Delete,
@@ -257,7 +257,7 @@ private fun QuantityStepper(
         StepperButton(
             onClick = onDecrement,
             background = Color.Transparent,
-            modifier = Modifier.testTag(CartTestTags.decrement(item.productId))
+            modifier = Modifier.testTag(CartTestTags.decrement(item.cartKey))
         ) {
             Icon(Icons.Default.Remove, contentDescription = stringResource(R.string.cart_decrease_description), modifier = Modifier.size(16.dp))
         }
@@ -267,12 +267,12 @@ private fun QuantityStepper(
             fontWeight = FontWeight.Bold,
             modifier = Modifier
                 .padding(horizontal = 8.dp)
-                .testTag(CartTestTags.quantity(item.productId))
+                .testTag(CartTestTags.quantity(item.cartKey))
         )
         StepperButton(
             onClick = onIncrement,
             background = PikarooOrange,
-            modifier = Modifier.testTag(CartTestTags.increment(item.productId))
+            modifier = Modifier.testTag(CartTestTags.increment(item.cartKey))
         ) {
             Icon(
                 Icons.Default.Add,

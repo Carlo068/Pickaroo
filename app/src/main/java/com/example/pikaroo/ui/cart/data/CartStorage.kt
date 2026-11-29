@@ -23,7 +23,9 @@ object CartJson {
         val name: String?,
         val price: Double?,
         val imageUrl: String?,
-        val quantity: Int?
+        val quantity: Int?,
+        val packageId: String?,
+        val storeId: String?
     )
 
     private val listType = object : TypeToken<List<StoredCartItem?>>() {}.type
@@ -42,7 +44,7 @@ object CartJson {
             val name = item.name ?: return@mapNotNull null
             val price = item.price ?: return@mapNotNull null
             val quantity = item.quantity?.takeIf { it > 0 } ?: return@mapNotNull null
-            CartItem(id, name, price, item.imageUrl.orEmpty(), quantity)
+            CartItem(id, name, price, item.imageUrl.orEmpty(), quantity, item.packageId, item.storeId)
         }
     }
 }
