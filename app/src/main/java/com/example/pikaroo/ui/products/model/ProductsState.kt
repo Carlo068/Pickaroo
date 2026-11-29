@@ -13,6 +13,9 @@ data class Product(
     @SerializedName("category") val category: String,
     val storeId: String? = null,
     val activeDiscountPercent: Double = 0.0,
+    val originalPrice: Double? = null,
+    val stock: Int? = null,
+    val storeName: String? = null,
 )
 
 data class ProductResponse(
