@@ -1,0 +1,50 @@
+mutation AuthLogin($input: LoginInput!) {
+  login(input: $input) {
+    token
+    refreshToken
+    user {
+      id
+      name
+      email
+    }
+    access {
+      role
+      permissions
+      stores { id }
+    }
+  }
+}
+
+mutation AuthRefresh($token: String!) {
+  refreshToken(token: $token) {
+    token
+    refreshToken
+    user {
+      id
+      name
+      email
+    }
+    access {
+      role
+      permissions
+      stores { id }
+    }
+  }
+}
+
+mutation AuthLogout($refreshToken: String) {
+  logout(refreshToken: $refreshToken)
+}
+
+query CurrentUserAndAccess {
+  me {
+    id
+    name
+    email
+  }
+  myAccess {
+    role
+    permissions
+    stores { id }
+  }
+}

@@ -10,10 +10,10 @@
     <string name="login_subtitle_register">Regístrate y empieza a comprar</string>
     <string name="login_full_name">Nombre completo</string>
     <string name="login_full_name_placeholder">Tu nombre</string>
-    <string name="login_username">Usuario</string>
+    <string name="login_username">Correo electrónico</string>
     <string name="register_username">Nombre de usuario</string>
     <string name="register_email">Correo electrónico</string>
-    <string name="login_username_placeholder">tu_usuario</string>
+    <string name="login_username_placeholder">correo@ejemplo.com</string>
     <string name="login_email_placeholder">correo@ejemplo.com</string>
     <string name="login_password">Contraseña</string>
     <string name="login_confirm_password">Confirmar contraseña</string>
@@ -26,10 +26,10 @@
     <string name="login_footer_has_account">"¿Ya tienes cuenta? "</string>
     <string name="login_footer_register_link">Regístrate</string>
     <string name="login_footer_login_link">Inicia sesión</string>
-    <string name="login_error_empty">Ingresa usuario y contraseña</string>
+    <string name="login_error_empty">Ingresa tu correo y contraseña</string>
     <string name="login_error_server_starting">El servidor está iniciando. Vuelve a intentar.</string>
     <string name="login_error_offline">Sin conexión. Revisa tu internet e intenta de nuevo.</string>
-    <string name="login_error_invalid_credentials">Usuario o contraseña incorrectos</string>
+    <string name="login_error_invalid_credentials">Correo o contraseña incorrectos</string>
     <string name="login_error_bad_request">Revisa los datos ingresados</string>
     <string name="login_error_generic">No se pudo iniciar sesión (error %1$d)</string>
     <string name="register_error_required">Completa todos los campos</string>

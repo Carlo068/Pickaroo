@@ -7,6 +7,8 @@ import com.example.pikaroo.ui.auth.model.MeResponse
 import com.example.pikaroo.ui.auth.model.RefreshRequest
 import com.example.pikaroo.ui.auth.model.RefreshResponse
 import com.example.pikaroo.ui.auth.model.RegisterRequest
+import com.example.pikaroo.common.network.GraphQlAuthApi
+import com.apollographql.apollo.ApolloClient
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Header
@@ -31,13 +33,7 @@ interface AuthApi {
     suspend fun me(@Header("Authorization") bearer: String): MeResponse
 }
 
-class RemoteAuthApi : AuthApi {
-    private fun notConnected(): Nothing =
-        throw UnsupportedOperationException("PickarooAPI todavía no está conectada")
-
-    override suspend fun register(body: RegisterRequest) = notConnected()
-    override suspend fun login(body: LoginRequest) = notConnected()
-    override suspend fun refresh(body: RefreshRequest) = notConnected()
-    override suspend fun logout(bearer: String, body: LogoutRequest) = notConnected()
-    override suspend fun me(bearer: String) = notConnected()
+class RemoteAuthApi(apollo: ApolloClient) : AuthApi by GraphQlAuthApi(apollo) {
+    override suspend fun register(body: RegisterRequest): LoginResponse =
+        throw UnsupportedOperationException("The Pickaroo API does not expose public registration")
 }

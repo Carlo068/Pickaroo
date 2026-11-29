@@ -79,7 +79,7 @@ class AppContainer(
     val ordersRepository: OrdersRepository by lazy { ApiOrdersRepository(ordersApi, authorizedCalls) }
 
     val authApi: AuthApi by lazy {
-        if (useMockApi) MockAuthService(mockApi) else RemoteAuthApi()
+        if (useMockApi) MockAuthService(mockApi) else RemoteAuthApi(apolloClient)
     }
 
     val productsRepository: ProductsRepository by lazy {
