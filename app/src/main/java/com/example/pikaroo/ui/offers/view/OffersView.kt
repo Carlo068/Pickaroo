@@ -46,11 +46,18 @@ fun OffersView(
             state.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = PikarooOrange)
             }
-            state.error != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            state.error != null -> Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
                 Text(
                     text = stringResource(R.string.products_error, state.error.asString()),
                     color = MaterialTheme.colorScheme.error
                 )
+                androidx.compose.material3.TextButton(onClick = productsViewModel::retry) {
+                    Text(stringResource(R.string.common_retry), color = PikarooOrange)
+                }
             }
             offers.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(

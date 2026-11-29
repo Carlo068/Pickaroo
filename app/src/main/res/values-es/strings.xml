@@ -48,6 +48,7 @@
     <string name="mode_switch_to_driver">Cambiar a modo repartidor</string>
     <string name="mode_switch_to_customer">Cambiar a modo cliente</string>
     <string name="common_logout">Cerrar sesión</string>
+    <string name="common_retry">Reintentar</string>
 
     <!-- Shop -->
     <string name="shop_home_title">Modo tienda</string>

@@ -212,11 +212,18 @@ fun HomeView(
 
                 state.error != null -> {
                     item(span = { GridItemSpan(maxLineSpan) }) {
-                        Text(
-                            text = stringResource(R.string.home_products_error, state.error.asString()),
-                            modifier = Modifier.padding(vertical = 16.dp),
-                            color = MaterialTheme.colorScheme.error
-                        )
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = stringResource(R.string.home_products_error, state.error.asString()),
+                                color = MaterialTheme.colorScheme.error
+                            )
+                            TextButton(onClick = viewModel::retry) {
+                                Text(stringResource(R.string.common_retry), color = PikarooOrange)
+                            }
+                        }
                     }
                 }
 

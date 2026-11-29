@@ -111,8 +111,15 @@ fun ProductsView(
                 CircularProgressIndicator(color = PikarooOrange)
             }
         } else if (state.error != null) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
                 Text(text = stringResource(R.string.products_error, state.error.asString()), color = Color.Red)
+                TextButton(onClick = viewModel::retry) {
+                    Text(stringResource(R.string.common_retry), color = PikarooOrange)
+                }
             }
         } else {
             LazyVerticalGrid(
