@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import com.example.pikaroo.ui.navigation.AppNavigation
+import com.example.pikaroo.ui.theme.PikarooTheme
 
 class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -21,8 +22,8 @@ class MainActivity : AppCompatActivity() {
             navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, DARK_SCRIM)
         )
         setContent {
-            MaterialTheme {
-                Surface {
+            PikarooTheme(darkTheme = false) {
+                Surface(color = MaterialTheme.colorScheme.background) {
                     AppNavigation()
                 }
             }

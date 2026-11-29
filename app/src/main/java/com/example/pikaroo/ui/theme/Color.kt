@@ -7,6 +7,13 @@ val PikarooLightOrange = Color(0xFFFFEADC)
 val PikarooGray = Color(0xFFF5F5F5)
 val PikarooTextGray = Color(0xFF757575)
 val PikarooBackground = Color(0xFFFBFBFB)
+val PikarooSurface = Color(0xFFFFFFFF)
+val PikarooBorder = Color(0xFFE6E6E6)
+val PikarooDarkBackground = Color(0xFF101010)
+val PikarooDarkSurface = Color(0xFF1B1B1B)
+val PikarooDarkText = Color(0xFFF5F5F5)
+val PikarooDarkTextGray = Color(0xFFB4B4B4)
+val PikarooOnPrimary = Color(0xFF1A1A1A)
 
 
 // Colores del onboarding
