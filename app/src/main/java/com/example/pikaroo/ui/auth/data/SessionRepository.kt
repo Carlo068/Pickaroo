@@ -1,6 +1,7 @@
 package com.example.pikaroo.ui.auth.data
 
 import android.content.Context
+import com.example.pikaroo.common.preferences.KeystoreStringStore
 import com.example.pikaroo.common.preferences.PreferencesStringStore
 import com.example.pikaroo.common.preferences.StringStore
 import com.example.pikaroo.ui.auth.model.LoginResponse
@@ -20,7 +21,7 @@ data class Session(
 
 /**
  * Sesión del usuario: tokens, datos, roles, permisos y modo activo. Se guarda en [StringStore]
- * (SharedPreferences plano, igual que el resto del proyecto; cifrarlo quedaría aislado aquí).
+ * (SharedPreferences cifrado con una clave no exportable de Android Keystore).
  */
 class SessionRepository(private val storage: StringStore) {
 
@@ -120,6 +121,14 @@ class SessionRepository(private val storage: StringStore) {
         private val rolesType = object : TypeToken<List<RoleAssignment>>() {}.type
         private val permissionsType = object : TypeToken<List<String>>() {}.type
 
-        fun create(context: Context) = SessionRepository(PreferencesStringStore(context))
+        fun create(context: Context): SessionRepository {
+            val secure = KeystoreStringStore(context)
+            val legacy = PreferencesStringStore(context)
+            if (secure.get(KEY_ACCESS) == null) {
+                ALL_KEYS.forEach { key -> legacy.get(key)?.let { secure.put(key, it) } }
+            }
+            ALL_KEYS.forEach(legacy::remove)
+            return SessionRepository(secure)
+        }
     }
 }

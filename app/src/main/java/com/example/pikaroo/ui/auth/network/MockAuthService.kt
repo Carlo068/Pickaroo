@@ -14,6 +14,7 @@ import com.example.pikaroo.ui.auth.model.MeResponse
 import com.example.pikaroo.ui.auth.model.RefreshRequest
 import com.example.pikaroo.ui.auth.model.RefreshResponse
 import com.example.pikaroo.ui.auth.model.RegisterRequest
+import com.example.pikaroo.ui.auth.model.RegistrationResponse
 import com.example.pikaroo.ui.auth.model.RoleAssignment
 import com.example.pikaroo.ui.auth.model.UserDto
 import com.google.gson.JsonArray
@@ -32,7 +33,7 @@ class MockAuthService(
 
     private val authenticator = MockAuthenticator(nowSeconds)
 
-    override suspend fun register(body: RegisterRequest): LoginResponse = api.call {
+    override suspend fun register(body: RegisterRequest): RegistrationResponse = api.call {
         val name = body.name.trim()
         val username = body.username.trim()
         val email = body.email.trim()
@@ -64,7 +65,7 @@ class MockAuthService(
             add("roles", JsonArray().apply { add(JsonObject().apply { addProperty("role", "customer") }) })
         }
         put(USERS, user)
-        startSession(user)
+        startSession(user).let { RegistrationResponse(accepted = true, user = it.user, access = it.access, refresh = it.refresh, roles = it.roles, permissions = it.permissions) }
     }
 
     override suspend fun login(body: LoginRequest): LoginResponse = api.call {
