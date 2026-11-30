@@ -32,7 +32,7 @@ class SessionAuthorizationInterceptorTest {
     private fun loginResponse(accessToken: String) = LoginResponse(
         access = accessToken,
         refresh = "refresh-token",
-        user = UserDto("user-1", "justin", "Justin", "justin@example.test"),
+        user = UserDto("user-1", "Justin", "justin@example.test"),
         roles = listOf(RoleAssignment("customer")),
         permissions = listOf("catalog:read")
     )

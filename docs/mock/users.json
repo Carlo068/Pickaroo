@@ -2,7 +2,6 @@
   "users": [
     {
       "id": "user_1",
-      "username": "customer1",
       "password_mock": "demo1234",
       "name": "Cliente Demo",
       "email": "customer1@pickaroo.test",
@@ -14,7 +13,6 @@
     },
     {
       "id": "user_2",
-      "username": "staff1",
       "password_mock": "demo1234",
       "name": "Personal Demo",
       "email": "staff1@pickaroo.test",
@@ -27,7 +25,6 @@
     },
     {
       "id": "user_3",
-      "username": "owner1",
       "password_mock": "demo1234",
       "name": "Dueño Demo Uno",
       "email": "owner1@pickaroo.test",
@@ -43,7 +40,6 @@
     },
     {
       "id": "user_4",
-      "username": "owner2",
       "password_mock": "demo1234",
       "name": "Dueño Demo Dos",
       "email": "owner2@pickaroo.test",
@@ -56,7 +52,6 @@
     },
     {
       "id": "user_5",
-      "username": "driver1",
       "password_mock": "demo1234",
       "name": "Repartidor Demo",
       "email": "driver1@pickaroo.test",

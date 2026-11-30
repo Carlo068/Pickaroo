@@ -27,7 +27,7 @@ class MockOrdersServiceTest {
     private val auth = MockAuthService(mockApi, nowSeconds = { now })
     private val orders = MockOrdersService(mockApi, MockAuthenticator { now })
 
-    private suspend fun bearer(username: String) = "Bearer " + auth.login(LoginRequest(username, "demo1234")).access
+    private suspend fun bearer(email: String) = "Bearer " + auth.login(LoginRequest(email, "demo1234")).access
 
     private suspend fun expectError(status: Int, code: String, block: suspend () -> Unit) {
         try {
@@ -42,7 +42,7 @@ class MockOrdersServiceTest {
 
     @Test
     fun `a customer lists only their own orders, newest first`() = runTest {
-        val list = orders.listMine(bearer("customer1"))
+        val list = orders.listMine(bearer("customer1@pickaroo.test"))
 
         assertEquals(
             listOf("order_1010", "order_1006", "order_1004", "order_1003", "order_1008", "order_1001").sortedByDescending {
@@ -56,14 +56,14 @@ class MockOrdersServiceTest {
 
     @Test
     fun `an owner who also shops sees their own customer orders`() = runTest {
-        val list = orders.listMine(bearer("owner1"))
+        val list = orders.listMine(bearer("owner1@pickaroo.test"))
 
         assertEquals(setOf("order_1002", "order_1005", "order_1007", "order_1009"), list.map { it.id }.toSet())
     }
 
     @Test
     fun `orders are mapped with items, pickup code and delivery details`() = runTest {
-        val bearer = bearer("customer1")
+        val bearer = bearer("customer1@pickaroo.test")
 
         val pickup = orders.get(bearer, "order_1004")
         val delivery = orders.get(bearer, "order_1008")
@@ -83,7 +83,7 @@ class MockOrdersServiceTest {
 
     @Test
     fun `events come back in the order they happened`() = runTest {
-        val events = orders.events(bearer("customer1"), "order_1008")
+        val events = orders.events(bearer("customer1@pickaroo.test"), "order_1008")
 
         assertEquals(
             listOf(
@@ -98,7 +98,7 @@ class MockOrdersServiceTest {
 
     @Test
     fun `a customer cannot read someone else's order`() = runTest {
-        val bearer = bearer("customer1")
+        val bearer = bearer("customer1@pickaroo.test")
 
         expectError(403, "NOT_YOUR_ORDER") { orders.get(bearer, "order_1002") }
         expectError(403, "NOT_YOUR_ORDER") { orders.events(bearer, "order_1002") }
@@ -106,13 +106,13 @@ class MockOrdersServiceTest {
 
     @Test
     fun `an unknown order is not found`() = runTest {
-        expectError(404, "ORDER_NOT_FOUND") { orders.get(bearer("customer1"), "order_9999") }
+        expectError(404, "ORDER_NOT_FOUND") { orders.get(bearer("customer1@pickaroo.test"), "order_9999") }
     }
 
     @Test
     fun `staff and drivers cannot use the customer endpoints`() = runTest {
-        for (username in listOf("staff1", "driver1")) {
-            val bearer = bearer(username)
+        for (email in listOf("staff1@pickaroo.test", "driver1@pickaroo.test")) {
+            val bearer = bearer(email)
             expectError(403, "FORBIDDEN") { orders.listMine(bearer) }
             expectError(403, "FORBIDDEN") { orders.get(bearer, "order_1001") }
             expectError(403, "FORBIDDEN") { orders.events(bearer, "order_1001") }
@@ -121,7 +121,7 @@ class MockOrdersServiceTest {
 
     @Test
     fun `requests need a valid access token`() = runTest {
-        val bearer = bearer("customer1")
+        val bearer = bearer("customer1@pickaroo.test")
 
         expectError(401, "UNAUTHORIZED") { orders.listMine("no token") }
         expectError(401, "INVALID_TOKEN") { orders.listMine("Bearer garbage") }
@@ -140,7 +140,7 @@ class MockOrdersServiceTest {
 
     @Test
     fun `orders include the basic details of their shop`() = runTest {
-        val order = orders.get(bearer("customer1"), "order_1004")
+        val order = orders.get(bearer("customer1@pickaroo.test"), "order_1004")
 
         assertEquals("shop_1", order.shop!!.id)
         assertEquals("Pickaroo Centro", order.shop!!.name)
@@ -150,7 +150,7 @@ class MockOrdersServiceTest {
 
     @Test
     fun `the driver location of an order on the way is returned`() = runTest {
-        val location = orders.driverLocation(bearer("owner1"), "order_1009")
+        val location = orders.driverLocation(bearer("owner1@pickaroo.test"), "order_1009")
 
         assertEquals(19.423, location.lat, 0.0001)
         assertEquals(-99.142, location.lng, 0.0001)
@@ -161,7 +161,7 @@ class MockOrdersServiceTest {
     fun `the driver location follows the driver as they report new positions`() = runTest {
         mockApi.call { put(DRIVER_LOCATIONS, location("order_1009", 19.4201, -99.1433, "2026-10-20T15:07:00Z")) }
 
-        val location = orders.driverLocation(bearer("owner1"), "order_1009")
+        val location = orders.driverLocation(bearer("owner1@pickaroo.test"), "order_1009")
 
         assertEquals(19.4201, location.lat, 0.0001)
         assertEquals("2026-10-20T15:07:00Z", location.updatedAt)
@@ -169,7 +169,7 @@ class MockOrdersServiceTest {
 
     @Test
     fun `there is no driver location unless a driver is on the way`() = runTest {
-        val bearer = bearer("customer1")
+        val bearer = bearer("customer1@pickaroo.test")
 
         expectError(404, "NO_DRIVER_LOCATION") { orders.driverLocation(bearer, "order_1004") }
         expectError(404, "NO_DRIVER_LOCATION") { orders.driverLocation(bearer, "order_1010") }
@@ -180,13 +180,13 @@ class MockOrdersServiceTest {
     fun `a location the driver reported for another order is not used`() = runTest {
         mockApi.call { put(DRIVER_LOCATIONS, location("order_9999", 1.0, 1.0, "2026-10-20T15:07:00Z")) }
 
-        expectError(404, "NO_DRIVER_LOCATION") { orders.driverLocation(bearer("owner1"), "order_1009") }
+        expectError(404, "NO_DRIVER_LOCATION") { orders.driverLocation(bearer("owner1@pickaroo.test"), "order_1009") }
     }
 
     @Test
     fun `only the customer of the order can see the driver location`() = runTest {
-        expectError(403, "NOT_YOUR_ORDER") { orders.driverLocation(bearer("customer1"), "order_1009") }
-        expectError(403, "FORBIDDEN") { orders.driverLocation(bearer("driver1"), "order_1009") }
+        expectError(403, "NOT_YOUR_ORDER") { orders.driverLocation(bearer("customer1@pickaroo.test"), "order_1009") }
+        expectError(403, "FORBIDDEN") { orders.driverLocation(bearer("driver1@pickaroo.test"), "order_1009") }
         expectError(401, "UNAUTHORIZED") { orders.driverLocation("no token", "order_1009") }
     }
 }

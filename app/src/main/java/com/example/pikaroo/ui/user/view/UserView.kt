@@ -75,7 +75,6 @@ fun UserView(
         onDismissProfileDialog = viewModel::dismissProfileDialog,
         onSaveProfile = viewModel::saveProfile,
         onNameChange = viewModel::setNameInput,
-        onUsernameChange = viewModel::setUsernameInput,
         onOpenEmailDialog = viewModel::openEmailDialog,
         onDismissEmailDialog = viewModel::dismissEmailDialog,
         onEmailChange = viewModel::setEmailInput,
@@ -103,7 +102,7 @@ fun UserContent(
     onSelectLanguage: (AppLanguage) -> Unit = {},
     onDismissLanguageDialog: () -> Unit = {},
     onOpenProfileDialog: () -> Unit = {}, onDismissProfileDialog: () -> Unit = {}, onSaveProfile: () -> Unit = {},
-    onNameChange: (String) -> Unit = {}, onUsernameChange: (String) -> Unit = {},
+    onNameChange: (String) -> Unit = {},
     onOpenEmailDialog: () -> Unit = {}, onDismissEmailDialog: () -> Unit = {},
     onEmailChange: (String) -> Unit = {}, onRequestEmailChange: () -> Unit = {},
     onOpenPasswordDialog: () -> Unit = {}, onDismissPasswordDialog: () -> Unit = {},
@@ -123,7 +122,7 @@ fun UserContent(
             onDismiss = onDismissLanguageDialog
         )
     }
-    if (state.showProfileDialog) ProfileEditDialog(state, onNameChange, onUsernameChange, onSaveProfile, onDismissProfileDialog)
+    if (state.showProfileDialog) ProfileEditDialog(state, onNameChange, onSaveProfile, onDismissProfileDialog)
     if (state.showEmailDialog) TextEntryDialog(stringResource(R.string.user_change_email_title), state.emailInput, onEmailChange, onRequestEmailChange, onDismissEmailDialog)
     if (state.showPasswordDialog) PasswordChangeDialog(state, onCurrentPasswordChange, onNewPasswordChange, onUpdatePassword, onDismissPasswordDialog)
     Scaffold(
@@ -203,7 +202,6 @@ fun UserContent(
                     val profile = state.profile
                     if (profile != null) {
                         Text(profile.user.name, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.testTag("profile_name"))
-                        Text("@${profile.user.username}", color = Color.Gray, fontSize = 14.sp, modifier = Modifier.testTag("profile_username"))
                         Text(profile.user.email, color = Color.Gray, fontSize = 14.sp, modifier = Modifier.testTag("profile_email"))
                         Text(
                             profile.roles.map { assignment ->
@@ -219,6 +217,7 @@ fun UserContent(
                 }
             }
             if (state.isLoading) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("profile_loading"))
+            if (state.profileSaved) Text(stringResource(R.string.user_profile_saved), color = PikarooOrange, modifier = Modifier.testTag("profile_saved"))
             if (state.emailChangeRequested) Text(stringResource(R.string.user_email_verification_pending), color = PikarooOrange)
             state.error?.let {
                 Text(it.asString(), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("profile_error"))
@@ -442,14 +441,14 @@ private fun LanguageDialog(selected: AppLanguage, onSelect: (AppLanguage) -> Uni
 }
 
 @Composable
-private fun ProfileEditDialog(state: UserState, onName: (String) -> Unit, onUsername: (String) -> Unit, onSave: () -> Unit, onDismiss: () -> Unit) {
+private fun ProfileEditDialog(state: UserState, onName: (String) -> Unit, onSave: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.user_edit_profile_title)) },
         text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(state.nameInput, onName, label = { Text(stringResource(R.string.user_profile_name)) }, singleLine = true)
-            OutlinedTextField(state.usernameInput, onUsername, label = { Text(stringResource(R.string.user_profile_username)) }, singleLine = true)
+            OutlinedTextField(state.nameInput, onName, label = { Text(stringResource(R.string.user_profile_name)) }, singleLine = true, enabled = !state.isSavingProfile, isError = state.profileEditError != null)
+            state.profileEditError?.let { Text(it.asString(), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("profile_edit_error")) }
         } },
-        confirmButton = { TextButton(onClick = onSave, enabled = state.nameInput.isNotBlank() && state.usernameInput.length in 3..32) { Text(stringResource(R.string.common_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } })
+        confirmButton = { TextButton(onClick = onSave, enabled = !state.isSavingProfile && state.nameInput.trim().length in 2..120) { Text(stringResource(if (state.isSavingProfile) R.string.user_profile_saving else R.string.common_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !state.isSavingProfile) { Text(stringResource(R.string.common_cancel)) } })
 }
 
 @Composable
@@ -543,7 +542,7 @@ fun ShoppingListItem(name: String, category: String, price: String) {
 fun UserViewPreview() {
     PikarooTheme {
         UserContent(UserState(profile = MeResponse(
-            UserDto("preview", "cliente", "Cliente Demo", "cliente@pickaroo.test"),
+            UserDto("preview", "Cliente Demo", "cliente@pickaroo.test"),
             listOf(RoleAssignment("customer")), emptyList()
         )))
     }

@@ -35,7 +35,7 @@ class ShopOrdersFlowTest {
                 doc.addProperty("status", "PLACED"); put(ORDERS, doc)
             }
         }
-        container.sessionRepository.save(container.authApi.login(LoginRequest("staff1", "demo1234")))
+        container.sessionRepository.save(container.authApi.login(LoginRequest("staff1@pickaroo.test", "demo1234")))
     }
     @After fun cleanup() = runBlocking {
         container.mockApi.call { originals.forEach { put(ORDERS, it) } }
@@ -68,7 +68,7 @@ class ShopOrdersFlowTest {
             runBlocking { container.shopOrdersRepository.orders().first { it.id == "order_1001" }.status == OrderStatus.PICKED_UP }
         }
         runBlocking {
-            container.sessionRepository.save(container.authApi.login(LoginRequest("customer1", "demo1234")))
+            container.sessionRepository.save(container.authApi.login(LoginRequest("customer1@pickaroo.test", "demo1234")))
             assertEquals(OrderStatus.PICKED_UP, container.ordersRepository.get("order_1001").status)
             assertEquals(OrderStatus.PICKED_UP, container.ordersRepository.events("order_1001").last().status)
         }
@@ -93,7 +93,7 @@ class ShopOrdersFlowTest {
     }
 
     @Test fun shopTwoCannotSeeShopOne() {
-        runBlocking { container.sessionRepository.save(container.authApi.login(LoginRequest("owner2", "demo1234"))) }
+        runBlocking { container.sessionRepository.save(container.authApi.login(LoginRequest("owner2@pickaroo.test", "demo1234"))) }
         compose.setContent { AppNavigation() }
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Pedidos de la sucursal").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag(ShopTestTags.order("order_1001", OrderStatus.PLACED)).assertDoesNotExist()

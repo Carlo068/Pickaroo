@@ -32,8 +32,8 @@ class SessionRepositoryTest {
     private fun newRepository() = SessionRepository(storage)
     private val repository = newRepository()
 
-    private suspend fun login(username: String): LoginResponse =
-        auth.login(LoginRequest(username, "demo1234")).also { repository.save(it) }
+    private suspend fun login(email: String): LoginResponse =
+        auth.login(LoginRequest(email, "demo1234")).also { repository.save(it) }
 
     private val customerPermissions = setOf(
         Permission.CATALOG_READ, Permission.CART_USE, Permission.ORDER_CREATE,
@@ -62,7 +62,7 @@ class SessionRepositoryTest {
         assertFalse(repository.isLoggedIn())
         assertNull(repository.session())
         assertEquals("", repository.accessToken())
-        assertEquals("", repository.username())
+        assertEquals("", repository.session()?.user?.email.orEmpty())
         assertFalse(repository.can(Permission.CATALOG_READ))
         assertTrue(repository.availableModes().isEmpty())
         assertNull(repository.activeMode())
@@ -70,42 +70,42 @@ class SessionRepositoryTest {
 
     @Test
     fun `customer has exactly the customer permissions`() = runTest {
-        login("customer1")
+        login("customer1@pickaroo.test")
 
         assertPermissions(customerPermissions)
     }
 
     @Test
     fun `staff has exactly the staff permissions`() = runTest {
-        login("staff1")
+        login("staff1@pickaroo.test")
 
         assertPermissions(staffPermissions)
     }
 
     @Test
     fun `owner has exactly the owner permissions`() = runTest {
-        login("owner2")
+        login("owner2@pickaroo.test")
 
         assertPermissions(ownerPermissions)
     }
 
     @Test
     fun `driver has exactly the driver permissions`() = runTest {
-        login("driver1")
+        login("driver1@pickaroo.test")
 
         assertPermissions(driverPermissions)
     }
 
     @Test
     fun `owner who is also a customer has both sets of permissions`() = runTest {
-        login("owner1")
+        login("owner1@pickaroo.test")
 
         assertPermissions(ownerPermissions + customerPermissions)
     }
 
     @Test
     fun `saved session is restored by a new instance`() = runTest {
-        val response = login("owner1")
+        val response = login("owner1@pickaroo.test")
 
         val restored = newRepository().session()!!
 
@@ -119,19 +119,19 @@ class SessionRepositoryTest {
 
     @Test
     fun `user details and accents are kept`() = runTest {
-        login("owner1")
+        login("owner1@pickaroo.test")
 
         val repository = newRepository()
 
         assertEquals("user_3", repository.userId())
-        assertEquals("owner1", repository.username())
+        assertEquals("owner1@pickaroo.test", repository.session()?.user?.email.orEmpty())
         assertEquals("Dueño Demo Uno", repository.session()!!.user.name)
         assertEquals(RoleAssignment("owner", "shop_1"), repository.roles().first())
     }
 
     @Test
     fun `clear logs the user out for every instance`() = runTest {
-        login("customer1")
+        login("customer1@pickaroo.test")
 
         repository.clear()
 
@@ -142,7 +142,7 @@ class SessionRepositoryTest {
 
     @Test
     fun `updateTokens replaces only the tokens`() = runTest {
-        val response = login("driver1")
+        val response = login("driver1@pickaroo.test")
 
         repository.updateTokens("new-access", "new-refresh")
 
@@ -162,7 +162,7 @@ class SessionRepositoryTest {
 
     @Test
     fun `access token expiry follows the token claims`() = runTest {
-        login("customer1")
+        login("customer1@pickaroo.test")
 
         assertFalse(repository.isAccessTokenExpired(now))
         assertFalse(repository.isAccessTokenExpired(now + 15 * 60 - 1))
@@ -176,29 +176,29 @@ class SessionRepositoryTest {
 
     @Test
     fun `modes are derived from the roles in priority order`() = runTest {
-        login("customer1")
+        login("customer1@pickaroo.test")
         assertEquals(listOf(RoleMode.CUSTOMER), repository.availableModes())
 
-        login("staff1")
+        login("staff1@pickaroo.test")
         assertEquals(listOf(RoleMode.SHOP), repository.availableModes())
 
-        login("driver1")
+        login("driver1@pickaroo.test")
         assertEquals(listOf(RoleMode.DRIVER), repository.availableModes())
 
-        login("owner1")
+        login("owner1@pickaroo.test")
         assertEquals(listOf(RoleMode.SHOP, RoleMode.CUSTOMER), repository.availableModes())
     }
 
     @Test
     fun `active mode defaults to the highest priority mode`() = runTest {
-        login("owner1")
+        login("owner1@pickaroo.test")
 
         assertEquals(RoleMode.SHOP, repository.activeMode())
     }
 
     @Test
     fun `active mode can be switched and survives a restart`() = runTest {
-        login("owner1")
+        login("owner1@pickaroo.test")
 
         repository.setActiveMode(RoleMode.CUSTOMER)
 
@@ -208,7 +208,7 @@ class SessionRepositoryTest {
 
     @Test
     fun `a mode without a matching role is rejected`() = runTest {
-        login("customer1")
+        login("customer1@pickaroo.test")
 
         assertThrows(IllegalArgumentException::class.java) { repository.setActiveMode(RoleMode.DRIVER) }
         assertEquals(RoleMode.CUSTOMER, repository.activeMode())
@@ -216,17 +216,17 @@ class SessionRepositoryTest {
 
     @Test
     fun `a new login resets the active mode`() = runTest {
-        login("owner1")
+        login("owner1@pickaroo.test")
         repository.setActiveMode(RoleMode.CUSTOMER)
 
-        login("owner1")
+        login("owner1@pickaroo.test")
 
         assertEquals(RoleMode.SHOP, repository.activeMode())
     }
 
     @Test
     fun `damaged stored data counts as logged out and is cleaned`() = runTest {
-        login("customer1")
+        login("customer1@pickaroo.test")
         storage.put("session_roles", "{not json")
 
         val restored = newRepository()

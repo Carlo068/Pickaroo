@@ -68,7 +68,6 @@ class SessionRepository(private val storage: StringStore) {
     fun accessToken(): String = session()?.accessToken.orEmpty()
     fun refreshToken(): String = session()?.refreshToken.orEmpty()
     fun userId(): String = session()?.user?.id.orEmpty()
-    fun username(): String = session()?.user?.username.orEmpty()
     fun roles(): List<RoleAssignment> = session()?.roles.orEmpty()
 
     fun can(permission: String): Boolean = session()?.permissions?.contains(permission) == true

@@ -31,7 +31,7 @@ class MockStoreTest {
 
         assertEquals(10, store.all(ORDERS).size)
         assertEquals(3, store.all(SHOPS).size)
-        assertEquals("customer1", store.find(USERS, "user_1")!!.get("username").asString)
+        assertEquals("customer1@pickaroo.test", store.find(USERS, "user_1")!!.get("email").asString)
         assertNull(store.find(USERS, "missing"))
     }
 

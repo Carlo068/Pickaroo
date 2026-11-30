@@ -70,7 +70,7 @@ class DriverFlowTest {
 
     private fun openDriverHome() {
         runBlocking {
-            container.sessionRepository.save(container.authApi.login(LoginRequest("driver1", "demo1234")))
+            container.sessionRepository.save(container.authApi.login(LoginRequest("driver1@pickaroo.test", "demo1234")))
         }
         composeRule.setContent { AppNavigation() }
         waitForTag(NavTestTags.DRIVER_HOME)
@@ -152,7 +152,7 @@ class DriverFlowTest {
     fun aDriverWhoAlreadyAcceptedSeesTheDeliveryAfterRelaunching() {
         finishCurrentDelivery()
         runBlocking {
-            val bearer = "Bearer " + container.authApi.login(LoginRequest("driver1", "demo1234")).access
+            val bearer = "Bearer " + container.authApi.login(LoginRequest("driver1@pickaroo.test", "demo1234")).access
             container.driverApi.accept(bearer, "order_1010")
         }
 
@@ -162,7 +162,7 @@ class DriverFlowTest {
     }
 
     private fun driverBearer() = runBlocking {
-        "Bearer " + container.authApi.login(LoginRequest("driver1", "demo1234")).access
+        "Bearer " + container.authApi.login(LoginRequest("driver1@pickaroo.test", "demo1234")).access
     }
 
     @Test
@@ -204,7 +204,7 @@ class DriverFlowTest {
         runBlocking { container.driverApi.accept(bearer, "order_1010") }
 
         runBlocking {
-            container.sessionRepository.save(container.authApi.login(LoginRequest("customer1", "demo1234")))
+            container.sessionRepository.save(container.authApi.login(LoginRequest("customer1@pickaroo.test", "demo1234")))
         }
         composeRule.setContent { AppNavigation() }
         waitForTag(NavTestTags.CUSTOMER_HOME)

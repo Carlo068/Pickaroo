@@ -48,7 +48,7 @@ class AuthorizedCallsTest {
     private val calls = AuthorizedCalls(session, auth, nowSeconds = { now })
 
     private suspend fun login() {
-        session.save(auth.login(LoginRequest("customer1", "demo1234")))
+        session.save(auth.login(LoginRequest("customer1@pickaroo.test", "demo1234")))
     }
 
     @Test

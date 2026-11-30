@@ -139,7 +139,7 @@ Each transition is recorded as an event (ScyllaDB in the real backend, a list on
 |---|---|---|
 | `catalog.json` | v3 = `catalogo-v2.json` + `shop_id` on every product and group. `shop_1` keeps the v2 catalog; `shop_2` (bakery) and `shop_3` (greengrocer, pickup-only, with an unavailable product) get small catalogs | `docs/catalogo-v2.json` |
 | `shops.json` | 3 shops: `id, name, address, lat, lng, timezone, logo_url, hours[], pickup: {slot_minutes, capacity_per_slot, lead_minutes}, delivery: {enabled, radius_km, fee}` | new |
-| `users.json` | 5 users: customer, staff (shop_1), owner (shop_1, also a customer), owner (shop_2), driver. Fields: `id, username, password_mock, name, email, roles: [{role, shop_id?}]` | new |
+| `users.json` | 5 users: customer, staff (shop_1), owner (shop_1, also a customer), owner (shop_2), driver. Fields: `id, password_mock, name, email, roles: [{role, shop_id?}]` | new |
 | `roles.json` | role → permissions (section 4.2), mirroring Neo4J | new |
 | `orders.seed.json` | About 10 past orders in different statuses, so dashboards, sales stats and history aren't empty | new |
 
@@ -182,7 +182,7 @@ Each task becomes **one staged change set and one commit** (see CLAUDE.md). Ever
 ### E3. Cart follow-ups *(PIC-1 already done)*
 1. Cart is tied to one shop. Adding from another shop asks "¿Vaciar carrito?".
 2. Apply discounts and show savings; check stock when quantities change.
-3. Cart key comes from the session user id (no more empty-username key).
+3. Cart key comes from the session user id (no more empty account-identity key).
 
 ### E4. Checkout and customer orders
 1. Checkout screen (replaces the static Order tab): cart summary, Pickup / Delivery choice, and payment shown as "Pago en tienda / contra entrega" (online payment is out of scope).
@@ -204,7 +204,7 @@ Each task becomes **one staged change set and one commit** (see CLAUDE.md). Ever
 2. Pickup verification: enter or scan the customer's pickup code.
 3. Stock and availability quick edit (staff); full product create and edit (owner).
 4. Pickup slot configuration: hours, slot length, capacity (owner).
-5. Staff management: invite or remove by username (owner).
+5. Staff management: invite or remove by email (owner).
 6. Sales summary: today, this week, top products, using seed plus new orders (owner).
 
 *Tests:* every action checked against the permission matrix (staff gets 403 on owner actions), and status-machine transition tests.

@@ -5,7 +5,6 @@ mutation AuthLogin($input: LoginInput!) {
     user {
       id
       name
-      username
       email
     }
     access {
@@ -41,7 +40,6 @@ query CurrentUserAndAccess {
   me {
     id
     name
-    username
     email
   }
   myAccess {
@@ -56,8 +54,8 @@ mutation RegisterCustomer($input: CreateUserInput!) {
   registerCustomer(input: $input) { accepted }
 }
 
-mutation UpdateCustomerProfile($name: String!, $username: String!) {
-  updateCustomerProfile(name: $name, username: $username) { id }
+mutation UpdateCustomerProfile($name: String!) {
+  updateCustomerProfile(name: $name) { id name email }
 }
 
 mutation RequestCustomerEmailChange($email: String!) {

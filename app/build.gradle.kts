@@ -15,7 +15,8 @@ android {
         versionCode = 1
         versionName = "1.0"
 
-        buildConfigField("boolean", "USE_MOCK_API", "true")
+        // PIC-137 validates the shared customer identity against the deployed API from Android.
+        buildConfigField("boolean", "USE_MOCK_API", "false")
         buildConfigField("String", "API_URL", "\"https://pickaroo-api.onrender.com/\"")
 
         testInstrumentationRunner = "com.example.pikaroo.PikarooTestRunner"

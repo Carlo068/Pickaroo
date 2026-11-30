@@ -27,7 +27,10 @@ class AuthorizedCalls(
     val sessionExpired: SharedFlow<Unit> = _sessionExpired.asSharedFlow()
 
     suspend fun <T> call(block: suspend (bearer: String) -> T): T {
-        if (!session.isLoggedIn()) throw SessionExpiredException()
+        if (!session.isLoggedIn()) {
+            _sessionExpired.tryEmit(Unit)
+            throw SessionExpiredException()
+        }
         if (session.isAccessTokenExpired(nowSeconds())) refresh(session.refreshToken())
 
         val usedRefreshToken = session.refreshToken()
@@ -42,7 +45,10 @@ class AuthorizedCalls(
 
     // Los refresh tokens rotan y nunca se repiten, así que sirven para saber si alguien ya renovó.
     private suspend fun refresh(staleRefreshToken: String) = refreshLock.withLock {
-        if (!session.isLoggedIn()) throw SessionExpiredException()
+        if (!session.isLoggedIn()) {
+            _sessionExpired.tryEmit(Unit)
+            throw SessionExpiredException()
+        }
         if (session.refreshToken() != staleRefreshToken) return@withLock
 
         try {

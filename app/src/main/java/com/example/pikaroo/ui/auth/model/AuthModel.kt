@@ -14,14 +14,13 @@ import com.example.pikaroo.common.text.UiText
 /** Cuerpo del POST auth/register. */
 data class RegisterRequest(
     val name: String,
-    val username: String,
     val email: String,
     val password: String
 )
 
 /** Cuerpo del POST auth/login. */
 data class LoginRequest(
-    val username: String,
+    val email: String,
     val password: String
 )
 
@@ -37,7 +36,6 @@ data class LogoutRequest(
 
 data class UserDto(
     val id: String,
-    val username: String,
     val name: String,
     val email: String
 )
@@ -60,7 +58,7 @@ data class LoginResponse(
 /** Registration creates a shared account and requires email verification before sign in. */
 data class RegistrationResponse(
     val accepted: Boolean = true,
-    val user: UserDto = UserDto("", "", "", ""),
+    val user: UserDto = UserDto("", "", ""),
     val access: String = "",
     val refresh: String = "",
     val roles: List<RoleAssignment> = emptyList(),
@@ -97,14 +95,13 @@ data class LoginUiState(
 
 /** Campos del formulario de inicio de sesión (lo que el usuario escribe). */
 data class LoginState(
-    val username: String = "",
+    val email: String = "",
     val password: String = "",
     val isPasswordVisible: Boolean = false
 )
 
 /** Campos del formulario de registro. */
 data class RegisterState(
-    val username: String = "",
     val name: String = "",
     val email: String = "",
     val password: String = "",

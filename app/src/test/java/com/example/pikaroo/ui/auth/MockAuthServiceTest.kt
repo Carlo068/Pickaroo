@@ -45,15 +45,15 @@ class MockAuthServiceTest {
         throw AssertionError("Expected HTTP $status $code")
     }
 
-    private suspend fun login(username: String = "customer1", password: String = "demo1234") =
-        service.login(LoginRequest(username, password))
+    private suspend fun login(email: String = "customer1@pickaroo.test", password: String = "demo1234") =
+        service.login(LoginRequest(email, password))
 
     @Test
     fun `login returns tokens, user, roles and permissions`() = runTest {
         val response = login()
 
         assertEquals("user_1", response.user.id)
-        assertEquals("customer1", response.user.username)
+        assertEquals("customer1@pickaroo.test", response.user.email)
         assertEquals("Cliente Demo", response.user.name)
         assertEquals(listOf(RoleAssignment("customer")), response.roles)
         assertTrue("cart:use" in response.permissions)
@@ -63,7 +63,7 @@ class MockAuthServiceTest {
 
     @Test
     fun `multi role users get the union of permissions and shop scoped roles`() = runTest {
-        val response = login("owner1")
+        val response = login("owner1@pickaroo.test")
 
         assertEquals(listOf(RoleAssignment("owner", "shop_1"), RoleAssignment("customer")), response.roles)
         assertTrue("product:manage" in response.permissions)
@@ -73,7 +73,7 @@ class MockAuthServiceTest {
 
     @Test
     fun `driver gets delivery permissions only`() = runTest {
-        val response = login("driver1")
+        val response = login("driver1@pickaroo.test")
 
         assertTrue("delivery:accept" in response.permissions)
         assertTrue("location:write" in response.permissions)
@@ -81,25 +81,25 @@ class MockAuthServiceTest {
     }
 
     @Test
-    fun `login ignores case and surrounding spaces in the username`() = runTest {
-        assertEquals("user_1", login("  CUSTOMER1 ").user.id)
+    fun `login ignores case and surrounding spaces in email`() = runTest {
+        assertEquals("user_1", login("  CUSTOMER1@pickaroo.test ").user.id)
     }
 
     @Test
     fun `wrong password and unknown user fail the same way`() = runTest {
         expectError(401, "INVALID_CREDENTIALS") { login(password = "nope") }
-        expectError(401, "INVALID_CREDENTIALS") { login(username = "ghost") }
+        expectError(401, "INVALID_CREDENTIALS") { login(email = "ghost") }
     }
 
     @Test
     fun `blank credentials are a bad request`() = runTest {
-        expectError(400, "MISSING_FIELDS") { login(username = " ") }
+        expectError(400, "MISSING_FIELDS") { login(email = " ") }
         expectError(400, "MISSING_FIELDS") { login(password = "") }
     }
 
     @Test
     fun `access token has the shape and claims of a short lived jwt`() = runTest {
-        val access = login("owner1").access
+        val access = login("owner1@pickaroo.test").access
 
         val payload = JwtPayload.decode(access)!!
         assertEquals(3, access.split('.').size)
@@ -112,7 +112,7 @@ class MockAuthServiceTest {
 
     @Test
     fun `me returns the user behind a valid token`() = runTest {
-        val me = service.me("Bearer ${login("staff1").access}")
+        val me = service.me("Bearer ${login("staff1@pickaroo.test").access}")
 
         assertEquals("user_2", me.user.id)
         assertEquals(listOf(RoleAssignment("staff", "shop_1")), me.roles)
@@ -184,7 +184,7 @@ class MockAuthServiceTest {
     @Test
     fun `logout cannot revoke another user's refresh token`() = runTest {
         val customer = login()
-        val driver = login("driver1")
+        val driver = login("driver1@pickaroo.test")
 
         expectError(403, "FORBIDDEN") { service.logout("Bearer ${driver.access}", LogoutRequest(customer.refresh)) }
         service.refresh(RefreshRequest(customer.refresh))
@@ -200,49 +200,43 @@ class MockAuthServiceTest {
     }
 
     @Test
-    fun `register creates a customer and starts a session`() = runTest {
-        val response = service.register(RegisterRequest("Ana Pérez", "ana", "ana@pickaroo.test", "secret1"))
+    fun `register creates a customer without starting a session`() = runTest {
+        val response = service.register(RegisterRequest("Ana Pérez", "ana@pickaroo.test", "secret1"))
 
+        assertTrue(response.accepted)
         assertEquals("user_6", response.user.id)
         assertEquals("Ana Pérez", response.user.name)
-        assertEquals(listOf(RoleAssignment("customer")), response.roles)
-        assertTrue("order:create" in response.permissions)
-        assertEquals("user_6", service.me("Bearer ${response.access}").user.id)
+        assertEquals("Ana Pérez", service.login(LoginRequest("ana@pickaroo.test", "secret1")).user.name)
     }
 
     @Test
     fun `registered users can log in later, even after a restart`() = runTest {
-        service.register(RegisterRequest("Ana Pérez", "ana", "ana@pickaroo.test", "secret1"))
+        service.register(RegisterRequest("Ana Pérez", "ana@pickaroo.test", "secret1"))
 
-        val afterRestart = newService().login(LoginRequest("ANA", "secret1"))
+        val afterRestart = newService().login(LoginRequest("ANA@pickaroo.test", "secret1"))
 
         assertEquals("Ana Pérez", afterRestart.user.name)
         assertEquals(listOf("customer"), JwtPayload.decode(afterRestart.access)!!.roles)
     }
 
     @Test
-    fun `register rejects taken usernames and emails`() = runTest {
-        expectError(409, "USERNAME_TAKEN") {
-            service.register(RegisterRequest("Otro", "Customer1", "otro@pickaroo.test", "secret1"))
-        }
-        expectError(409, "EMAIL_TAKEN") {
-            service.register(RegisterRequest("Otro", "otro", "CUSTOMER1@pickaroo.test", "secret1"))
-        }
+    fun `register does not disclose an existing email`() = runTest {
+        val response = service.register(RegisterRequest("Otro", "CUSTOMER1@pickaroo.test", "secret1"))
+        assertTrue(response.accepted)
+        assertEquals("", response.user.id)
     }
 
     @Test
     fun `register validates every field`() = runTest {
-        expectError(400, "INVALID_NAME") { service.register(RegisterRequest(" ", "ana", "ana@pickaroo.test", "secret1")) }
-        expectError(400, "INVALID_USERNAME") { service.register(RegisterRequest("Ana", "an", "ana@pickaroo.test", "secret1")) }
-        expectError(400, "INVALID_USERNAME") { service.register(RegisterRequest("Ana", "a na", "ana@pickaroo.test", "secret1")) }
-        expectError(400, "INVALID_EMAIL") { service.register(RegisterRequest("Ana", "ana", "not-an-email", "secret1")) }
-        expectError(400, "WEAK_PASSWORD") { service.register(RegisterRequest("Ana", "ana", "ana@pickaroo.test", "12345")) }
+        expectError(400, "INVALID_NAME") { service.register(RegisterRequest(" ", "ana@pickaroo.test", "secret1")) }
+        expectError(400, "INVALID_EMAIL") { service.register(RegisterRequest("Ana", "not-an-email", "secret1")) }
+        expectError(400, "WEAK_PASSWORD") { service.register(RegisterRequest("Ana", "ana@pickaroo.test", "12345")) }
     }
 
     @Test
     fun `failed registrations do not create users`() = runTest {
-        runCatching { service.register(RegisterRequest("Ana", "ana", "bad", "secret1")) }
+        runCatching { service.register(RegisterRequest("Ana", "bad", "secret1")) }
 
-        expectError(401, "INVALID_CREDENTIALS") { login("ana", "secret1") }
+        expectError(401, "INVALID_CREDENTIALS") { login("ana@pickaroo.test", "secret1") }
     }
 }

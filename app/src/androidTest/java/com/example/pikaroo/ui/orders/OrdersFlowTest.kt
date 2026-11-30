@@ -69,9 +69,9 @@ class OrdersFlowTest {
         composeRule.waitUntil(10_000) { composeRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    private fun openMyOrdersAs(username: String) {
+    private fun openMyOrdersAs(email: String) {
         runBlocking {
-            container.sessionRepository.save(container.authApi.login(LoginRequest(username, "demo1234")))
+            container.sessionRepository.save(container.authApi.login(LoginRequest(email, "demo1234")))
         }
         container.sessionRepository.setActiveMode(RoleMode.CUSTOMER)
         composeRule.setContent { AppNavigation() }
@@ -82,7 +82,7 @@ class OrdersFlowTest {
 
     @Test
     fun customerSeesOnlyTheirOwnOrders() {
-        openMyOrdersAs("customer1")
+        openMyOrdersAs("customer1@pickaroo.test")
 
         waitForTag(OrdersTestTags.row("order_1004"))
         composeRule.onNodeWithTag(OrdersTestTags.row("order_1010")).assertExists()
@@ -93,7 +93,7 @@ class OrdersFlowTest {
 
     @Test
     fun openingAPickupOrderShowsItsTimelineAndCode() {
-        openMyOrdersAs("customer1")
+        openMyOrdersAs("customer1@pickaroo.test")
         waitForTag(OrdersTestTags.row("order_1004"))
 
         composeRule.onNodeWithTag(OrdersTestTags.row("order_1004")).performClick()
@@ -106,7 +106,7 @@ class OrdersFlowTest {
 
     @Test
     fun openingADeliveryOrderShowsTheDriverSteps() {
-        openMyOrdersAs("owner1")
+        openMyOrdersAs("owner1@pickaroo.test")
         waitForTag(OrdersTestTags.row("order_1009"))
 
         composeRule.onNodeWithTag(OrdersTestTags.row("order_1009")).performClick()
@@ -118,7 +118,7 @@ class OrdersFlowTest {
 
     @Test
     fun backFromTrackingReturnsToTheOrdersList() {
-        openMyOrdersAs("customer1")
+        openMyOrdersAs("customer1@pickaroo.test")
         waitForTag(OrdersTestTags.row("order_1004"))
         composeRule.onNodeWithTag(OrdersTestTags.row("order_1004")).performClick()
         waitForTag(TrackingTestTags.TITLE)
@@ -130,7 +130,7 @@ class OrdersFlowTest {
 
     @Test
     fun switchingTabsAfterOpeningAnOrderDoesNotBringTheOrderScreenBack() {
-        openMyOrdersAs("customer1")
+        openMyOrdersAs("customer1@pickaroo.test")
         waitForTag(OrdersTestTags.row("order_1004"))
         composeRule.onNodeWithTag(OrdersTestTags.row("order_1004")).performClick()
         waitForTag(TrackingTestTags.TITLE)
@@ -154,7 +154,7 @@ class OrdersFlowTest {
 
     @Test
     fun theDriverPinMovesOnTheCustomersMapWhenTheDriverReportsANewPosition() {
-        openMyOrdersAs("owner1")
+        openMyOrdersAs("owner1@pickaroo.test")
         waitForTag(OrdersTestTags.row("order_1009"))
         composeRule.onNodeWithTag(OrdersTestTags.row("order_1009")).performClick()
 
@@ -177,7 +177,7 @@ class OrdersFlowTest {
 
     @Test
     fun theMapAlsoShowsTheShopAndTheDeliveryAddress() {
-        openMyOrdersAs("owner1")
+        openMyOrdersAs("owner1@pickaroo.test")
         waitForTag(OrdersTestTags.row("order_1009"))
         composeRule.onNodeWithTag(OrdersTestTags.row("order_1009")).performClick()
 
@@ -186,7 +186,7 @@ class OrdersFlowTest {
 
     @Test
     fun aPickupOrderHasNoMap() {
-        openMyOrdersAs("customer1")
+        openMyOrdersAs("customer1@pickaroo.test")
         waitForTag(OrdersTestTags.row("order_1004"))
         composeRule.onNodeWithTag(OrdersTestTags.row("order_1004")).performClick()
         waitForTag(TrackingTestTags.TITLE)
@@ -203,14 +203,14 @@ class OrdersFlowTest {
             override fun remove(key: String) { data.remove(key) }
         }
         val driverSession = SessionRepository(store)
-        driverSession.save(container.authApi.login(LoginRequest("driver1", "demo1234")))
+        driverSession.save(container.authApi.login(LoginRequest("driver1@pickaroo.test", "demo1234")))
         val repository = ApiDriverRepository(container.driverApi, AuthorizedCalls(driverSession, container.authApi))
         LocationReporter(repository, SimulatedRouteSource(route, stepsPerLeg = 6, intervalMillis = 600), minIntervalMillis = 600)
     }
 
     @Test
     fun theCustomersMapFollowsTheDriverAsTheyMove() {
-        openMyOrdersAs("owner1")
+        openMyOrdersAs("owner1@pickaroo.test")
         waitForTag(OrdersTestTags.row("order_1009"))
         composeRule.onNodeWithTag(OrdersTestTags.row("order_1009")).performClick()
         waitForMap("driver=19.4230,-99.1420")

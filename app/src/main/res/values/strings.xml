@@ -10,11 +10,8 @@
     <string name="login_subtitle_register">Sign up and start shopping</string>
     <string name="login_full_name">Full name</string>
     <string name="login_full_name_placeholder">Your name</string>
-    <string name="login_username">Username or email</string>
-    <string name="register_username">Username</string>
     <string name="register_email">Email</string>
-    <string name="login_username_placeholder">Username or email address</string>
-    <string name="register_verify_email">Account created. Check your email to verify it before signing in.</string>
+    <string name="register_verify_email">If your account can be registered, we’ll send a verification email. If you already have an account, sign in.</string>
     <string name="login_email_placeholder">email@example.com</string>
     <string name="login_password">Password</string>
     <string name="login_confirm_password">Confirm password</string>
@@ -36,13 +33,11 @@
     <string name="login_error_bad_request">Check the details you entered</string>
     <string name="login_error_generic">Couldn\'t sign in (error %1$d)</string>
     <string name="register_error_required">Fill in all the fields</string>
-    <string name="register_error_username">Your username must be 3 to 64 characters, with no spaces</string>
     <string name="register_error_email">Enter a valid email address</string>
     <string name="register_error_password_short">Your password must be at least 10 characters</string>
     <string name="register_error_password_long">Your password must be 1024 characters or fewer</string>
     <string name="register_password_hint">Use 10 to 1024 characters.</string>
     <string name="register_error_password_mismatch">The passwords don\'t match</string>
-    <string name="register_error_username_taken">That username is already taken</string>
     <string name="register_error_email_taken">That email address is already in use</string>
     <string name="register_error_name">Enter your name</string>
     <string name="register_error_generic">Couldn\'t create your account. Please try again.</string>
@@ -146,6 +141,12 @@
     <string name="user_profile_retry">Retry</string>
     <string name="user_profile_error_session">Sign in to see your profile.</string>
     <string name="user_profile_error_load">Couldn\'t load your profile. Please try again.</string>
+    <string name="user_profile_error_save">Couldn\'t save your profile. Check your connection and try again.</string>
+    <string name="user_profile_error_name">Name must be between 2 and 120 characters.</string>
+    <string name="user_profile_error_forbidden">You don\'t have permission to edit this profile.</string>
+    <string name="user_profile_error_unavailable">The profile service is temporarily unavailable. Try again shortly.</string>
+    <string name="user_profile_saved">Profile updated.</string>
+    <string name="user_profile_saving">Saving…</string>
     <string name="user_role_customer">Customer</string>
     <string name="user_role_owner">Owner</string>
     <string name="user_role_staff">Staff</string>
@@ -166,7 +167,6 @@
     <string name="common_cancel">Cancel</string>
     <string name="common_save">Save</string>
     <string name="user_profile_name">Name</string>
-    <string name="user_profile_username">Username</string>
     <string name="user_change_email_new_label">New email</string>
     <string name="user_current_password">Current password</string>
     <string name="user_new_password">New password (10 characters minimum)</string>

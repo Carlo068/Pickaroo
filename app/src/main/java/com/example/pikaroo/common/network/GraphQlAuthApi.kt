@@ -36,14 +36,14 @@ import java.util.Locale
 class GraphQlAuthApi(private val apollo: ApolloClient) : com.example.pikaroo.ui.auth.network.AuthApi {
     override suspend fun register(body: RegisterRequest): RegistrationResponse {
         val result = apollo.mutation(RegisterCustomerMutation(
-            CreateUserInput(name = body.name, email = body.email, username = Optional.present<String?>(body.username), password = body.password)
+            CreateUserInput(name = body.name, email = body.email, password = body.password)
         )).execute().requireData().registerCustomer
-        return RegistrationResponse(accepted = result.accepted, user = UserDto("", body.username, body.name, body.email))
+        return RegistrationResponse(accepted = result.accepted, user = UserDto("", body.name, body.email))
     }
 
     override suspend fun login(body: LoginRequest): LoginResponse {
         val data = apollo.mutation(
-            AuthLoginMutation(LoginInput(identifier = Optional.present<String?>(body.username.trim()), password = body.password))
+            AuthLoginMutation(LoginInput(email = body.email.trim(), password = body.password))
         ).execute().requireData()
         return data.login.toLoginResponse()
     }
@@ -68,14 +68,17 @@ class GraphQlAuthApi(private val apollo: ApolloClient) : com.example.pikaroo.ui.
         val user = data.me ?: throw apiFailure("UNAUTHENTICATED", "The current session is no longer valid")
         val access = data.myAccess
         return MeResponse(
-            user = UserDto(id = user.id, username = user.username ?: user.email, name = user.name, email = user.email),
+            user = UserDto(id = user.id, name = user.name, email = user.email),
             roles = listOf(access.role.toRoleAssignment(access.stores.firstOrNull()?.id)),
             permissions = access.permissions,
         )
     }
 
-    override suspend fun updateCustomerProfile(name: String, username: String): Boolean = apollo
-        .mutation(UpdateCustomerProfileMutation(name, username)).execute().requireData().updateCustomerProfile.id.isNotBlank()
+    override suspend fun updateCustomerProfile(name: String): UserDto {
+        val user = apollo.mutation(UpdateCustomerProfileMutation(name.trim()))
+            .execute().requireData().updateCustomerProfile
+        return UserDto(id = user.id, name = user.name, email = user.email)
+    }
 
     override suspend fun requestCustomerEmailChange(email: String): Boolean = apollo
         .mutation(RequestCustomerEmailChangeMutation(email)).execute().requireData().requestCustomerEmailChange
@@ -86,7 +89,7 @@ class GraphQlAuthApi(private val apollo: ApolloClient) : com.example.pikaroo.ui.
     private fun AuthLoginMutation.Login.toLoginResponse() = LoginResponse(
         access = token,
         refresh = refreshToken,
-        user = UserDto(id = user.id, username = user.username ?: user.email, name = user.name, email = user.email),
+        user = UserDto(id = user.id, name = user.name, email = user.email),
         roles = listOf(access.role.toRoleAssignment(access.stores.firstOrNull()?.id)),
         permissions = access.permissions,
     )

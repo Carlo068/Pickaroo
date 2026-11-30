@@ -127,7 +127,7 @@ fun AppNavigation() {
             RequirePermission(session, Permission.SHOP_ORDERS_READ, onDenied = { goHome(AppRoute.ShopHome.route) }) {
                 Box(Modifier.fillMaxSize().testTag(NavTestTags.SHOP_HOME)) {
                     ShopHomeView(
-                        userName = session.session()?.user?.name.orEmpty(),
+                        displayName = session.session()?.user?.name.orEmpty(),
                         otherModes = otherModes(RoleMode.SHOP),
                         onSwitchMode = { switchMode(AppRoute.ShopHome.route, it) },
                         onLogout = {
@@ -147,7 +147,7 @@ fun AppNavigation() {
             RequirePermission(session, Permission.DELIVERY_READ_AVAILABLE, onDenied = { goHome(AppRoute.DriverHome.route) }) {
                 Box(Modifier.fillMaxSize().testTag(NavTestTags.DRIVER_HOME)) {
                     DriverHomeView(
-                        userName = session.session()?.user?.name.orEmpty(),
+                        displayName = session.session()?.user?.name.orEmpty(),
                         otherModes = otherModes(RoleMode.DRIVER),
                         onSwitchMode = { switchMode(AppRoute.DriverHome.route, it) },
                         onLogout = {

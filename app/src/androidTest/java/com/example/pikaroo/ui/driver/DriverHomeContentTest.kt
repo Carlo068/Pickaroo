@@ -71,7 +71,7 @@ class DriverHomeContentTest {
         composeRule.setContent {
             DriverHomeContent(
                 state = state,
-                userName = "Repartidor Demo",
+                displayName = "Repartidor Demo",
                 otherModes = modes,
                 onSwitchMode = { calls.switched += it },
                 onLogout = { calls.logouts++ },
