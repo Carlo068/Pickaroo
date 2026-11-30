@@ -58,6 +58,10 @@ view (Compose) ─▶ viewmodel (StateFlow<UiState>) ─▶ repository (interfac
 
 The mock enforces permissions (it returns 403), so permission bugs show up before the real backend exists.
 
+#### Driver mock
+
+`MockDriverService` is a deterministic local adapter, not another delivery backend. It shares the persisted `ORDERS` and `DRIVER_LOCATIONS` collections with the customer mock through `MockStore`; Android stores written collections in preferences, so customer and driver sessions see the same state after an app restart. Driver access is checked against the local session's role permissions, with no username allowlist. Wrong-role and invalid-state responses use the mock error contract, and `DriverHomeViewModel` renders them as UI messages. Production delivery, order status and location operations go through `GraphQlDriverRepository` to the deployed PickarooAPI. There is no bot-driver simulation in production; server-side delivery behavior belongs to the connected backend.
+
 ### 3.3 Mock auth (mirrors Redis + JWT)
 
 - `docs/mock/users.json` holds mock users with **mock-only** passwords, display data and roles. One user per role, plus one owner who is also a customer.
