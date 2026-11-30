@@ -1,7 +1,7 @@
 # Pickaroo App: Complete Plan
 
 > Android frontend (Kotlin, Jetpack Compose, MVVM). Backend: **PickarooAPI**, developed separately.
-> **Current phase: frontend only, on mock data.** Every screen works against mock data that has the same shape as the PickarooAPI contract. Connecting the real API later means replacing one data source, not rewriting screens.
+> **Current phase: connected to PickarooAPI.** Production uses the deployed GraphQL gateway; local mock services remain available for deterministic development and UI tests.
 
 ---
 
@@ -22,14 +22,14 @@ One account can hold several roles (for example, an owner who also shops as a cu
 
 ## 2. Backend as the app sees it
 
-The app only ever talks to PickarooAPI over HTTP. Here is how each backend store affects the frontend.
+The app sends production requests to PickarooAPI's GraphQL gateway over HTTPS. The gateway composes `mongoAPI` and `auditAPI`; the Android client does not create a separate REST backend or connect directly to data stores.
 
 | Store | Holds | What it means for the app |
 |---|---|---|
-| **MongoDB** (single source of truth) | Users, shops, catalog (categories, groups, products, items), orders, slot configuration | Every read model the app shows comes from here. The mock JSON copies these documents. |
-| **Neo4J** | Roles and permissions graph: `(User)-[:HAS_ROLE {shopId}]->(Role)-[:GRANTS]->(Permission)`, `(User)-[:OWNS\|WORKS_AT]->(Shop)`, `(Driver)-[:DELIVERS]->(Order)` | Login and `/me` return the roles and the **permission list**. The app decides what to show from **permissions**, not from role names. |
-| **Redis** | JWT sessions (refresh tokens, revocation list) and caches (catalog, shop hours, slot availability) | Short-lived access token plus a rotating refresh token. Logout revokes the refresh token. The app must handle `401`, refresh once, then send the user back to login. |
-| **ScyllaDB** *(assumed use, to confirm with the API team)* | High-write time series: order status events, driver location pings, notification feed | The order timeline, the live driver position and the notifications list are read from "events" endpoints and polled. |
+| **MongoDB** (business source of truth) | Users, stores, catalog, carts' persisted business data, and orders | GraphQL resolvers read and update business records here. |
+| **Neo4j** | Role and permission graph, staff-to-store assignments, and navigation catalog | PickarooAPI enforces RBAC from this graph; clients use the authenticated API contract and do not assign roles themselves. |
+| **Redis Stack** | JWT sessions, carts and quotes, recent-order indexes, caches, and the latest driver location | The API validates sessions and serves ephemeral or cached data. The app sends the access token and follows the API's refresh/retry behavior. |
+| **RabbitMQ → `auditAPI` → ScyllaDB** | Durable security, administration, catalog, and order audit events | The backend publishes events; `auditAPI` stores them in ScyllaDB. ScyllaDB is not the source of truth for orders or the driver's current location. |
 
 ---
 
@@ -39,14 +39,14 @@ The app only ever talks to PickarooAPI over HTTP. Here is how each backend store
 
 ```
 view (Compose) ─▶ viewmodel (StateFlow<UiState>) ─▶ repository (interface)
-                                                   ├─ Mock<Feature>Repository   ← this phase
-                                                   └─ Remote<Feature>Repository ← when PickarooAPI is ready
+                                                   ├─ Mock<Feature>Repository   ← local development/tests
+                                                   └─ GraphQl<Feature>Repository ← deployed PickarooAPI
 ```
 
-- **DTOs** (`network/`) match the API JSON exactly (snake_case through `@SerializedName`).
-- **Domain models** (`model/`) are what screens use. Mappers turn DTOs into domain models.
+- **GraphQL operations** (`app/src/main/graphql/`) are checked against the schema shipped from PickarooAPI. Apollo generates typed operations; feature mappers convert responses into screen models.
+- **Domain models** (`model/`) are what screens use. They are not a second wire contract and should not add fields or identity rules that the GraphQL API does not expose.
 - **Repositories** (`data/`) are interfaces. ViewModels receive them through their constructor, the same way `CartViewModel(storage)` already does, so they can be tested with fakes.
-- **`AppContainer`** (`common/di/AppContainer.kt`) creates every repository once. A single switch, `BuildConfig.USE_MOCK_API`, picks Mock or Remote. This needs `buildFeatures.buildConfig = true`. There's no Hilt, which keeps the project simple for the class.
+- **`AppContainer`** (`common/di/AppContainer.kt`) creates feature repositories. Local mocks support deterministic flows; production repositories use Apollo Kotlin and `BuildConfig.API_URL`. `BuildConfig.USE_MOCK_API` is a local source-selection switch, not a second production backend. There's no Hilt, which keeps the project simple for the class.
 - **UI state rule:** every screen state carries `isLoading`, `error` and `data`. A shared `ErrorState` / `LoadingState` composable lives in `common/ui/`.
 
 ### 3.2 Mock data strategy (same approach as today's product gist)
@@ -100,23 +100,40 @@ AppNavigation
 | product:manage, slots:manage, staff:manage, shop:stats:read | | | ✅ (own shop) | |
 | delivery:read:available, delivery:accept, delivery:update, location:write | | | | ✅ |
 
-### 4.3 Order status machine (shared by all roles)
+### 4.3 Order status machine (PickarooAPI contract)
 
 | From → To | Who | Fulfilment |
 |---|---|---|
-| — → `PLACED` | Customer | both |
-| `PLACED` → `ACCEPTED` | Staff / Owner | both |
-| `PLACED` → `CANCELLED` | Customer (only before `ACCEPTED`), Staff / Owner | both |
-| `ACCEPTED` → `PREPARING` → `READY` | Staff / Owner | both |
-| `READY` → `PICKED_UP` | Staff / Owner (customer shows a pickup code) | pickup |
-| `READY` → `DRIVER_ASSIGNED` | Driver accepts | delivery |
-| `DRIVER_ASSIGNED` → `OUT_FOR_DELIVERY` → `DELIVERED` | Driver | delivery |
+| — → `PENDING` | Customer | both |
+| `PENDING` → `CONFIRMED` → `PREPARING` → `READY` | Store staff / owner | both |
+| `PENDING`, `CONFIRMED`, `PREPARING`, or `READY` → `CANCELLED` | Authorized customer or store staff / owner | both |
+| `READY` → `DELIVERED` | Store staff / owner | pickup |
+| `READY` → `IN_DELIVERY` → `DELIVERED` | Assigned delivery driver | delivery |
 
-Each transition is recorded as an event (ScyllaDB in the real backend, a list on the order in the mock). The customer's timeline is built from these events.
+PickarooAPI owns transition validation and authorization. It stores order status history with the order in MongoDB and publishes audit events through RabbitMQ; Android maps API statuses to localized UI labels.
 
 ---
 
-## 5. API contract the mock implements (`/api/v1`)
+## 5. Production delivery contract (PickarooAPI GraphQL)
+
+The deployed gateway and `PickarooAPI` schema are the production contract. Android driver operations are defined in `app/src/main/graphql/com/example/pikaroo/driver/Driver.graphql`; customer order operations are defined alongside the order feature. Do not add the legacy REST paths below to the production client or pass a username to identify a customer or driver.
+
+| Flow | GraphQL operation | Android mapping |
+|---|---|---|
+| Available delivery orders | `availableDeliveries(limit, offset)` | `GraphQlDriverRepository.available()` → `AvailableOrderDto` |
+| Driver's active order | `currentDelivery` | `GraphQlDriverRepository.current()` → `OrderDto` |
+| Accept a delivery | `acceptDelivery(orderId)` | `GraphQlDriverRepository.accept()` → `OrderDto` |
+| Start / finish delivery | `updateOrderStatus(id, status)` with `IN_DELIVERY` / `DELIVERED` | `pickup()` / `deliver()` → `OrderDto` |
+| Report or read the latest location | `reportDriverLocation(orderId, lat, lng)` / `driverLocation(orderId)` | `reportLocation()` / `location()` → `DriverLocationDto` |
+| Customer orders and details | `orders`, `order`, and `cancelOrder` | `GraphQlOrdersRepository` and `OrderMapper` → `OrderDto` |
+
+Requests go through the Apollo client with the bearer token from the shared session. The backend validates the session and permissions: MongoDB is authoritative for orders, Neo4j supplies RBAC, Redis stores sessions and the latest location, and RabbitMQ routes audit events to `auditAPI`/ScyllaDB. JWT role claims are decoded only for client navigation; authorization remains server-side. GraphQL errors use `extensions.code` and are mapped by the Android error handling layer.
+
+`OrderStatus` values follow the API schema: `PENDING`, `CONFIRMED`, `PREPARING`, `READY`, `IN_DELIVERY`, `DELIVERED`, and `CANCELLED`. A delivery must follow `READY → IN_DELIVERY → DELIVERED`; pickup orders cannot enter `IN_DELIVERY`. These rules are enforced by PickarooAPI, not by a duplicate mobile service.
+
+### 5.1 Local mock REST contract (development and tests only)
+
+The following `/api/v1` routes describe the local mock implementation. They are not production endpoints and must not be used as a substitute for the GraphQL gateway.
 
 | Area | Endpoints |
 |---|---|
@@ -129,7 +146,7 @@ Each transition is recorded as an event (ScyllaDB in the real backend, a list on
 
 **Errors** follow one shape, `{ "error": { "code": "SLOT_FULL", "message": "..." } }`, with HTTP 400/401/403/404/409. The app maps `code` to Spanish messages in one place.
 
-> **Agree this table with the PickarooAPI team early.** If their real routes or field names differ, change the DTOs and the mock in one pass. The screens stay untouched.
+Mocks should approximate the production behavior, but GraphQL schema changes must be made in PickarooAPI first and then reflected in the Android schema and operations.
 
 ---
 
