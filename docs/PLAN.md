@@ -212,10 +212,10 @@ Each task becomes **one staged change set and one commit** (see CLAUDE.md). Ever
 3. Cart key comes from the session user id (no more empty account-identity key).
 
 ### E4. Checkout and customer orders
-1. Checkout screen (replaces the static Order tab): cart summary, Pickup / Delivery choice, and payment shown as "Pago en tienda / contra entrega" (online payment is out of scope).
+1. Checkout screen (replaces the static Order tab): cart summary, Pickup / Delivery choice, and payment shown as "Pago en tienda / contra entrega" (online payment is out of scope). Android sends checkout through PickarooAPI's GraphQL `checkoutCart` mutation with the server-issued quote and a stable idempotency key; the API validates prices and stock.
 2. **Pickup slot picker:** next 3 days, slots generated from `shops.json`, capacity shown, full slots disabled (`409 SLOT_FULL`).
 3. Delivery address entry with a radius and fee check.
-4. Place order (`POST orders`), then the confirmation screen with the **pickup code**.
+4. On successful checkout, reconcile the cart against the server (or remove only the confirmed item snapshot for the local mock) and open the order receipt with its **pickup code**. The receipt exposes the tracking action; the order is not created through a separate REST service.
 5. Pedidos: order history and order detail, including cancel while `PLACED`.
 
 *Tests:* slot generation and capacity, the 409 path, cancel rules, and UI tests for checkout in both modes.
@@ -284,7 +284,8 @@ Test libraries are pinned to versions that support Android 17 (Espresso 3.7.0, e
   - PIC-7 and PIC-8 are absorbed into E0.3 (one `MockPickarooApi` instead of a separate delivery mock).
   - **PIC-9 role-based navigation**: the production Android session stores the role assignments and permissions returned by PickarooAPI authentication; it does not call a separate username-based delivery role endpoint. `SessionRepository` persists the session and active mode, `AppNavigation` restores the matching customer, shop, or driver home after relaunch, and route guards enforce the corresponding role/permissions. The local mock keeps the same session contract for offline development.
   - PIC-10's reusable OSM map is implemented in `ui/orders/view/OsmMapView.kt`; its coordinates come from the existing order and driver GraphQL data.
-  - PIC-11 to PIC-13 map directly to E4, E5.1 and E7.
+  - PIC-11's checkout uses the existing GraphQL `checkoutCart` mutation and quote/idempotency contract; successful orders go to the QR receipt and can open tracking from there.
+  - PIC-12 and PIC-13 map directly to E5.1 and E7.
 - Create the new epics E0–E9 in Jira when you're ready, and re-link or close the PIC-2 tasks they replace.
 
 ## 10. Assumptions and open questions
