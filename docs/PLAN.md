@@ -237,10 +237,10 @@ Each task becomes **one staged change set and one commit** (see CLAUDE.md). Ever
 *Tests:* every action checked against the permission matrix (staff gets 403 on owner actions), and status-machine transition tests.
 
 ### E7. Delivery driver *(reuses PIC-2's design)*
-1. Available orders list and accept, with a 409 when another driver accepts first.
-2. Active delivery: map, "Recogí el pedido", "Entregado".
-3. Location sharing: simulated route in mock mode. Real GPS (`ACCESS_FINE_LOCATION`) comes behind a flag later.
-4. Delivery history and earnings.
+1. `DriverHomeView` loads available orders and the current delivery through PickarooAPI GraphQL; `acceptDelivery` is the server-authoritative, atomic assignment and the UI maps conflicts to a retryable message.
+2. Active delivery: map, "Recogí el pedido", "Entregado"; status mutations are authorized and validated by PickarooAPI.
+3. During an active delivery, a foreground Android location service reports real GPS to `reportDriverLocation` and stops when the order ends or the API rejects the session/assignment. Simulated coordinates are an explicit local demo mode only.
+4. The online/offline switch controls whether this client polls and displays available orders. PickarooAPI's current contract has no persisted driver-presence field, so the switch does not advertise global availability to other clients or the backend.
 
 ### E8. Profile
 1. Profile from `GET me`: name, email, roles. Replaces the hardcoded "María González".
@@ -286,7 +286,7 @@ Test libraries are pinned to versions that support Android 17 (Espresso 3.7.0, e
   - PIC-10's reusable OSM map is implemented in `ui/orders/view/OsmMapView.kt`; its coordinates come from the existing order and driver GraphQL data.
   - PIC-11's checkout uses the existing GraphQL `checkoutCart` mutation and quote/idempotency contract; successful orders go to the QR receipt and can open tracking from there.
   - PIC-12 tracking reads order status, history, assigned driver name, and permitted location from GraphQL; ETA and vehicle are not present in the current API schema.
-  - PIC-13 maps directly to E7.
+  - PIC-13 uses `availableDeliveries`, `currentDelivery`, `acceptDelivery`, status updates, and `reportDriverLocation` from the existing GraphQL API; the online/offline switch is a client-side polling control because the API has no driver-presence field.
 - Create the new epics E0–E9 in Jira when you're ready, and re-link or close the PIC-2 tasks they replace.
 
 ## 10. Assumptions and open questions
