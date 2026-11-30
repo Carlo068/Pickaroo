@@ -291,6 +291,7 @@
     <string name="map_driver">Repartidor</string>
     <string name="tracking_location_updated">Ubicación actualizada %1$s</string>
     <string name="tracking_waiting_driver">Esperando la ubicación del repartidor…</string>
+    <string name="tracking_driver_label">Tu repartidor</string>
     <string name="tracking_pickup_code">Tu código de recolección</string>
     <string name="tracking_summary">Resumen</string>
     <string name="receipt_title">Comprobante de pedido</string>

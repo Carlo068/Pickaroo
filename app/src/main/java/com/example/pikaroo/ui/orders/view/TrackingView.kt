@@ -148,6 +148,10 @@ fun TrackingContent(state: TrackingUiState, onBack: () -> Unit) {
                 )
             }
 
+            if (order.tracksDriver && !order.driverName.isNullOrBlank()) {
+                DriverCard(order.driverName)
+            }
+
             TimelineCard(order, state.timeline)
 
             if (order.fulfilment == Fulfilment.PICKUP && order.pickup != null && !order.status.isFinal) {
@@ -156,6 +160,20 @@ fun TrackingContent(state: TrackingUiState, onBack: () -> Unit) {
 
             SummaryCard(order)
             Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun DriverCard(name: String) {
+    Card(
+        modifier = Modifier.fillMaxWidth().testTag("tracking_driver_card"),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(stringResource(R.string.tracking_driver_label), fontSize = 13.sp, color = PikarooTextGray)
+            Text(name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color.Black)
         }
     }
 }

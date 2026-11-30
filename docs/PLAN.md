@@ -221,8 +221,8 @@ Each task becomes **one staged change set and one commit** (see CLAUDE.md). Ever
 *Tests:* slot generation and capacity, the 409 path, cancel rules, and UI tests for checkout in both modes.
 
 ### E5. Tracking and notifications
-1. Status timeline from `orders/{id}/events`, polled every 5 s while visible (2 s while out for delivery).
-2. Live driver map (osmdroid, see PIC-10) for delivery orders.
+1. Status and event timeline from PickarooAPI GraphQL, polled every 5 s while visible (2 s while out for delivery); polling stops at a terminal order status.
+2. Live driver map (osmdroid, see PIC-10) for delivery orders, with the driver's API-provided name and latest permitted coordinates. The current schema does not expose an ETA or vehicle, so Android does not fabricate either value.
 3. Local notifications ("¡Tu pedido está listo!", "Tu repartidor va en camino"). These come from a polling `WorkManager` job in this phase; real push (FCM) comes later. Asks for `POST_NOTIFICATIONS` on Android 13+.
 4. Notifications list in Usuario.
 
@@ -285,7 +285,8 @@ Test libraries are pinned to versions that support Android 17 (Espresso 3.7.0, e
   - **PIC-9 role-based navigation**: the production Android session stores the role assignments and permissions returned by PickarooAPI authentication; it does not call a separate username-based delivery role endpoint. `SessionRepository` persists the session and active mode, `AppNavigation` restores the matching customer, shop, or driver home after relaunch, and route guards enforce the corresponding role/permissions. The local mock keeps the same session contract for offline development.
   - PIC-10's reusable OSM map is implemented in `ui/orders/view/OsmMapView.kt`; its coordinates come from the existing order and driver GraphQL data.
   - PIC-11's checkout uses the existing GraphQL `checkoutCart` mutation and quote/idempotency contract; successful orders go to the QR receipt and can open tracking from there.
-  - PIC-12 and PIC-13 map directly to E5.1 and E7.
+  - PIC-12 tracking reads order status, history, assigned driver name, and permitted location from GraphQL; ETA and vehicle are not present in the current API schema.
+  - PIC-13 maps directly to E7.
 - Create the new epics E0–E9 in Jira when you're ready, and re-link or close the PIC-2 tasks they replace.
 
 ## 10. Assumptions and open questions
