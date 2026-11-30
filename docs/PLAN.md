@@ -276,7 +276,7 @@ Test libraries are pinned to versions that support Android 17 (Espresso 3.7.0, e
 - **PIC-1 Cart:** done. Its follow-ups are E3, and E0.4 (money in cents).
 - **PIC-2 Delivery & driver accounts:** its design carries over into E5 and E7.
   - PIC-7 and PIC-8 are absorbed into E0.3 (one `MockPickarooApi` instead of a separate delivery mock).
-  - **PIC-9's role source changes**: roles now come from mock auth (E1), not from a delivery-backend role table.
+  - **PIC-9 role-based navigation**: the production Android session stores the role assignments and permissions returned by PickarooAPI authentication; it does not call a separate username-based delivery role endpoint. `SessionRepository` persists the session and active mode, `AppNavigation` restores the matching customer, shop, or driver home after relaunch, and route guards enforce the corresponding role/permissions. The local mock keeps the same session contract for offline development.
   - PIC-10 to PIC-13 map directly to E5.2, E4, E5.1 and E7.
 - Create the new epics E0–E9 in Jira when you're ready, and re-link or close the PIC-2 tasks they replace.
 
