@@ -291,6 +291,7 @@
     <string name="map_driver">Driver</string>
     <string name="tracking_location_updated">Location updated %1$s</string>
     <string name="tracking_waiting_driver">Waiting for the driver\'s location…</string>
+    <string name="tracking_driver_label">Your driver</string>
     <string name="tracking_pickup_code">Your pickup code</string>
     <string name="tracking_summary">Summary</string>
     <string name="receipt_title">Order receipt</string>
