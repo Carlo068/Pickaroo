@@ -86,6 +86,12 @@ AppNavigation
 - The start screen after login depends on the user's roles. Users with more than one role get a **"Cambiar a modo tienda / repartidor / cliente"** switch in Usuario.
 - Every guarded screen checks `session.can(Permission.X)` before navigating, and the mock also returns 403. Both are tested.
 
+### 3.5 OpenStreetMap delivery map (PIC-10)
+
+- `OsmMapView` embeds osmdroid's `MapView` in Compose and accepts shop, destination, and driver `MapPoint`s. It displays markers for each available point and updates the driver marker when the input changes.
+- The map uses the MAPNIK tile source and multi-touch. Its lifecycle follows the owning screen; the application sets the package name as the tile user agent and stores tiles under the app cache directory. `INTERNET` and `ACCESS_NETWORK_STATE` are declared in the Android manifest; no device-location permission is needed to display API-provided coordinates.
+- The current polyline connects shop and destination coordinates as a visual segment. It is not turn-by-turn routing. Android consumes coordinates from order/delivery state supplied by PickarooAPI and does not introduce a routing microservice or direct database access.
+
 ---
 
 ## 4. Roles and permissions
@@ -277,7 +283,8 @@ Test libraries are pinned to versions that support Android 17 (Espresso 3.7.0, e
 - **PIC-2 Delivery & driver accounts:** its design carries over into E5 and E7.
   - PIC-7 and PIC-8 are absorbed into E0.3 (one `MockPickarooApi` instead of a separate delivery mock).
   - **PIC-9 role-based navigation**: the production Android session stores the role assignments and permissions returned by PickarooAPI authentication; it does not call a separate username-based delivery role endpoint. `SessionRepository` persists the session and active mode, `AppNavigation` restores the matching customer, shop, or driver home after relaunch, and route guards enforce the corresponding role/permissions. The local mock keeps the same session contract for offline development.
-  - PIC-10 to PIC-13 map directly to E5.2, E4, E5.1 and E7.
+  - PIC-10's reusable OSM map is implemented in `ui/orders/view/OsmMapView.kt`; its coordinates come from the existing order and driver GraphQL data.
+  - PIC-11 to PIC-13 map directly to E4, E5.1 and E7.
 - Create the new epics E0–E9 in Jira when you're ready, and re-link or close the PIC-2 tasks they replace.
 
 ## 10. Assumptions and open questions
