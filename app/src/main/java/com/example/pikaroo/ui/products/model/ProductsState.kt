@@ -12,7 +12,7 @@ data class Product(
     // Intentamos mapear tanto imageUrl como image_url por si acaso
     @SerializedName("imageUrl", alternate = ["image_url", "image"]) val imageUrl: String,
     @SerializedName("category") val category: String,
-    val storeId: String? = null,
+    @SerializedName("storeId", alternate = ["store_id", "shop_id", "shopId"]) val storeId: String? = null,
     val activeDiscountPercent: Double = 0.0,
     val originalPrice: Money? = null,
     val stock: Int? = null,

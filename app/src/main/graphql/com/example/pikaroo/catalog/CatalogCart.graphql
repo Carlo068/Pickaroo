@@ -6,8 +6,8 @@ query CatalogStores {
   stores(activeOnly: true) { id name }
 }
 
-query CatalogProducts {
-  products(activeOnly: true, limit: 100, offset: 0) {
+query CatalogProducts($storeId: ID) {
+  products(storeId: $storeId, activeOnly: true, limit: 100, offset: 0) {
     id
     name
     description
@@ -37,8 +37,8 @@ query ProductById($id: ID!) {
   }
 }
 
-query CatalogPackages {
-  packages(activeOnly: true) {
+query CatalogPackages($storeId: ID) {
+  packages(storeId: $storeId, activeOnly: true) {
     id
     name
     description

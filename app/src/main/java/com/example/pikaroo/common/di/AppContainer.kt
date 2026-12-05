@@ -5,6 +5,9 @@ import com.example.pikaroo.ui.shop.network.MockShopOrdersService
 import com.example.pikaroo.ui.shop.network.RemoteShopOrdersApi
 import com.example.pikaroo.ui.shop.data.ShopOrdersRepository
 import com.example.pikaroo.ui.shop.data.ApiShopOrdersRepository
+import com.example.pikaroo.ui.shop.data.ShopRepository
+import com.example.pikaroo.ui.shop.data.MockShopRepository
+import com.example.pikaroo.ui.shop.data.RemoteShopRepository
 import com.example.pikaroo.BuildConfig
 import com.example.pikaroo.common.mock.MockPickarooApi
 import com.example.pikaroo.common.network.PickarooApolloClient
@@ -99,6 +102,11 @@ class AppContainer(
 
     val productsRepository: ProductsRepository by lazy {
         if (useMockApi) MockProductsRepository() else RemoteProductsRepository(apolloClient)
+    }
+
+    val shopRepository: ShopRepository by lazy {
+        if (useMockApi) MockShopRepository(mockApi, sessionStore)
+        else RemoteShopRepository(apolloClient, sessionStore)
     }
 
     val cartCheckoutRepository: CartCheckoutRepository? by lazy {

@@ -7,6 +7,7 @@ import com.example.pikaroo.ui.products.model.HomeBannerDto
 import com.example.pikaroo.ui.products.model.StorefrontContentDto
 import com.example.pikaroo.ui.products.model.CatalogStoreDto
 import com.apollographql.apollo.ApolloClient
+import com.apollographql.apollo.api.Optional
 import com.example.pikaroo.graphql.generated.CatalogCategoriesQuery
 import com.example.pikaroo.graphql.generated.CatalogStoresQuery
 import com.example.pikaroo.graphql.generated.CatalogProductsQuery
@@ -17,7 +18,7 @@ import com.example.pikaroo.graphql.generated.CollectionProductsQuery
 
 class RemoteProductsRepository(private val apollo: ApolloClient) : ProductsRepository {
 
-    override suspend fun getProducts(): List<Product> = apollo.query(CatalogProductsQuery()).execute()
+    override suspend fun getProducts(storeId: String?): List<Product> = apollo.query(CatalogProductsQuery(storeId = Optional.presentIfNotNull(storeId))).execute()
         .dataOrThrow().products.map { item ->
             Product(
                 id = item.id,
@@ -45,7 +46,7 @@ class RemoteProductsRepository(private val apollo: ApolloClient) : ProductsRepos
     override suspend fun getStores(): List<CatalogStoreDto> = apollo.query(CatalogStoresQuery()).execute()
         .dataOrThrow().stores.map { CatalogStoreDto(it.id, it.name) }
 
-    override suspend fun getPackages(): List<ComboDto> = apollo.query(CatalogPackagesQuery()).execute()
+    override suspend fun getPackages(storeId: String?): List<ComboDto> = apollo.query(CatalogPackagesQuery(storeId = Optional.presentIfNotNull(storeId))).execute()
         .dataOrThrow().packages.map { item ->
             ComboDto(
                 id = item.id,

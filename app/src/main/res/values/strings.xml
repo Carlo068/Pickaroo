@@ -103,6 +103,17 @@
     <!-- Home -->
     <string name="home_title">Home screen</string>
     <string name="home_search_placeholder">Search products...</string>
+    <string name="shop_picker_retry">Try again</string>
+    <string name="shop_picker_empty">No active shops are available right now.</string>
+    <string name="shop_picker_close">Close</string>
+    <string name="shop_selection_back">Back to introduction</string>
+    <string name="shop_selection_title">Choose your shop</string>
+    <string name="shop_selection_description">Pick the branch where you want to browse products and collect your order. You can change it later.</string>
+    <string name="shop_selection_continue">Continue to catalog</string>
+    <string name="shop_picker_change_cart_title">Change shop?</string>
+    <string name="shop_picker_change_cart_message">Your cart belongs to the current shop. Changing shops will clear its items so they cannot be checked out from the wrong branch.</string>
+    <string name="shop_picker_change_cart_confirm">Clear cart and change</string>
+    <string name="checkout_select_shop_first">Choose a shop before placing your order.</string>
     <string name="home_portfolios">Collections</string>
     <string name="home_portfolios_loading">Loading collections…</string>
     <string name="home_portfolios_error">Collections are unavailable right now.</string>

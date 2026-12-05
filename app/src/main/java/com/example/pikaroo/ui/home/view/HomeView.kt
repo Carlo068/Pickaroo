@@ -54,10 +54,13 @@ fun HomeView(
     onOpenCart: () -> Unit = {},
     onAddToCart: (Product) -> Unit = {},
     onToggleFavorite: (Product) -> Unit = {},
-    showCartButton: Boolean = true
+    showCartButton: Boolean = true,
+    onClearCart: () -> Unit = {},
 ) {
     val state = viewModel.state
     var searchQuery by rememberSaveable { mutableStateOf("") }
+    var pendingStoreId by remember { mutableStateOf<String?>(null) }
+    var confirmStoreChange by rememberSaveable { mutableStateOf(false) }
 
     // Inicio usa el catálogo completo, sin heredar el filtro de Productos.
     val query = searchQuery.trim()
@@ -78,6 +81,20 @@ fun HomeView(
             .fillMaxSize()
             .background(Color.White)
     ) {
+        CatalogStoreSelector(
+            stores = state.stores,
+            selectedStoreId = state.selectedStoreId,
+            alwaysVisible = true,
+            onSelect = { storeId ->
+                if (storeId != state.selectedStoreId && cartItemCount > 0) {
+                    pendingStoreId = storeId
+                    confirmStoreChange = true
+                } else {
+                    viewModel.selectStore(storeId)
+                }
+            },
+        )
+
         // Barra superior fija
         Row(
             modifier = Modifier
@@ -310,6 +327,27 @@ fun HomeView(
                     )
                 }
             }
+        }
+
+        if (confirmStoreChange) {
+            AlertDialog(
+                onDismissRequest = { confirmStoreChange = false; pendingStoreId = null },
+                title = { Text(stringResource(R.string.shop_picker_change_cart_title)) },
+                text = { Text(stringResource(R.string.shop_picker_change_cart_message)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        onClearCart()
+                        pendingStoreId?.let(viewModel::selectStore)
+                        pendingStoreId = null
+                        confirmStoreChange = false
+                    }) { Text(stringResource(R.string.shop_picker_change_cart_confirm)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmStoreChange = false; pendingStoreId = null }) {
+                        Text(stringResource(R.string.shop_picker_close))
+                    }
+                },
+            )
         }
     }
 }

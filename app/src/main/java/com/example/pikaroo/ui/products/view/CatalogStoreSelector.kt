@@ -16,21 +16,37 @@ import androidx.compose.runtime.setValue
 import com.example.pikaroo.R
 import com.example.pikaroo.ui.products.model.CatalogStoreDto
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+
+object CatalogStoreSelectorTestTags {
+    const val HOME_PICKER = "home_shop_picker"
+    fun option(id: String) = "home_shop_option_$id"
+}
 
 @Composable
-fun CatalogStoreSelector(stores: List<CatalogStoreDto>, selectedStoreId: String?, onSelect: (String) -> Unit) {
+fun CatalogStoreSelector(
+    stores: List<CatalogStoreDto>,
+    selectedStoreId: String?,
+    onSelect: (String) -> Unit,
+    alwaysVisible: Boolean = false,
+) {
     var expanded by remember { mutableStateOf(false) }
     val selectedName = stores.firstOrNull { it.id == selectedStoreId }?.name ?: stringResource(R.string.home_store_choose)
 
-    if (stores.size > 1) {
+    if (stores.size > 1 || (alwaysVisible && stores.isNotEmpty())) {
         Box {
-            TextButton(onClick = { expanded = true }) {
+            TextButton(onClick = { expanded = true }, modifier = Modifier.testTag(CatalogStoreSelectorTestTags.HOME_PICKER)) {
                 Text("${stringResource(R.string.home_store_label)}: $selectedName")
                 Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null)
             }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 stores.forEach { store ->
-                    DropdownMenuItem(text = { Text(store.name) }, onClick = { expanded = false; onSelect(store.id) })
+                    DropdownMenuItem(
+                        modifier = Modifier.testTag(CatalogStoreSelectorTestTags.option(store.id)),
+                        text = { Text(store.name) },
+                        onClick = { expanded = false; onSelect(store.id) },
+                    )
                 }
             }
         }
