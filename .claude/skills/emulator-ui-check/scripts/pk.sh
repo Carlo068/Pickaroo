@@ -3,14 +3,25 @@
 #   . .claude/skills/emulator-ui-check/scripts/pk.sh
 # Prefer waiting for text and tapping by text: they survive a slow emulator, fixed sleeps and blind
 # coordinates do not.
-ADB="${ADB:-$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe}"
+if [ -n "${BASH_VERSION:-}" ]; then
+  PK_SOURCE="${BASH_SOURCE[0]}"
+elif [ -n "${ZSH_VERSION:-}" ]; then
+  PK_SOURCE="${(%):-%x}"
+else
+  echo "pk.sh must be sourced from Bash or Zsh" >&2
+  return 1 2>/dev/null || exit 1
+fi
+PK_HERE="$(cd "$(dirname "$PK_SOURCE")" && pwd)"
+. "$PK_HERE/../../../scripts/android-env.sh"
+ADB="${ADB:-$(pickaroo_adb 2>/dev/null || true)}"
+PYTHON="${PYTHON:-$(command -v python3 || command -v python || true)}"
 PK=com.example.pikaroo
-SHOTS="${SHOTS:-$(cygpath -m "${TMPDIR:-/tmp}")/pickaroo-shots}"
+SHOTS="${SHOTS:-${TMPDIR:-/tmp}/pickaroo-shots}"
 mkdir -p "$SHOTS"
-PK_HERE="$(cygpath -m "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)")"
 
 pk_ready() {    # fails if there is no emulator
-  [ "$("$ADB" devices | tail -n +2 | grep -c 'device$')" -ge 1 ] || { echo "no emulator running"; return 1; }
+  [ -n "$ADB" ] || { echo "Android platform-tools (adb) not found; set ANDROID_HOME or ADB"; return 1; }
+  [ "$(pickaroo_count_ready_devices "$ADB")" -ge 1 ] || { echo "no ready Android device; start an AVD from Android Studio"; return 1; }
 }
 pk_tap()  { "$ADB" shell input tap "$1" "$2"; }
 pk_text() { "$ADB" shell input text "$1"; }                 # plain characters only; %s is a space
@@ -23,7 +34,7 @@ pk_dump() {     # the visible accessibility tree as XML
   MSYS_NO_PATHCONV=1 "$ADB" exec-out cat /sdcard/pk_ui.xml
 }
 pk_find() {     # pk_find TEXT -> "x y" of the first match; fails if absent
-  pk_dump | python "$PK_HERE/find_node.py" "$@"
+  pk_dump | "$PYTHON" "$PK_HERE/find_node.py" "$@"
 }
 pk_wait_text() {  # pk_wait_text TEXT [seconds=40]; no TEXT waits for any text on screen
   local end=$((SECONDS + ${2:-40}))
@@ -71,5 +82,5 @@ pk_shot() {     # pk_shot NAME -> prints the PNG path
 }
 pk_combine() {  # pk_combine OUT NAME[:x0,y0,x1,y1] ... -> side-by-side image; open it with the Read tool
   local out="$1"; shift
-  python "$PK_HERE/combine.py" "$SHOTS/$out.png" "$SHOTS" "$@"
+  "$PYTHON" "$PK_HERE/combine.py" "$SHOTS/$out.png" "$SHOTS" "$@"
 }

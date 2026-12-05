@@ -5,10 +5,11 @@ description: Drive the installed Pickaroo app on the Android emulator with adb (
 
 # Check the app on the emulator
 
-The emulator must already be running (the user starts `Pixel_10` from Android Studio; never start or stop it). Install the current code first:
+The emulator must already be running (the user starts an installed AVD from Android Studio; never start or stop it). Install the current code first:
+The helpers discover Android SDK tools from `ANDROID_HOME`, `ANDROID_SDK_ROOT`, the project `local.properties`, or the usual platform location for the current operating system. Set `ADB` to override the detected executable.
 
 ```bash
-JAVA_HOME="C:/Program Files/Android/Android Studio/jbr" ./gradlew :app:installDebug --console=plain -q
+./gradlew :app:installDebug --console=plain -q
 ```
 
 Then source the helpers and drive the app:
