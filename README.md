@@ -17,6 +17,26 @@ manage orders and pickup slots through a simple dashboard.
 - 🏪 Business dashboard
 - 🔔 Notifications for pickup readiness
 
+## Android emulator tests
+
+Run the instrumentation suite with `scripts/android/run-emulator-tests.sh`. It selects the
+`Medium_Phone_API_36.1` AVD, starts a cold boot when no emulator is already running, waits for
+Android to finish booting, and targets that device explicitly. The emulator stays open after the
+run so it can be inspected or reused. Set `ANDROID_AVD_NAME` if the AVD has a different name, or
+`ANDROID_SERIAL` when more than one emulator is connected. Debug builds use local fixtures; only
+release builds point at the deployed API, so local UI tests cannot accidentally mutate production.
+Set `ANDROID_EMULATOR_TEST_DRY_RUN=1` before the script to check the SDK, AVD name, and boot state
+without starting Gradle tests. The script cold-boots the named AVD before each run to clear stale
+ADB/test-runner state while preserving its app data; use `ANDROID_EMULATOR_COLD_BOOT=0` and
+`ANDROID_SERIAL` to deliberately reuse a currently open emulator. To keep the Android Studio
+workstation responsive, the default emulator memory is 2048 MB with 2 virtual cores, and Gradle
+uses at most 2 workers. The launcher lets the emulator choose a compatible GPU renderer and
+disables its interactive crash-report prompt so unattended cold boots cannot wait for a dialog.
+Override these with `ANDROID_EMULATOR_MEMORY_MB`, `ANDROID_EMULATOR_CORES`,
+`ANDROID_EMULATOR_GPU_MODE`, and `ANDROID_GRADLE_MAX_WORKERS` when needed. The script starts an
+emulator for the test run when none is connected; whether it remains open afterward depends on
+how the script was launched. To keep one open for interactive use, start it from Android Studio.
+
 ## How It Works
 
 1. A shop registers on the platform.

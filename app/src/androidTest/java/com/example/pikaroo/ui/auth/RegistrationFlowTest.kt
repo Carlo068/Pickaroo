@@ -3,6 +3,7 @@ package com.example.pikaroo.ui.auth
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.pikaroo.R
 import com.example.pikaroo.appContainer
 import com.example.pikaroo.common.mock.MockCollections.USERS
 import com.example.pikaroo.common.mock.MockCollections.SESSIONS
@@ -17,6 +18,7 @@ import org.junit.Assert.*
 import java.util.UUID
 
 class RegistrationFlowTest {
+    companion object { private const val TEST_PASSWORD = "testpassword123" }
     @get:Rule val compose = createComposeRule()
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val container = context.appContainer()
@@ -35,7 +37,8 @@ class RegistrationFlowTest {
             originalSessions = all(SESSIONS).map { it.get("id").asString }.toSet()
         } }
         compose.setContent { AppNavigation() }
-        compose.onNodeWithText("Registrarse").performClick()
+        compose.onNodeWithTag("login_entry").performClick()
+        compose.onNodeWithText(context.getString(R.string.login_tab_register)).performClick()
     }
     @After fun cleanup() {
         container.sessionRepository.clear()
@@ -46,7 +49,7 @@ class RegistrationFlowTest {
         preferences.putBoolean("completed_onboarding", onboarding)
     }
     private fun field(tag: String, text: String) { compose.onNodeWithTag(tag).performScrollTo().performTextReplacement(text) }
-    private fun fill(targetEmail: String = email, password: String = "secret1", confirm: String = password) {
+    private fun fill(targetEmail: String = email, password: String = TEST_PASSWORD, confirm: String = password) {
         field("register_name", "Ana Demo")
         field("register_email", targetEmail)
         field("register_password", password)
@@ -66,7 +69,7 @@ class RegistrationFlowTest {
     @Test fun mismatchedPasswordsShowMessage() { fill(confirm = "other12"); submit(); error("Las contraseñas no coinciden") }
     @Test fun duplicateEmailGetsGenericAcceptedResponse() {
         fill(targetEmail = "customer1@pickaroo.test"); submit()
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("Revisa tu correo para verificar la cuenta.").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(context.getString(R.string.register_verify_email)).fetchSemanticsNodes().isNotEmpty() }
         assertFalse(container.sessionRepository.isLoggedIn())
     }
     @Test fun serverFailureKeepsFormAndAllowsRetry() {
@@ -75,14 +78,14 @@ class RegistrationFlowTest {
         submit(); error("No se pudo crear la cuenta. Intenta de nuevo.")
         compose.onNodeWithTag("register_email").performScrollTo().assertTextContains(email)
         submit()
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("Revisa tu correo para verificar la cuenta.").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(context.getString(R.string.register_verify_email)).fetchSemanticsNodes().isNotEmpty() }
     }
     @Test fun registeredCustomerCanSignInWithEmailAfterRegistration() {
         fill(); submit()
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("Revisa tu correo para verificar la cuenta.").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(context.getString(R.string.register_verify_email)).fetchSemanticsNodes().isNotEmpty() }
         assertFalse(container.sessionRepository.isLoggedIn())
-        compose.onNodeWithText("Iniciar sesión").performClick()
-        field("login_email", email); field("login_password", "secret1"); submit()
+        compose.onNodeWithText(context.getString(R.string.login_footer_login_link)).performClick()
+        field("login_email", email); field("login_password", TEST_PASSWORD); submit()
         compose.waitUntil(10_000) { compose.onAllNodesWithTag(NavTestTags.CUSTOMER_HOME).fetchSemanticsNodes().isNotEmpty() }
         assertEquals(email, container.sessionRepository.session()?.user?.email)
         assertEquals(listOf("customer"), container.sessionRepository.roles().map { it.role })
