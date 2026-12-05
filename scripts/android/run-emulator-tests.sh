@@ -5,13 +5,17 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Library/Android/sdk}}"
 ADB="$SDK_ROOT/platform-tools/adb"
 EMULATOR="$SDK_ROOT/emulator/emulator"
+export ANDROID_HOME="${ANDROID_HOME:-$SDK_ROOT}"
+export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$SDK_ROOT}"
 AVD_NAME="${ANDROID_AVD_NAME:-Medium_Phone_API_36.1}"
 BOOT_TIMEOUT_SECONDS="${ANDROID_BOOT_TIMEOUT_SECONDS:-300}"
 COLD_BOOT="${ANDROID_EMULATOR_COLD_BOOT:-1}"
-EMULATOR_MEMORY_MB="${ANDROID_EMULATOR_MEMORY_MB:-2048}"
-EMULATOR_CORES="${ANDROID_EMULATOR_CORES:-2}"
+EMULATOR_MEMORY_MB="${ANDROID_EMULATOR_MEMORY_MB:-3072}"
+EMULATOR_CORES="${ANDROID_EMULATOR_CORES:-4}"
 EMULATOR_GPU_MODE="${ANDROID_EMULATOR_GPU_MODE:-auto}"
 GRADLE_MAX_WORKERS="${ANDROID_GRADLE_MAX_WORKERS:-2}"
+APP_ID="${ANDROID_APP_ID:-com.example.pikaroo}"
+TEST_APP_ID="${ANDROID_TEST_APP_ID:-${APP_ID}.test}"
 LOG_FILE="$REPO_ROOT/build/emulator-test-boot.log"
 
 fail() { printf 'Android emulator test setup: %s\n' "$1" >&2; exit 1; }
@@ -81,6 +85,17 @@ if [[ "${ANDROID_EMULATOR_TEST_DRY_RUN:-0}" == "1" ]]; then
     printf 'Preflight passed: %s is booted on %s. Debug is configured for local fixtures.\n' "$RUNNING_AVD" "$SERIAL"
     exit 0
 fi
+
+cleanup_test_runner() {
+    local exit_code=$?
+    trap - EXIT INT TERM
+    "$ADB" -s "$SERIAL" shell am force-stop "$TEST_APP_ID" >/dev/null 2>&1 || true
+    "$ADB" -s "$SERIAL" shell am force-stop "$APP_ID" >/dev/null 2>&1 || true
+    exit "$exit_code"
+}
+trap cleanup_test_runner EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 printf 'Running instrumentation on %s with the mock-backed debug build (Gradle workers: %s).\n' "$SERIAL" "$GRADLE_MAX_WORKERS"
 cd "$REPO_ROOT"

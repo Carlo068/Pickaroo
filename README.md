@@ -28,10 +28,13 @@ release builds point at the deployed API, so local UI tests cannot accidentally 
 Set `ANDROID_EMULATOR_TEST_DRY_RUN=1` before the script to check the SDK, AVD name, and boot state
 without starting Gradle tests. The script cold-boots the named AVD before each run to clear stale
 ADB/test-runner state while preserving its app data; use `ANDROID_EMULATOR_COLD_BOOT=0` and
-`ANDROID_SERIAL` to deliberately reuse a currently open emulator. To keep the Android Studio
-workstation responsive, the default emulator memory is 2048 MB with 2 virtual cores, and Gradle
-uses at most 2 workers. The launcher lets the emulator choose a compatible GPU renderer and
-disables its interactive crash-report prompt so unattended cold boots cannot wait for a dialog.
+`ANDROID_SERIAL` to deliberately reuse a currently open emulator. The default emulator allocation
+is 3072 MB with 4 virtual cores, and Gradle uses at most 2 workers. This gives Compose UI tests
+enough CPU and memory while leaving room for Android Studio on an 8 GB workstation. The launcher
+lets the emulator choose a compatible GPU renderer and disables its interactive crash-report
+prompt so unattended cold boots cannot wait for a dialog. If a test run is interrupted, the
+launcher force-stops only the app and instrumentation packages; it does not clear their local
+app data or intentionally shut down the emulator.
 Override these with `ANDROID_EMULATOR_MEMORY_MB`, `ANDROID_EMULATOR_CORES`,
 `ANDROID_EMULATOR_GPU_MODE`, and `ANDROID_GRADLE_MAX_WORKERS` when needed. The script starts an
 emulator for the test run when none is connected; whether it remains open afterward depends on
