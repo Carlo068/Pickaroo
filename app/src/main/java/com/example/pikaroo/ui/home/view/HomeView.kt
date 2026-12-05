@@ -158,14 +158,6 @@ fun HomeView(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                CatalogStoreSelector(
-                    stores = state.stores,
-                    selectedStoreId = state.selectedStoreId,
-                    onSelect = viewModel::selectStore
-                )
-            }
-
-            item(span = { GridItemSpan(maxLineSpan) }) {
                 if (state.homeBanners.isNotEmpty()) {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 8.dp)) {
                         items(state.homeBanners, key = { it.id }) { banner ->
