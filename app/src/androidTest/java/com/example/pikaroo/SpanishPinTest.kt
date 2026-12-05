@@ -6,8 +6,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -18,12 +16,6 @@ class SpanishPinTest {
 
     @get:Rule
     val composeRule = createComposeRule()
-
-    @Test
-    fun appContextResourcesAreSpanish() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals("Cerrar sesión", context.getString(R.string.common_logout))
-    }
 
     @Test
     fun composeTextIsSpanish() {

@@ -85,3 +85,30 @@ pickaroo_java_home() {
 pickaroo_count_ready_devices() {
   "$1" devices | awk 'NR > 1 && $2 == "device" { count++ } END { print count + 0 }'
 }
+
+pickaroo_check_host_disk_space() {
+  local free_kb min_gb min_gb_num min_kb
+  min_gb="${PICKAROO_MIN_EMULATOR_FREE_GB:-8}"
+  if [[ ! "$min_gb" =~ ^[0-9]{1,4}$ ]]; then
+      printf 'BLOCKED: PICKAROO_MIN_EMULATOR_FREE_GB must be a positive whole number of GB.\n' >&2
+      return 1
+  fi
+  min_gb_num=$((10#$min_gb))
+  if (( min_gb_num < 1 || min_gb_num > 1024 )); then
+    printf 'BLOCKED: PICKAROO_MIN_EMULATOR_FREE_GB must be between 1 and 1024 GB.\n' >&2
+    return 1
+  fi
+  free_kb="$(df -Pk "${HOME:-.}" 2>/dev/null | awk 'NR == 2 { print $4 }')"
+  case "$free_kb" in
+    ''|*[!0-9]*)
+      printf 'BLOCKED: could not determine free space for the Android emulator.\n' >&2
+      return 1
+      ;;
+  esac
+  min_kb=$((min_gb_num * 1024 * 1024))
+  if [ -z "$free_kb" ] || [ "$free_kb" -lt "$min_kb" ]; then
+    printf 'BLOCKED: emulator needs at least %s GB free on the host; currently available: %s GB.\n' \
+      "$min_gb_num" "$(awk -v kb="${free_kb:-0}" 'BEGIN { printf "%.1f", kb / 1024 / 1024 }')" >&2
+    return 1
+  fi
+}
