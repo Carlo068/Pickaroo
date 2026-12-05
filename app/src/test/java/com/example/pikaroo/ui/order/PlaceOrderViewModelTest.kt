@@ -11,6 +11,8 @@ import com.example.pikaroo.ui.order.viewmodel.PlaceOrderViewModel
 import com.example.pikaroo.ui.orders.data.OrdersRepository
 import com.example.pikaroo.ui.orders.model.*
 import com.example.pikaroo.ui.products.model.Product
+import com.example.pikaroo.ui.shop.data.ShopRepository
+import com.example.pikaroo.ui.shop.model.Shop
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.runCurrent
@@ -42,17 +44,25 @@ private class ReconfirmingCheckout(private val order: OrderDto) : CartCheckoutRe
     }
 }
 
+private class SelectedShopRepository(var selectedId: String? = "shop_2") : ShopRepository {
+    override suspend fun getActiveShops(): List<Shop> = emptyList()
+    override fun selectedShopId() = selectedId
+    override fun selectShop(shopId: String) { selectedId = shopId }
+    override fun clearSelection() { selectedId = null }
+}
+
 class PlaceOrderViewModelTest {
     @get:Rule val main = MainDispatcherRule()
     private val item = CartItem("1", "Pan", 3.5, "", 2)
     private val cart = CartUiState(listOf(item))
     private val delivery = OrderState(DeliveryMethod.PICKUP)
+    private val shops get() = SelectedShopRepository()
     private fun order() = OrderDto("order_new", "shop_1", "user_1", Fulfilment.PICKUP, OrderStatus.PLACED,
         emptyList(), 7.0, 0.0, 7.0, PickupDto("2026-10-20T20:00:00Z", "ABC123"), null, "2026-10-20T19:00:00Z")
 
     @Test fun `double tap creates once and cart changes only after successful save`() = runTest {
         val repository = CreationRepository()
-        val vm = PlaceOrderViewModel(repository)
+        val vm = PlaceOrderViewModel(repository, shopRepository = shops)
         val basket = CartViewModel(FakeCartStorage(cart.items))
         val saved: (OrderDto) -> Unit = { basket.removeOrderedItems(cart.items) }
         vm.place(cart, delivery, saved)
@@ -68,7 +78,7 @@ class PlaceOrderViewModelTest {
 
     @Test fun `failure preserves cart and retry reuses the same request id`() = runTest {
         val repository = CreationRepository()
-        val vm = PlaceOrderViewModel(repository)
+        val vm = PlaceOrderViewModel(repository, shopRepository = shops)
         var successes = 0
         vm.place(cart, delivery) { successes++ }
         repository.result.completeExceptionally(IllegalStateException("Offline"))
@@ -85,7 +95,7 @@ class PlaceOrderViewModelTest {
 
     @Test fun `empty basket and missing address never create an order`() = runTest {
         val repository = CreationRepository()
-        val vm = PlaceOrderViewModel(repository)
+        val vm = PlaceOrderViewModel(repository, shopRepository = shops)
         vm.place(CartUiState(), delivery) { fail("Should not save") }
         vm.place(cart, OrderState(DeliveryMethod.DELIVERY, " ")) { fail("Should not save") }
         assertTrue(repository.requests.isEmpty())
@@ -93,7 +103,7 @@ class PlaceOrderViewModelTest {
 
     @Test fun `changed quote requires confirmation and reuses the accepted quote`() = runTest {
         val checkout = ReconfirmingCheckout(order())
-        val vm = PlaceOrderViewModel(CreationRepository(), checkout)
+        val vm = PlaceOrderViewModel(CreationRepository(), checkout, shops)
         var successes = 0
 
         vm.place(cart, delivery) { successes++ }
@@ -106,6 +116,25 @@ class PlaceOrderViewModelTest {
         runCurrent()
         assertEquals(listOf(null, "quote-new"), checkout.acceptedQuoteIds)
         assertEquals(1, successes)
+    }
+
+    @Test fun `order uses the currently selected shop`() = runTest {
+        val repository = CreationRepository()
+        val vm = PlaceOrderViewModel(repository, shopRepository = shops)
+
+        vm.place(cart, delivery) { }
+
+        assertEquals("shop_2", repository.requests.single().shopId)
+    }
+
+    @Test fun `order cannot be created until a shop has been selected`() = runTest {
+        val repository = CreationRepository()
+        val vm = PlaceOrderViewModel(repository, shopRepository = SelectedShopRepository(null))
+
+        vm.place(cart, delivery) { fail("Should not save without a selected shop") }
+
+        assertTrue(repository.requests.isEmpty())
+        assertNotNull(vm.state.value.error)
     }
 
     @Test fun `items added while an order saves are preserved`() {

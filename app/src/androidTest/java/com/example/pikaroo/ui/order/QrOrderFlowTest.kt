@@ -66,7 +66,9 @@ class QrOrderFlowTest {
             override fun save(items: List<CartItem>) { basket = items }
         })
         val checkout = OrderViewModel()
-        val placer = PlaceOrderViewModel(orders)
+        val shopRepository = com.example.pikaroo.ui.shop.data.MockShopRepository(api, storage)
+            .apply { selectShop("shop_1") }
+        val placer = PlaceOrderViewModel(orders, shopRepository = shopRepository)
         val lookup = OrderLookupViewModel(orders)
         var page by mutableStateOf("checkout")
         var receipt by mutableStateOf<OrderDto?>(null)

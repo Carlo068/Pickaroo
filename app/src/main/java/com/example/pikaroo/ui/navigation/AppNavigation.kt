@@ -21,6 +21,7 @@ import com.example.pikaroo.ui.driver.view.DriverHomeView
 import com.example.pikaroo.ui.onboarding.data.OnboardingPreferences
 import com.example.pikaroo.ui.onboarding.view.OnboardingView
 import com.example.pikaroo.ui.shop.view.ShopHomeView
+import com.example.pikaroo.ui.shop.view.ShopSelectionView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -75,13 +76,22 @@ fun AppNavigation() {
         composable("onboarding") {
             OnboardingView(
                 onFinishOnboarding = {
-                    rootNavController.navigate(AppRoute.Catalog.route) {
-                        popUpTo("onboarding") {
-                            inclusive = true
-                        }
+                    rootNavController.navigate(AppRoute.ShopSelection.route) {
                         launchSingleTop = true
                     }
                 }
+            )
+        }
+
+        composable(AppRoute.ShopSelection.route) {
+            ShopSelectionView(
+                onBack = { rootNavController.popBackStack() },
+                onContinue = {
+                    rootNavController.navigate(AppRoute.Catalog.route) {
+                        popUpTo("onboarding") { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
             )
         }
 

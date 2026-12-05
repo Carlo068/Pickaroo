@@ -13,6 +13,7 @@ import com.example.pikaroo.ui.orders.data.OrdersRepository
 import com.example.pikaroo.ui.cart.data.CartCheckoutRepository
 import com.example.pikaroo.ui.cart.data.CartPriceChangedException
 import com.example.pikaroo.ui.cart.model.CartItem
+import com.example.pikaroo.ui.shop.data.ShopRepository
 import com.example.pikaroo.ui.orders.model.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +36,7 @@ data class PlaceOrderUiState(
 class PlaceOrderViewModel(
     private val orders: OrdersRepository,
     private val cartCheckout: CartCheckoutRepository? = null,
+    private val shopRepository: ShopRepository,
 ) : ViewModel() {
     private val _state = MutableStateFlow(PlaceOrderUiState())
     val state = _state.asStateFlow()
@@ -42,8 +44,13 @@ class PlaceOrderViewModel(
 
     fun place(cart: CartUiState, delivery: OrderState, onSaved: (OrderDto) -> Unit) {
         if (_state.value.isSaving || !delivery.canReview(cart)) return
+        val selectedShopId = shopRepository.selectedShopId()
+        if (selectedShopId.isNullOrBlank()) {
+            _state.value = PlaceOrderUiState(error = UiText.Res(R.string.checkout_select_shop_first))
+            return
+        }
         val draft = CreateOrderRequest(
-            requestId = "", shopId = "shop_1", // Sucursal de ejemplo hasta PIC-28.
+            requestId = "", shopId = selectedShopId,
             fulfilment = if (delivery.method == DeliveryMethod.PICKUP) Fulfilment.PICKUP else Fulfilment.DELIVERY,
             items = cart.items.map { OrderLineDto(it.productId, it.name, it.quantity, it.price.toMajorUnits(), 0, it.lineTotal.toMajorUnits()) },
             address = if (delivery.method == DeliveryMethod.DELIVERY) delivery.address.trim() else null
@@ -84,7 +91,7 @@ class PlaceOrderViewModel(
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer { PlaceOrderViewModel(appContainer().ordersRepository, appContainer().cartCheckoutRepository) }
+            initializer { PlaceOrderViewModel(appContainer().ordersRepository, appContainer().cartCheckoutRepository, appContainer().shopRepository) }
         }
     }
 }

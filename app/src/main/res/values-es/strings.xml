@@ -109,6 +109,17 @@
     <string name="home_portfolios_empty">Esta sucursal todavía no tiene colecciones.</string>
     <string name="home_store_label">Sucursal</string>
     <string name="home_store_choose">Elegir sucursal</string>
+    <string name="shop_selection_back">Volver a la introducción</string>
+    <string name="shop_selection_title">Elige tu tienda</string>
+    <string name="shop_selection_description">Elige la sucursal para consultar productos y recoger tu pedido. Puedes cambiarla más adelante.</string>
+    <string name="shop_selection_continue">Continuar al catálogo</string>
+    <string name="shop_picker_retry">Intentar de nuevo</string>
+    <string name="shop_picker_empty">No hay tiendas activas disponibles en este momento.</string>
+    <string name="shop_picker_close">Cerrar</string>
+    <string name="shop_picker_change_cart_title">¿Cambiar de tienda?</string>
+    <string name="shop_picker_change_cart_message">Tu carrito pertenece a la sucursal actual. Al cambiar, se vaciará para evitar finalizar la compra en una tienda distinta.</string>
+    <string name="shop_picker_change_cart_confirm">Vaciar carrito y cambiar</string>
+    <string name="checkout_select_shop_first">Elige una tienda antes de realizar tu pedido.</string>
     <string name="home_categories">Categorías</string>
     <string name="home_categories_see_all">Ver todas</string>
     <string name="home_products">Productos</string>

@@ -12,16 +12,21 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.pikaroo.appContainer
 import com.example.pikaroo.ui.products.data.ProductsRepository
 import com.example.pikaroo.ui.products.data.ProductFavoritesRepository
+import com.example.pikaroo.ui.shop.data.ShopRepository
 import com.example.pikaroo.ui.products.model.ALL_CATEGORIES
 import com.example.pikaroo.ui.products.model.FAVORITES_CATEGORY
 import com.example.pikaroo.ui.products.model.ProductsState
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import com.example.pikaroo.common.network.ApiErrorMessageMapper
 
 class ProductsViewModel(
     private val repository: ProductsRepository,
-    private val favoritesRepository: ProductFavoritesRepository? = null
+    private val favoritesRepository: ProductFavoritesRepository? = null,
+    private val shopRepository: ShopRepository? = null,
 ) : ViewModel() {
+    private var catalogLoad: Job? = null
     var state by mutableStateOf(ProductsState(favoriteProductIds = favoritesRepository?.favorites().orEmpty()))
         private set
 
@@ -30,19 +35,24 @@ class ProductsViewModel(
         fetchProducts()
     }
 
-    private fun fetchProducts() {
-        viewModelScope.launch {
-            state = state.copy(isLoading = true)
+    private fun fetchProducts(preferredStoreId: String? = shopRepository?.selectedShopId()) {
+        catalogLoad?.cancel()
+        catalogLoad = viewModelScope.launch {
+            state = state.copy(isLoading = true, error = null)
             try {
-                val products = repository.getProducts()
                 val stores = repository.getStores()
+                val selectedStoreId = preferredStoreId?.takeIf { id -> stores.any { it.id == id } }
+                    ?: stores.firstOrNull()?.id
+                    ?: preferredStoreId
+                if (selectedStoreId != null && selectedStoreId != shopRepository?.selectedShopId()) {
+                    shopRepository?.selectShop(selectedStoreId)
+                }
+                val products = repository.getProducts(selectedStoreId)
                 
                 Log.d("ProductsViewModel", "Productos recibidos: ${products.size}")
                 
-                val selectedStoreId = state.selectedStoreId?.takeIf { id -> stores.any { it.id == id } }
-                    ?: stores.firstOrNull()?.id
-                    ?: products.firstNotNullOfOrNull { it.storeId }
-                val storeProducts = products.filter { selectedStoreId == null || it.storeId == selectedStoreId }
+                val resolvedStoreId = selectedStoreId ?: products.firstNotNullOfOrNull { it.storeId }
+                val storeProducts = products.filter { resolvedStoreId == null || it.storeId == resolvedStoreId }
                 val categoryNames = storeProducts.map { it.category }.distinct().sorted()
                 val categories = listOf(ALL_CATEGORIES) + categoryNames
                 
@@ -51,12 +61,13 @@ class ProductsViewModel(
                     stores = stores,
                     filteredProducts = storeProducts,
                     categories = categories,
-                    selectedStoreId = selectedStoreId,
+                    selectedStoreId = resolvedStoreId,
                     isLoading = false,
                     error = null
                 )
-                loadPortfolios(selectedStoreId)
+                loadPortfolios(resolvedStoreId)
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 Log.e("ProductsViewModel", "Error cargando productos", e)
                 state = state.copy(
                     isLoading = false,
@@ -89,6 +100,7 @@ class ProductsViewModel(
 
     fun selectStore(storeId: String) {
         if (storeId == state.selectedStoreId) return
+        shopRepository?.selectShop(storeId)
         val storeProducts = state.products.filter { it.storeId == storeId }
         state = state.copy(
             selectedStoreId = storeId,
@@ -100,7 +112,7 @@ class ProductsViewModel(
             filteredProducts = storeProducts,
             categories = listOf(ALL_CATEGORIES) + storeProducts.map { it.category }.distinct().sorted(),
         )
-        loadPortfolios(storeId)
+        fetchProducts(storeId)
     }
 
     fun openCollection(collectionId: String, storeId: String? = state.selectedStoreId) {
@@ -125,7 +137,10 @@ class ProductsViewModel(
                 if (product == null) {
                     state = state.copy(filteredProducts = emptyList(), isLoading = false)
                 } else {
-                    if (product.storeId != null && product.storeId != state.selectedStoreId) selectStore(product.storeId)
+                    if (product.storeId != null && product.storeId != state.selectedStoreId) {
+                        selectStore(product.storeId)
+                        catalogLoad?.join()
+                    }
                     state = state.copy(products = state.products.filterNot { it.id == product.id } + product, filteredProducts = listOf(product), selectedCategory = ALL_CATEGORIES, selectedCollectionId = null, selectedProductId = productId, isLoading = false, error = null)
                 }
             } catch (e: Exception) {
@@ -166,7 +181,7 @@ class ProductsViewModel(
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer { ProductsViewModel(appContainer().productsRepository, appContainer().productFavoritesRepository) }
+            initializer { ProductsViewModel(appContainer().productsRepository, appContainer().productFavoritesRepository, appContainer().shopRepository) }
         }
     }
 }

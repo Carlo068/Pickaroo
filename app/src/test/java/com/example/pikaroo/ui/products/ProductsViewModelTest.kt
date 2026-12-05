@@ -12,6 +12,8 @@ import com.example.pikaroo.ui.products.model.HomeBannerDto
 import com.example.pikaroo.ui.products.model.PortfolioDto
 import com.example.pikaroo.ui.products.model.StorefrontContentDto
 import com.example.pikaroo.ui.products.viewmodel.ProductsViewModel
+import com.example.pikaroo.ui.shop.data.ShopRepository
+import com.example.pikaroo.ui.shop.model.Shop
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -37,9 +39,11 @@ class ProductsViewModelTest {
     ) : ProductsRepository {
         var calls = 0
             private set
+        val requestedShopIds = mutableListOf<String?>()
 
-        override suspend fun getProducts(): List<Product> {
+        override suspend fun getProducts(storeId: String?): List<Product> {
             calls++
+            requestedShopIds += storeId
             failure?.let { throw it }
             return products
         }
@@ -47,6 +51,13 @@ class ProductsViewModelTest {
         override suspend fun getStores() = stores
         override suspend fun getStorefrontContent(storeId: String) = content
         override suspend fun getProduct(id: String) = destinationProduct?.takeIf { it.id == id }
+    }
+
+    private class FakeShopRepository(var selectedId: String? = null) : ShopRepository {
+        override suspend fun getActiveShops() = emptyList<Shop>()
+        override fun selectedShopId() = selectedId
+        override fun selectShop(shopId: String) { selectedId = shopId }
+        override fun clearSelection() { selectedId = null }
     }
 
     @Test
@@ -129,6 +140,28 @@ class ProductsViewModelTest {
         assertEquals(listOf(norteBread), viewModel.state.filteredProducts)
         assertEquals(northContent.portfolios, viewModel.state.portfolios)
         assertEquals(northContent.banners, viewModel.state.homeBanners)
+    }
+
+    @Test
+    fun `store selection is persisted restored and reloads the matching catalog`() {
+        val first = apple.copy(storeId = "centro", storeName = "Centro")
+        val second = bread.copy(storeId = "norte", storeName = "Norte")
+        val repository = FakeProductsRepository(
+            products = listOf(first, second),
+            stores = listOf(CatalogStoreDto("centro", "Centro"), CatalogStoreDto("norte", "Norte")),
+        )
+        val selection = FakeShopRepository()
+        val firstViewModel = ProductsViewModel(repository, shopRepository = selection)
+
+        firstViewModel.selectStore("norte")
+
+        assertEquals("norte", selection.selectedShopId())
+        assertEquals("norte", repository.requestedShopIds.last())
+        assertEquals(listOf(second), firstViewModel.state.filteredProducts)
+
+        val relaunchedViewModel = ProductsViewModel(repository, shopRepository = selection)
+        assertEquals("norte", relaunchedViewModel.state.selectedStoreId)
+        assertEquals("norte", repository.requestedShopIds.last())
     }
 
     @Test

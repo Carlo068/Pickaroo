@@ -98,7 +98,8 @@ fun TabsScaffold(
                     cartItemCount = cartState.itemCount,
                     onOpenCart = openCart,
                     onAddToCart = cartViewModel::add,
-                    onToggleFavorite = { productosViewModel.toggleFavorite(it.id) }
+                    onToggleFavorite = { productosViewModel.toggleFavorite(it.id) },
+                    onClearCart = cartViewModel::clear,
                 )
             }
 

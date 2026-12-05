@@ -8,5 +8,6 @@ class MockProductsRepository(
     private val service: GistService = RetrofitClient.gistService
 ) : ProductsRepository {
 
-    override suspend fun getProducts(): List<Product> = service.getProducts().products
+    override suspend fun getProducts(storeId: String?): List<Product> = service.getProducts().products
+        .filter { storeId == null || it.storeId == storeId }
 }
