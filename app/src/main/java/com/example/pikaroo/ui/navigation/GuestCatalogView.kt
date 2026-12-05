@@ -16,6 +16,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -35,11 +36,12 @@ fun GuestCatalogView(onRequireLogin: () -> Unit) {
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Text(
                     text = stringResource(R.string.guest_catalog_title),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).testTag("guest_catalog_title"),
                     style = androidx.compose.material3.MaterialTheme.typography.titleLarge
                 )
                 Button(
                     onClick = onRequireLogin,
+                    modifier = Modifier.testTag("login_entry"),
                     colors = ButtonDefaults.buttonColors(contentColor = androidx.compose.ui.graphics.Color.White)
                 ) { Text(stringResource(R.string.login_submit)) }
             }

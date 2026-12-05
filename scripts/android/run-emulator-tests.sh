@@ -8,6 +8,10 @@ EMULATOR="$SDK_ROOT/emulator/emulator"
 AVD_NAME="${ANDROID_AVD_NAME:-Medium_Phone_API_36.1}"
 BOOT_TIMEOUT_SECONDS="${ANDROID_BOOT_TIMEOUT_SECONDS:-300}"
 COLD_BOOT="${ANDROID_EMULATOR_COLD_BOOT:-1}"
+EMULATOR_MEMORY_MB="${ANDROID_EMULATOR_MEMORY_MB:-2048}"
+EMULATOR_CORES="${ANDROID_EMULATOR_CORES:-2}"
+EMULATOR_GPU_MODE="${ANDROID_EMULATOR_GPU_MODE:-auto}"
+GRADLE_MAX_WORKERS="${ANDROID_GRADLE_MAX_WORKERS:-2}"
 LOG_FILE="$REPO_ROOT/build/emulator-test-boot.log"
 
 fail() { printf 'Android emulator test setup: %s\n' "$1" >&2; exit 1; }
@@ -54,7 +58,9 @@ elif (( ${#DEVICE_IDS[@]} > 1 )); then
 else
     mkdir -p "$(dirname "$LOG_FILE")"
     printf 'Starting %s (cold boot, no saved snapshot)…\n' "$AVD_NAME"
-    nohup "$EMULATOR" -avd "$AVD_NAME" -no-snapshot -no-boot-anim -gpu host -memory 4096 >"$LOG_FILE" 2>&1 < /dev/null &
+    nohup "$EMULATOR" -avd "$AVD_NAME" -no-snapshot -no-boot-anim -crash-report-mode never \
+        -gpu "$EMULATOR_GPU_MODE" -memory "$EMULATOR_MEMORY_MB" -cores "$EMULATOR_CORES" \
+        >"$LOG_FILE" 2>&1 < /dev/null &
     EMULATOR_PID=$!
     "$ADB" wait-for-device
     SERIAL="$("$ADB" devices | awk '$1 ~ /^emulator-/ && $2 == "device" { print $1; exit }')"
@@ -76,6 +82,7 @@ if [[ "${ANDROID_EMULATOR_TEST_DRY_RUN:-0}" == "1" ]]; then
     exit 0
 fi
 
-printf 'Running instrumentation on %s with the mock-backed debug build. The emulator stays open after the run.\n' "$SERIAL"
+printf 'Running instrumentation on %s with the mock-backed debug build (Gradle workers: %s).\n' "$SERIAL" "$GRADLE_MAX_WORKERS"
 cd "$REPO_ROOT"
-./gradlew :app:connectedDebugAndroidTest -Pandroid.injected.device.serial="$SERIAL" "$@" --console=plain
+./gradlew :app:connectedDebugAndroidTest -Pandroid.injected.device.serial="$SERIAL" \
+    --max-workers="$GRADLE_MAX_WORKERS" "$@" --console=plain

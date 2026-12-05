@@ -80,6 +80,7 @@ class RoleNavigationTest {
 
     private fun loginAs(email: String, expectedHome: String) {
         composeRule.setContent { AppNavigation() }
+        composeRule.onNodeWithTag("login_entry").performClick()
         waitForTag("login_submit")
 
         composeRule.onAllNodes(hasSetTextAction())[0].performTextInput(email)
@@ -115,10 +116,11 @@ class RoleNavigationTest {
     fun driverLoginLandsOnDriverHome() = loginAs("driver1@pickaroo.test", NavTestTags.DRIVER_HOME)
 
     @Test
-    fun withoutASessionTheAppStartsOnLogin() {
+    fun withoutASessionTheAppStartsOnGuestCatalog() {
         composeRule.setContent { AppNavigation() }
 
-        waitForTag("login_submit")
+        waitForTag("guest_catalog_title")
+        composeRule.onNodeWithTag("login_entry").assertIsDisplayed()
         assertOnlyHome("none")
     }
 

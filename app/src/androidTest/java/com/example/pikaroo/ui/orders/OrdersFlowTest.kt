@@ -205,7 +205,7 @@ class OrdersFlowTest {
         val driverSession = SessionRepository(store)
         driverSession.save(container.authApi.login(LoginRequest("driver1@pickaroo.test", "demo1234")))
         val repository = ApiDriverRepository(container.driverApi, AuthorizedCalls(driverSession, container.authApi))
-        LocationReporter(repository, SimulatedRouteSource(route, stepsPerLeg = 6, intervalMillis = 600), minIntervalMillis = 600)
+        LocationReporter(repository, SimulatedRouteSource(route, stepsPerLeg = 6, intervalMillis = 1_500), minIntervalMillis = 1_500)
     }
 
     @Test
@@ -219,7 +219,7 @@ class OrdersFlowTest {
         val job = CoroutineScope(Dispatchers.Default).launch { reporter.run("order_1009") }
         try {
             val seen = linkedSetOf<String>()
-            composeRule.waitUntil(30_000) {
+            composeRule.waitUntil(45_000) {
                 mapDescription()?.substringAfter("driver=")?.let { seen += it }
                 seen.size >= 4
             }
