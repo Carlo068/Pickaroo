@@ -91,7 +91,12 @@
     <!-- Home -->
     <string name="home_title">Pantalla de Inicio</string>
     <string name="home_search_placeholder">Buscar productos...</string>
-    <string name="home_portfolios">Portafolios</string>
+    <string name="home_portfolios">Colecciones</string>
+    <string name="home_portfolios_loading">Cargando colecciones…</string>
+    <string name="home_portfolios_error">No se pudieron cargar las colecciones.</string>
+    <string name="home_portfolios_empty">Esta sucursal todavía no tiene colecciones.</string>
+    <string name="home_store_label">Sucursal</string>
+    <string name="home_store_choose">Elegir sucursal</string>
     <string name="home_categories">Categorías</string>
     <string name="home_categories_see_all">Ver todas</string>
     <string name="home_products">Productos</string>

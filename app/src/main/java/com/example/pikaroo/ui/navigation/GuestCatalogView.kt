@@ -67,6 +67,15 @@ fun GuestCatalogView(onRequireLogin: () -> Unit) {
                         productsViewModel.selectCategory(category)
                         selectedTab = 2
                     },
+                    onOpenCollection = { portfolio ->
+                        productsViewModel.openCollection(portfolio.collectionId, portfolio.storeId ?: productsViewModel.state.selectedStoreId)
+                        selectedTab = 2
+                    },
+                    onOpenBanner = { banner ->
+                        banner.collectionId?.let { productsViewModel.openCollection(it) }
+                            ?: banner.productId?.let(productsViewModel::openProduct)
+                        selectedTab = 2
+                    },
                     onOpenCart = onRequireLogin,
                     onAddToCart = { onRequireLogin() },
                     onToggleFavorite = { product ->

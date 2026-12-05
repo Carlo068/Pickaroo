@@ -60,11 +60,19 @@ fun ProductsView(
             .padding(horizontal = 16.dp)
     ) {
         Spacer(modifier = Modifier.height(24.dp))
+
+        CatalogStoreSelector(
+            stores = state.stores,
+            selectedStoreId = state.selectedStoreId,
+            onSelect = viewModel::selectStore
+        )
         
         // Header
         Column(modifier = Modifier.fillMaxWidth()) {
             Text(
-                text = stringResource(R.string.products_title),
+                text = state.products.firstOrNull { it.id == state.selectedProductId }?.name
+                    ?: state.portfolios.firstOrNull { it.collectionId == state.selectedCollectionId }?.name
+                    ?: stringResource(R.string.products_title),
                 fontSize = 32.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.Black
@@ -134,6 +142,10 @@ fun ProductsView(
                 TextButton(onClick = viewModel::retry) {
                     Text(stringResource(R.string.common_retry), color = PikarooOrange)
                 }
+            }
+        } else if (state.filteredProducts.isEmpty()) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(stringResource(R.string.home_products_no_results), color = PikarooTextGray)
             }
         } else {
             LazyVerticalGrid(

@@ -86,6 +86,15 @@ fun TabsScaffold(
                         productosViewModel.selectCategory(category)
                         nestedNavController.navigateToTab(AppRoute.Products.route)
                     },
+                    onOpenCollection = { portfolio ->
+                        productosViewModel.openCollection(portfolio.collectionId, portfolio.storeId ?: productosViewModel.state.selectedStoreId)
+                        nestedNavController.navigateToTab(AppRoute.Products.route)
+                    },
+                    onOpenBanner = { banner ->
+                        banner.collectionId?.let { productosViewModel.openCollection(it) }
+                            ?: banner.productId?.let(productosViewModel::openProduct)
+                        nestedNavController.navigateToTab(AppRoute.Products.route)
+                    },
                     cartItemCount = cartState.itemCount,
                     onOpenCart = openCart,
                     onAddToCart = cartViewModel::add,

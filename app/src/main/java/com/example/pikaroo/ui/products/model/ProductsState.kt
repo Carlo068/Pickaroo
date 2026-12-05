@@ -33,5 +33,13 @@ data class ProductsState(
     val selectedCategory: String = ALL_CATEGORIES,
     val favoriteProductIds: Set<String> = emptySet(),
     val isLoading: Boolean = false,
-    val error: UiText? = null
+    val error: UiText? = null,
+    val selectedStoreId: String? = null,
+    val portfolios: List<PortfolioDto> = emptyList(),
+    val portfoliosLoading: Boolean = false,
+    val portfoliosError: UiText? = null,
+    val selectedCollectionId: String? = null,
+    val homeBanners: List<HomeBannerDto> = emptyList(),
+    val selectedProductId: String? = null,
+    val stores: List<CatalogStoreDto> = emptyList()
 )

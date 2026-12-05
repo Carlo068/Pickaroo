@@ -6,6 +6,10 @@ import com.example.pikaroo.common.text.UiText
 import com.example.pikaroo.ui.products.model.ALL_CATEGORIES
 import com.example.pikaroo.ui.products.data.ProductsRepository
 import com.example.pikaroo.ui.products.model.Product
+import com.example.pikaroo.ui.products.model.CatalogStoreDto
+import com.example.pikaroo.ui.products.model.HomeBannerDto
+import com.example.pikaroo.ui.products.model.PortfolioDto
+import com.example.pikaroo.ui.products.model.StorefrontContentDto
 import com.example.pikaroo.ui.products.viewmodel.ProductsViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -25,7 +29,10 @@ class ProductsViewModelTest {
 
     private class FakeProductsRepository(
         private val products: List<Product> = emptyList(),
-        private val failure: Exception? = null
+        private val failure: Exception? = null,
+        private val stores: List<CatalogStoreDto> = emptyList(),
+        private val content: StorefrontContentDto = StorefrontContentDto(emptyList(), emptyList()),
+        private val destinationProduct: Product? = null
     ) : ProductsRepository {
         var calls = 0
             private set
@@ -35,6 +42,10 @@ class ProductsViewModelTest {
             failure?.let { throw it }
             return products
         }
+
+        override suspend fun getStores() = stores
+        override suspend fun getStorefrontContent(storeId: String) = content
+        override suspend fun getProduct(id: String) = destinationProduct?.takeIf { it.id == id }
     }
 
     @Test
@@ -93,5 +104,46 @@ class ProductsViewModelTest {
         viewModel.selectCategory(ALL_CATEGORIES)
 
         assertEquals(listOf(apple, bread, banana), viewModel.state.filteredProducts)
+    }
+
+    @Test
+    fun `store selection loads branch-specific products banners and portfolios`() {
+        val centroApple = apple.copy(storeId = "centro", storeName = "Centro")
+        val norteBread = bread.copy(storeId = "norte", storeName = "Norte")
+        val northContent = StorefrontContentDto(
+            portfolios = listOf(PortfolioDto("pf-1", "Despensa", "Lo básico", "https://img.test/pf.webp", "col-1", "norte")),
+            banners = listOf(HomeBannerDto("bn-1", 2, "https://img.test/bn.webp", "Promo", "Ver oferta", "p-1", null))
+        )
+        val repository = FakeProductsRepository(
+            products = listOf(centroApple, norteBread),
+            stores = listOf(CatalogStoreDto("centro", "Centro"), CatalogStoreDto("norte", "Norte")),
+            content = northContent
+        )
+        val viewModel = ProductsViewModel(repository)
+
+        assertEquals("centro", viewModel.state.selectedStoreId)
+        assertEquals(listOf(centroApple), viewModel.state.filteredProducts)
+        viewModel.selectStore("norte")
+
+        assertEquals(listOf(norteBread), viewModel.state.filteredProducts)
+        assertEquals(northContent.portfolios, viewModel.state.portfolios)
+        assertEquals(northContent.banners, viewModel.state.homeBanners)
+    }
+
+    @Test
+    fun `product banner destination loads the selected product even outside the first catalog page`() {
+        val target = Product("target", "Producto destino", "Detalle", 10.0, "img", "Abarrotes", "norte", storeName = "Norte")
+        val repository = FakeProductsRepository(
+            products = listOf(apple.copy(storeId = "centro", storeName = "Centro")),
+            stores = listOf(CatalogStoreDto("centro", "Centro"), CatalogStoreDto("norte", "Norte")),
+            destinationProduct = target
+        )
+        val viewModel = ProductsViewModel(repository)
+
+        viewModel.openProduct("target")
+
+        assertEquals("target", viewModel.state.selectedProductId)
+        assertEquals("norte", viewModel.state.selectedStoreId)
+        assertEquals(listOf(target), viewModel.state.filteredProducts)
     }
 }
