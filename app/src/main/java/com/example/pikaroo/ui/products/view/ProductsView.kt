@@ -39,7 +39,9 @@ import com.example.pikaroo.ui.theme.PikarooTextGray
 import androidx.compose.ui.res.stringResource
 import com.example.pikaroo.R
 import androidx.compose.ui.res.pluralStringResource
-import com.example.pikaroo.common.text.asString
+import com.example.pikaroo.common.ui.EmptyState
+import com.example.pikaroo.common.ui.ErrorState
+import com.example.pikaroo.common.ui.LoadingState
 
 @Composable
 fun ProductsView(
@@ -129,24 +131,20 @@ fun ProductsView(
 
         // Grid
         if (state.isLoading) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = PikarooOrange)
-            }
+            LoadingState(modifier = Modifier.weight(1f).fillMaxWidth())
         } else if (state.error != null) {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(text = stringResource(R.string.products_error, state.error.asString()), color = Color.Red)
-                TextButton(onClick = viewModel::retry) {
-                    Text(stringResource(R.string.common_retry), color = PikarooOrange)
-                }
-            }
+            ErrorState(
+                message = state.error,
+                onRetry = viewModel::retry,
+                modifier = Modifier.weight(1f).fillMaxWidth()
+            )
         } else if (state.filteredProducts.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.home_products_no_results), color = PikarooTextGray)
-            }
+            EmptyState(
+                title = stringResource(if (state.products.isEmpty()) R.string.home_products_empty else R.string.home_products_no_results),
+                message = stringResource(if (state.products.isEmpty()) R.string.home_products_empty_hint else R.string.home_products_no_results_hint),
+                search = state.products.isNotEmpty(),
+                modifier = Modifier.weight(1f).fillMaxWidth()
+            )
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),

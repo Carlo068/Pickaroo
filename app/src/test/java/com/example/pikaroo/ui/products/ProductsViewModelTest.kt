@@ -3,6 +3,7 @@ package com.example.pikaroo.ui.products
 import com.example.pikaroo.MainDispatcherRule
 import com.example.pikaroo.R
 import com.example.pikaroo.common.text.UiText
+import com.example.pikaroo.common.network.ApiErrorMessageMapper
 import com.example.pikaroo.ui.products.model.ALL_CATEGORIES
 import com.example.pikaroo.ui.products.data.ProductsRepository
 import com.example.pikaroo.ui.products.model.Product
@@ -74,7 +75,7 @@ class ProductsViewModelTest {
             FakeProductsRepository(failure = IllegalStateException("sin conexión"))
         )
 
-        assertEquals(UiText.Raw("sin conexión"), viewModel.state.error)
+        assertEquals(ApiErrorMessageMapper.fromCode(null), viewModel.state.error)
         assertFalse(viewModel.state.isLoading)
         assertTrue(viewModel.state.products.isEmpty())
     }
@@ -83,7 +84,7 @@ class ProductsViewModelTest {
     fun `a failure without a message falls back to a generic error text`() {
         val viewModel = ProductsViewModel(FakeProductsRepository(failure = IllegalStateException()))
 
-        assertEquals(UiText.Res(R.string.products_error_unknown), viewModel.state.error)
+        assertEquals(UiText.Res(R.string.common_error_generic), viewModel.state.error)
     }
 
     @Test

@@ -49,6 +49,18 @@
     <string name="mode_switch_to_customer">Switch to customer mode</string>
     <string name="common_logout">Log out</string>
     <string name="common_retry">Retry</string>
+    <string name="common_loading">Loading…</string>
+    <string name="common_error_title">We couldn’t complete that</string>
+    <string name="common_error_generic">Something went wrong. Try again.</string>
+    <string name="common_error_network">Connection problem. Check your internet and try again.</string>
+    <string name="common_error_session">Your session expired. Sign in again.</string>
+    <string name="common_error_forbidden">You don’t have permission to do that.</string>
+    <string name="common_error_not_found">We couldn’t find that information.</string>
+    <string name="common_error_service_unavailable">This service is temporarily unavailable. Try again.</string>
+    <string name="common_error_invalid_data">Some information is invalid. Review it and try again.</string>
+    <string name="common_error_conflict">This information conflicts with an existing record.</string>
+    <string name="common_error_state_changed">This information changed. Refresh and try again.</string>
+    <string name="common_error_server">We hit a server problem. Try again shortly.</string>
 
     <!-- Shop -->
     <string name="shop_home_title">Shop mode</string>
@@ -105,6 +117,8 @@
     <string name="home_favorites_see_all">See favorites</string>
     <string name="home_products_empty">No products available</string>
     <string name="home_products_no_results">No products found</string>
+    <string name="home_products_empty_hint">New products will appear here when this store adds them.</string>
+    <string name="home_products_no_results_hint">Try another category or choose a different store.</string>
     <string name="home_products_error">Couldn\'t load the products: %1$s</string>
     <string name="home_portfolio_weekly_title">Weekly shop</string>
     <string name="home_portfolio_weekly_description">Ideas to stock your pantry</string>

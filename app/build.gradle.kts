@@ -23,7 +23,12 @@ android {
     }
 
     buildTypes {
-        // Keep debug on deterministic local data; ship release against the deployed API.
+        // Debug and instrumentation use local fixtures, never production data.
+        debug {
+            buildConfigField("boolean", "USE_MOCK_API", "true")
+        }
+
+        // Only explicitly installed release builds use the deployed API.
         release {
             buildConfigField("boolean", "USE_MOCK_API", "false")
             isMinifyEnabled = false

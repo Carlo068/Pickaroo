@@ -16,8 +16,7 @@ import com.example.pikaroo.ui.products.model.ALL_CATEGORIES
 import com.example.pikaroo.ui.products.model.FAVORITES_CATEGORY
 import com.example.pikaroo.ui.products.model.ProductsState
 import kotlinx.coroutines.launch
-import com.example.pikaroo.R
-import com.example.pikaroo.common.text.UiText
+import com.example.pikaroo.common.network.ApiErrorMessageMapper
 
 class ProductsViewModel(
     private val repository: ProductsRepository,
@@ -61,7 +60,7 @@ class ProductsViewModel(
                 Log.e("ProductsViewModel", "Error cargando productos", e)
                 state = state.copy(
                     isLoading = false,
-                    error = e.message?.let { UiText.Raw(it) } ?: UiText.Res(R.string.products_error_unknown)
+                    error = ApiErrorMessageMapper.fromThrowable(e)
                 )
             }
         }
@@ -113,7 +112,7 @@ class ProductsViewModel(
                 val products = repository.getCollectionProducts(collectionId, resolvedStoreId)
                 state = state.copy(filteredProducts = products, isLoading = false, error = null)
             } catch (e: Exception) {
-                state = state.copy(isLoading = false, error = e.message?.let { UiText.Raw(it) } ?: UiText.Res(R.string.products_error_unknown))
+                state = state.copy(isLoading = false, error = ApiErrorMessageMapper.fromThrowable(e))
             }
         }
     }
@@ -130,7 +129,7 @@ class ProductsViewModel(
                     state = state.copy(products = state.products.filterNot { it.id == product.id } + product, filteredProducts = listOf(product), selectedCategory = ALL_CATEGORIES, selectedCollectionId = null, selectedProductId = productId, isLoading = false, error = null)
                 }
             } catch (e: Exception) {
-                state = state.copy(isLoading = false, error = e.message?.let { UiText.Raw(it) } ?: UiText.Res(R.string.products_error_unknown))
+                state = state.copy(isLoading = false, error = ApiErrorMessageMapper.fromThrowable(e))
             }
         }
     }
@@ -146,7 +145,7 @@ class ProductsViewModel(
                 val content = repository.getStorefrontContent(storeId)
                 state = state.copy(portfolios = content.portfolios, homeBanners = content.banners.sortedBy { it.slot }, portfoliosLoading = false, portfoliosError = null)
             } catch (e: Exception) {
-                state = state.copy(portfoliosLoading = false, portfoliosError = e.message?.let { UiText.Raw(it) } ?: UiText.Res(R.string.products_error_unknown))
+                state = state.copy(portfoliosLoading = false, portfoliosError = ApiErrorMessageMapper.fromThrowable(e))
             }
         }
     }

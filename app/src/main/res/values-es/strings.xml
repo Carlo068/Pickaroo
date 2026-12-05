@@ -49,6 +49,18 @@
     <string name="mode_switch_to_customer">Cambiar a modo cliente</string>
     <string name="common_logout">Cerrar sesión</string>
     <string name="common_retry">Reintentar</string>
+    <string name="common_loading">Cargando…</string>
+    <string name="common_error_title">No pudimos completar la solicitud</string>
+    <string name="common_error_generic">Ocurrió un problema. Inténtalo de nuevo.</string>
+    <string name="common_error_network">Problema de conexión. Revisa tu internet e inténtalo de nuevo.</string>
+    <string name="common_error_session">Tu sesión venció. Inicia sesión de nuevo.</string>
+    <string name="common_error_forbidden">No tienes permiso para realizar esta acción.</string>
+    <string name="common_error_not_found">No encontramos esa información.</string>
+    <string name="common_error_service_unavailable">El servicio no está disponible temporalmente. Inténtalo de nuevo.</string>
+    <string name="common_error_invalid_data">Algunos datos no son válidos. Revísalos e inténtalo de nuevo.</string>
+    <string name="common_error_conflict">Esta información entra en conflicto con un registro existente.</string>
+    <string name="common_error_state_changed">La información cambió. Actualiza e inténtalo de nuevo.</string>
+    <string name="common_error_server">Ocurrió un problema en el servidor. Inténtalo en unos momentos.</string>
 
     <!-- Shop -->
     <string name="shop_home_title">Modo tienda</string>
@@ -105,6 +117,8 @@
     <string name="home_favorites_see_all">Ver favoritos</string>
     <string name="home_products_empty">No hay productos disponibles</string>
     <string name="home_products_no_results">No se encontraron productos</string>
+    <string name="home_products_empty_hint">Aquí aparecerán los productos nuevos de esta sucursal.</string>
+    <string name="home_products_no_results_hint">Prueba otra categoría o elige otra sucursal.</string>
     <string name="home_products_error">No se pudieron cargar los productos: %1$s</string>
     <string name="home_portfolio_weekly_title">Compra semanal</string>
     <string name="home_portfolio_weekly_description">Ideas para llenar tu despensa</string>

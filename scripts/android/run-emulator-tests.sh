@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Library/Android/sdk}}"
+ADB="$SDK_ROOT/platform-tools/adb"
+EMULATOR="$SDK_ROOT/emulator/emulator"
+AVD_NAME="${ANDROID_AVD_NAME:-Medium_Phone_API_36.1}"
+BOOT_TIMEOUT_SECONDS="${ANDROID_BOOT_TIMEOUT_SECONDS:-300}"
+COLD_BOOT="${ANDROID_EMULATOR_COLD_BOOT:-1}"
+LOG_FILE="$REPO_ROOT/build/emulator-test-boot.log"
+
+fail() { printf 'Android emulator test setup: %s\n' "$1" >&2; exit 1; }
+[[ -x "$ADB" ]] || fail "adb not found at $ADB; set ANDROID_SDK_ROOT."
+[[ -x "$EMULATOR" ]] || fail "emulator not found at $EMULATOR; install Android Emulator."
+
+AVDS="$("$EMULATOR" -list-avds)"
+grep -Fxq "$AVD_NAME" <<<"$AVDS" || {
+    printf 'Available AVDs:\n%s\n' "${AVDS:-  (none)}" >&2
+    fail "AVD '$AVD_NAME' is missing. Set ANDROID_AVD_NAME to an installed AVD."
+}
+
+DEVICE_IDS=()
+while IFS= read -r device_id; do
+    [[ -n "$device_id" ]] && DEVICE_IDS+=("$device_id")
+done < <("$ADB" devices | awk '$1 ~ /^emulator-/ && $2 == "device" { print $1 }')
+
+if [[ "$COLD_BOOT" == "1" && ${#DEVICE_IDS[@]} -gt 0 ]]; then
+    [[ -z "${ANDROID_SERIAL:-}" ]] || fail "Unset ANDROID_SERIAL when using the default cold boot, or set ANDROID_EMULATOR_COLD_BOOT=0 to reuse that device."
+    if (( ${#DEVICE_IDS[@]} > 1 )); then
+        fail "More than one emulator is connected (${DEVICE_IDS[*]}). Close extras or set ANDROID_EMULATOR_COLD_BOOT=0 and ANDROID_SERIAL."
+    fi
+    CURRENT_AVD="$("$ADB" -s "${DEVICE_IDS[0]}" emu avd name 2>/dev/null | sed -n '1p' | tr -d '\r')"
+    [[ "$CURRENT_AVD" == "$AVD_NAME" ]] || fail "Connected emulator is '$CURRENT_AVD', expected '$AVD_NAME'; close it or set ANDROID_EMULATOR_COLD_BOOT=0."
+    printf 'Restarting %s for a clean Android session…\n' "$AVD_NAME"
+    "$ADB" -s "${DEVICE_IDS[0]}" emu kill >/dev/null
+    for ((second = 0; second < 30; second++)); do
+        if ! "$ADB" devices | awk '$1 == "'"${DEVICE_IDS[0]}"'" && $2 == "device" { found = 1 } END { exit !found }'; then
+            break
+        fi
+        sleep 1
+    done
+    DEVICE_IDS=()
+fi
+
+if [[ -n "${ANDROID_SERIAL:-}" ]]; then
+    [[ "$ANDROID_SERIAL" == emulator-* ]] || fail "ANDROID_SERIAL must name an Android emulator (for example emulator-5554)."
+    [[ " ${DEVICE_IDS[*]} " == *" $ANDROID_SERIAL "* ]] || fail "Emulator '$ANDROID_SERIAL' is not connected and ready in adb."
+    SERIAL="$ANDROID_SERIAL"
+elif (( ${#DEVICE_IDS[@]} == 1 )); then
+    SERIAL="${DEVICE_IDS[0]}"
+elif (( ${#DEVICE_IDS[@]} > 1 )); then
+    fail "More than one emulator is connected (${DEVICE_IDS[*]}). Set ANDROID_SERIAL explicitly."
+else
+    mkdir -p "$(dirname "$LOG_FILE")"
+    printf 'Starting %s (cold boot, no saved snapshot)…\n' "$AVD_NAME"
+    nohup "$EMULATOR" -avd "$AVD_NAME" -no-snapshot -no-boot-anim -gpu host -memory 4096 >"$LOG_FILE" 2>&1 < /dev/null &
+    EMULATOR_PID=$!
+    "$ADB" wait-for-device
+    SERIAL="$("$ADB" devices | awk '$1 ~ /^emulator-/ && $2 == "device" { print $1; exit }')"
+    [[ -n "$SERIAL" ]] || fail "The emulator process $EMULATOR_PID did not register with adb. See $LOG_FILE."
+fi
+
+printf 'Waiting for Android boot on %s…\n' "$SERIAL"
+for ((second = 0; second < BOOT_TIMEOUT_SECONDS; second++)); do
+    BOOTED="$("$ADB" -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
+    [[ "$BOOTED" == "1" ]] && break
+    sleep 1
+done
+[[ "${BOOTED:-}" == "1" ]] || fail "Android did not finish booting in ${BOOT_TIMEOUT_SECONDS}s. Inspect the emulator and $LOG_FILE."
+RUNNING_AVD="$("$ADB" -s "$SERIAL" emu avd name 2>/dev/null | sed -n '1p' | tr -d '\r')"
+[[ "$RUNNING_AVD" == "$AVD_NAME" ]] || fail "Connected emulator is '$RUNNING_AVD', expected '$AVD_NAME'. Close it or set ANDROID_AVD_NAME to the intended AVD."
+
+if [[ "${ANDROID_EMULATOR_TEST_DRY_RUN:-0}" == "1" ]]; then
+    printf 'Preflight passed: %s is booted on %s. Debug is configured for local fixtures.\n' "$RUNNING_AVD" "$SERIAL"
+    exit 0
+fi
+
+printf 'Running instrumentation on %s with the mock-backed debug build. The emulator stays open after the run.\n' "$SERIAL"
+cd "$REPO_ROOT"
+./gradlew :app:connectedDebugAndroidTest -Pandroid.injected.device.serial="$SERIAL" "$@" --console=plain
