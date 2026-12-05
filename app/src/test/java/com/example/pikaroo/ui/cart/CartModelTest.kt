@@ -4,6 +4,7 @@ import com.example.pikaroo.ui.cart.model.CartItem
 import com.example.pikaroo.ui.cart.model.CartUiState
 import com.example.pikaroo.ui.cart.model.formatPrice
 import com.example.pikaroo.ui.products.model.Product
+import com.example.pikaroo.common.money.Money
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -20,9 +21,9 @@ class CartModelTest {
 
         assertTrue(state.isEmpty)
         assertEquals(0, state.itemCount)
-        assertEquals(0.0, state.subtotal, 0.0001)
-        assertEquals(0.0, state.deliveryFee, 0.0001)
-        assertEquals(0.0, state.total, 0.0001)
+        assertEquals(Money.ZERO, state.subtotal)
+        assertEquals(Money.ZERO, state.deliveryFee)
+        assertEquals(Money.ZERO, state.total)
     }
 
     @Test
@@ -31,14 +32,26 @@ class CartModelTest {
 
         assertFalse(state.isEmpty)
         assertEquals(3, state.itemCount)
-        assertEquals(8.00, state.subtotal, 0.0001)
-        assertEquals(CartUiState.DELIVERY_FEE, state.deliveryFee, 0.0001)
-        assertEquals(8.00 + CartUiState.DELIVERY_FEE, state.total, 0.0001)
+        assertEquals(Money.fromMajorUnits(8.00), state.subtotal)
+        assertEquals(CartUiState.DELIVERY_FEE, state.deliveryFee)
+        assertEquals(Money.fromMajorUnits(10.99), state.total)
     }
 
     @Test
     fun `line total multiplies price by quantity`() {
-        assertEquals(5.00, apple.lineTotal, 0.0001)
+        assertEquals(Money.fromMajorUnits(5.00), apple.lineTotal)
+    }
+
+    @Test
+    fun `cart subtotal adds decimal prices and many lines exactly`() {
+        val smallLines = CartUiState(listOf(
+            CartItem("a", "A", 0.10, "", 1),
+            CartItem("b", "B", 0.20, "", 1)
+        ))
+        assertEquals(Money.fromCents(30), smallLines.subtotal)
+
+        val repeatedLines = List(1_000) { CartItem("p$it", "Item", 0.10, "", 3) }
+        assertEquals(Money.fromCents(30_000), CartUiState(repeatedLines).subtotal)
     }
 
     @Test

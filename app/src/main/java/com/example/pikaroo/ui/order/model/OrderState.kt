@@ -1,6 +1,7 @@
 package com.example.pikaroo.ui.order.model
 
 import com.example.pikaroo.ui.cart.model.CartUiState
+import com.example.pikaroo.common.money.Money
 
 enum class DeliveryMethod { PICKUP, DELIVERY }
 
@@ -12,8 +13,8 @@ data class OrderState(
         (method == DeliveryMethod.PICKUP || address.isNotBlank()) && cart.quoteReady &&
         (!cart.isServerBacked || cart.quoteMode == method)
 
-    fun deliveryFee(cart: CartUiState): Double =
-        if (cart.isEmpty || method != DeliveryMethod.DELIVERY) 0.0 else cart.deliveryFee
+    fun deliveryFee(cart: CartUiState): Money =
+        if (cart.isEmpty || method != DeliveryMethod.DELIVERY) Money.ZERO else cart.deliveryFee
 
-    fun total(cart: CartUiState): Double = if (cart.isServerBacked && cart.quoteMode == method) cart.total else cart.subtotal + deliveryFee(cart)
+    fun total(cart: CartUiState): Money = if (cart.isServerBacked && cart.quoteMode == method) cart.total else cart.subtotal + deliveryFee(cart)
 }

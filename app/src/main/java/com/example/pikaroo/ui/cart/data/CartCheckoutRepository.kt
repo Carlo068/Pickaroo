@@ -15,6 +15,7 @@ import com.example.pikaroo.graphql.generated.type.LocationInput
 import com.example.pikaroo.graphql.generated.type.OrderMode
 import com.example.pikaroo.ui.auth.data.AuthorizedCalls
 import com.example.pikaroo.ui.cart.model.CartItem
+import com.example.pikaroo.common.money.Money
 import com.example.pikaroo.ui.cart.model.CartUiState
 import com.example.pikaroo.ui.cart.model.UnavailableCartItem
 import com.google.gson.JsonObject
@@ -95,8 +96,10 @@ class GraphQlCartCheckoutRepository(
             },
             unavailable = cart.unavailable.map { UnavailableCartItem(it.productId, it.packageId, it.name, it.quantity, it.reason.name, it.availableQuantity) },
             serverItemCount = cart.itemCount, storeId = cart.store?.id, storeName = cart.store?.name,
-            quoteId = cart.quote?.quoteId, quoteSubtotal = cart.quote?.subtotal,
-            quoteDeliveryFee = cart.quote?.deliveryFee, quoteTotal = cart.quote?.total,
+            quoteId = cart.quote?.quoteId,
+            quoteSubtotal = cart.quote?.subtotal?.let(Money::fromMajorUnits),
+            quoteDeliveryFee = cart.quote?.deliveryFee?.let(Money::fromMajorUnits),
+            quoteTotal = cart.quote?.total?.let(Money::fromMajorUnits),
             quoteMode = mode, quoteError = cart.quoteError, isServerBacked = true,
         )
     }
@@ -130,7 +133,7 @@ class GraphQlCartCheckoutRepository(
                 } else {
                     val freshQuote = apollo.query(CartQuoteQuery(mode)).execute().requireData().cart.quote
                         ?: throw reconfirm
-                    freshQuote.quoteId to freshQuote.total
+                    freshQuote.quoteId to Money.fromMajorUnits(freshQuote.total)
                 }
                 throw CartPriceChangedException(latest.first, latest.second)
             }
@@ -211,7 +214,7 @@ class GraphQlCartCheckoutRepository(
             if (code in setOf("PRICE_CHANGED", "QUOTE_EXPIRED", "QUOTE_MISMATCH")) {
                 val newQuote = error.extensions?.get("newQuote") as? Map<*, *>
                 val quoteId = newQuote?.get("quoteId")?.toString()
-                val total = (newQuote?.get("total") as? Number)?.toDouble()
+                val total = (newQuote?.get("total") as? Number)?.let(Money::fromMajorUnits)
                 throw CartQuoteReconfirmationException(code, quoteId, total)
             }
             throw error.toHttpException()
@@ -239,8 +242,8 @@ class GraphQlCartCheckoutRepository(
     }
 }
 
-class CartQuoteReconfirmationException(val code: String, val quoteId: String?, val total: Double?) :
+class CartQuoteReconfirmationException(val code: String, val quoteId: String?, val total: Money?) :
     RuntimeException("The customer must review a current cart quote")
 
-class CartPriceChangedException(val quoteId: String?, val total: Double?) :
+class CartPriceChangedException(val quoteId: String?, val total: Money?) :
     RuntimeException("Cart prices changed; customer confirmation is required")

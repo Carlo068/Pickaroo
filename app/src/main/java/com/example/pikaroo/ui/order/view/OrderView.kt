@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.platform.testTag
 import com.example.pikaroo.ui.cart.model.CartUiState
 import com.example.pikaroo.ui.cart.model.formatPrice
+import com.example.pikaroo.common.money.Money
 import com.example.pikaroo.ui.order.model.DeliveryMethod
 import com.example.pikaroo.ui.order.model.OrderState
 import androidx.compose.ui.Alignment
@@ -44,7 +45,7 @@ fun OrderView(
     cart: CartUiState = CartUiState(),
     isSaving: Boolean = false,
     saveError: UiText? = null,
-    updatedQuoteTotal: Double? = null,
+    updatedQuoteTotal: Money? = null,
     onLookupOrder: (() -> Unit)? = null,
     onOpenLastOrder: (() -> Unit)? = null,
     onConfirmOrder: ((OrderState) -> Unit)? = null,

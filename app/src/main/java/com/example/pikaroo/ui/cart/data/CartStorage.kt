@@ -3,6 +3,7 @@ package com.example.pikaroo.ui.cart.data
 import android.content.Context
 import com.example.pikaroo.common.preferences.AppPreferences
 import com.example.pikaroo.ui.cart.model.CartItem
+import com.example.pikaroo.common.money.Money
 import com.google.gson.Gson
 import com.google.gson.JsonParseException
 import com.google.gson.reflect.TypeToken
@@ -21,6 +22,7 @@ object CartJson {
         val productId: String?,
         val name: String?,
         val price: Double?,
+        val priceCents: Long?,
         val imageUrl: String?,
         val quantity: Int?,
         val packageId: String?,
@@ -29,7 +31,9 @@ object CartJson {
 
     private val listType = object : TypeToken<List<StoredCartItem?>>() {}.type
 
-    fun encode(items: List<CartItem>): String = gson.toJson(items)
+    fun encode(items: List<CartItem>): String = gson.toJson(items.map {
+        StoredCartItem(it.productId, it.name, null, it.price.cents, it.imageUrl, it.quantity, it.packageId, it.storeId)
+    })
 
     fun decode(json: String): List<CartItem> {
         if (json.isBlank()) return emptyList()
@@ -41,7 +45,9 @@ object CartJson {
         return stored.mapNotNull { item ->
             val id = item?.productId?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
             val name = item.name ?: return@mapNotNull null
-            val price = item.price ?: return@mapNotNull null
+            val price = runCatching {
+                item.priceCents?.let(Money::fromCents) ?: item.price?.let(Money::fromMajorUnits)
+            }.getOrNull() ?: return@mapNotNull null
             val quantity = item.quantity?.takeIf { it > 0 } ?: return@mapNotNull null
             CartItem(id, name, price, item.imageUrl.orEmpty(), quantity, item.packageId, item.storeId)
         }

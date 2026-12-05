@@ -37,7 +37,7 @@ private class ReconfirmingCheckout(private val order: OrderDto) : CartCheckoutRe
         acceptedQuoteId: String?,
     ): OrderDto {
         acceptedQuoteIds += acceptedQuoteId
-        if (acceptedQuoteId == null) throw CartPriceChangedException("quote-new", 9.5)
+        if (acceptedQuoteId == null) throw CartPriceChangedException("quote-new", com.example.pikaroo.common.money.Money.fromMajorUnits(9.5))
         return order
     }
 }
@@ -98,7 +98,7 @@ class PlaceOrderViewModelTest {
 
         vm.place(cart, delivery) { successes++ }
         runCurrent()
-        assertEquals(9.5, vm.state.value.updatedQuoteTotal!!, 0.0)
+        assertEquals(com.example.pikaroo.common.money.Money.fromMajorUnits(9.5), vm.state.value.updatedQuoteTotal!!)
         assertEquals("quote-new", vm.state.value.acceptedQuoteId)
         assertEquals(0, successes)
 
