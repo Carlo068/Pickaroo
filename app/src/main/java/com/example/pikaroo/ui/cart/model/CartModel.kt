@@ -2,12 +2,13 @@ package com.example.pikaroo.ui.cart.model
 
 import com.example.pikaroo.ui.products.model.Product
 import com.example.pikaroo.ui.order.model.DeliveryMethod
+import com.example.pikaroo.common.money.Money
 import java.util.Locale
 
 data class CartItem(
     val productId: String,
     val name: String,
-    val price: Double,
+    val price: Money,
     val imageUrl: String,
     val quantity: Int,
     val packageId: String? = null,
@@ -15,7 +16,11 @@ data class CartItem(
     val availableQuantity: Int? = null,
 ) {
     val cartKey: String get() = packageId?.let { "package:$it" } ?: productId
-    val lineTotal: Double get() = price * quantity
+    val lineTotal: Money get() = price * quantity
+
+    constructor(productId: String, name: String, price: Double, imageUrl: String, quantity: Int,
+                packageId: String? = null, storeId: String? = null, availableQuantity: Int? = null) :
+        this(productId, name, Money.fromMajorUnits(price), imageUrl, quantity, packageId, storeId, availableQuantity)
 
     companion object {
         fun from(product: Product, quantity: Int = 1) = CartItem(
@@ -46,9 +51,9 @@ data class CartUiState(
     val storeId: String? = null,
     val storeName: String? = null,
     val quoteId: String? = null,
-    val quoteSubtotal: Double? = null,
-    val quoteDeliveryFee: Double? = null,
-    val quoteTotal: Double? = null,
+    val quoteSubtotal: Money? = null,
+    val quoteDeliveryFee: Money? = null,
+    val quoteTotal: Money? = null,
     val quoteMode: DeliveryMethod? = null,
     val quoteError: String? = null,
     val isServerBacked: Boolean = false,
@@ -56,14 +61,14 @@ data class CartUiState(
     val error: String? = null,
 ) {
     val itemCount: Int get() = serverItemCount ?: (items.sumOf { it.quantity } + unavailable.sumOf { it.quantity })
-    val subtotal: Double get() = quoteSubtotal ?: items.sumOf { it.lineTotal }
-    val deliveryFee: Double get() = quoteDeliveryFee ?: if (items.isEmpty()) 0.0 else DELIVERY_FEE
-    val total: Double get() = quoteTotal ?: subtotal + deliveryFee
+    val subtotal: Money get() = quoteSubtotal ?: items.fold(Money.ZERO) { sum, item -> sum + item.lineTotal }
+    val deliveryFee: Money get() = quoteDeliveryFee ?: if (items.isEmpty()) Money.ZERO else DELIVERY_FEE
+    val total: Money get() = quoteTotal ?: subtotal + deliveryFee
     val isEmpty: Boolean get() = itemCount == 0
     val quoteReady: Boolean get() = !isServerBacked || (quoteId != null && unavailable.isEmpty() && quoteError == null)
 
     companion object {
-        const val DELIVERY_FEE = 2.99
+        val DELIVERY_FEE = Money.fromCents(299)
     }
 }
 
@@ -78,4 +83,5 @@ data class UnavailableCartItem(
     val cartKey: String get() = packageId?.let { "package:$it" } ?: productId.orEmpty()
 }
 
-fun formatPrice(amount: Double): String = String.format(Locale.US, "$%.2f", amount)
+fun formatPrice(amount: Money): String = String.format(Locale.US, "$%s", amount.toDecimalString())
+fun formatPrice(amount: Double): String = formatPrice(Money.fromMajorUnits(amount))

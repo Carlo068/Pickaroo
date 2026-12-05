@@ -58,7 +58,7 @@ class CartViewModelTest {
         viewModel.add(bread)
 
         assertEquals(listOf("1", "2"), viewModel.uiState.value.items.map { it.productId })
-        assertEquals(5.50, viewModel.uiState.value.subtotal, 0.0001)
+        assertEquals(com.example.pikaroo.common.money.Money.fromMajorUnits(5.50), viewModel.uiState.value.subtotal)
     }
 
     @Test

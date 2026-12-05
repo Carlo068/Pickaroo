@@ -4,6 +4,7 @@ import com.example.pikaroo.ui.cart.model.CartItem
 import com.example.pikaroo.ui.cart.model.CartUiState
 import com.example.pikaroo.ui.order.model.DeliveryMethod
 import com.example.pikaroo.ui.order.model.OrderState
+import com.example.pikaroo.common.money.Money
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -18,8 +19,8 @@ class CheckoutStateTest {
     @Test fun pickupHasNoDeliveryFee() {
         val state = OrderState(DeliveryMethod.PICKUP)
         assertTrue(state.canReview(cart))
-        assertEquals(0.0, state.deliveryFee(cart), 0.001)
-        assertEquals(7.0, state.total(cart), 0.001)
+        assertEquals(Money.ZERO, state.deliveryFee(cart))
+        assertEquals(Money.fromMajorUnits(7.0), state.total(cart))
     }
 
     @Test fun deliveryRequiresAddressAndIncludesFee() {
@@ -27,14 +28,14 @@ class CheckoutStateTest {
         assertFalse(state.canReview(cart))
         assertFalse(state.copy(address = "   ").canReview(cart))
         assertTrue(state.copy(address = "Calle 1").canReview(cart))
-        assertEquals(9.99, state.total(cart), 0.001)
+        assertEquals(Money.fromMajorUnits(9.99), state.total(cart))
     }
 
     @Test fun changingMethodPreservesAddressAndRecalculatesTotal() {
         val delivery = OrderState(DeliveryMethod.DELIVERY, "Calle 1")
         val pickup = delivery.copy(method = DeliveryMethod.PICKUP)
         assertEquals("Calle 1", pickup.address)
-        assertEquals(7.0, pickup.total(cart), 0.001)
-        assertEquals(9.99, pickup.copy(method = DeliveryMethod.DELIVERY).total(cart), 0.001)
+        assertEquals(Money.fromMajorUnits(7.0), pickup.total(cart))
+        assertEquals(Money.fromMajorUnits(9.99), pickup.copy(method = DeliveryMethod.DELIVERY).total(cart))
     }
 }

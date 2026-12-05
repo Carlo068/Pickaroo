@@ -27,10 +27,10 @@ class DeliveryAddressTest {
         model.selectMethod(DeliveryMethod.DELIVERY)
         model.updateAddress("Calle Primera 123, Centro, Chihuahua")
         model.selectMethod(DeliveryMethod.PICKUP)
-        assertEquals(7.0, model.state.total(cart), 0.001)
+        assertEquals(com.example.pikaroo.common.money.Money.fromMajorUnits(7.0), model.state.total(cart))
         model.selectMethod(DeliveryMethod.DELIVERY)
         assertEquals("Calle Primera 123, Centro, Chihuahua", model.state.address)
         assertTrue(model.state.canReview(cart))
-        assertEquals(9.99, model.state.total(cart), 0.001)
+        assertEquals(com.example.pikaroo.common.money.Money.fromMajorUnits(9.99), model.state.total(cart))
     }
 }

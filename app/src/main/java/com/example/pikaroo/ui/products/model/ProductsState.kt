@@ -2,21 +2,37 @@ package com.example.pikaroo.ui.products.model
 
 import com.google.gson.annotations.SerializedName
 import com.example.pikaroo.common.text.UiText
+import com.example.pikaroo.common.money.Money
 
 data class Product(
     @SerializedName("id") val id: String,
     @SerializedName("name") val name: String,
     @SerializedName("description") val description: String,
-    @SerializedName("price") val price: Double,
+    @SerializedName("price") val price: Money,
     // Intentamos mapear tanto imageUrl como image_url por si acaso
     @SerializedName("imageUrl", alternate = ["image_url", "image"]) val imageUrl: String,
     @SerializedName("category") val category: String,
     val storeId: String? = null,
     val activeDiscountPercent: Double = 0.0,
-    val originalPrice: Double? = null,
+    val originalPrice: Money? = null,
     val stock: Int? = null,
     val storeName: String? = null,
-)
+) {
+    constructor(
+        id: String,
+        name: String,
+        description: String,
+        price: Double,
+        imageUrl: String,
+        category: String,
+        storeId: String? = null,
+        activeDiscountPercent: Double = 0.0,
+        originalPrice: Double? = null,
+        stock: Int? = null,
+        storeName: String? = null,
+    ) : this(id, name, description, Money.fromMajorUnits(price), imageUrl, category, storeId,
+        activeDiscountPercent, originalPrice?.let(Money::fromMajorUnits), stock, storeName)
+}
 
 data class ProductResponse(
     @SerializedName("products") val products: List<Product>

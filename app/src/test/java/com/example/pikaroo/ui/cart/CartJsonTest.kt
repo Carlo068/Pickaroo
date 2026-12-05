@@ -26,6 +26,16 @@ class CartJsonTest {
     }
 
     @Test
+    fun `cart persists cents and still reads legacy major unit values`() {
+        val encoded = CartJson.encode(listOf(CartItem("1", "Manzana", 0.10, "img", 1)))
+        assertTrue(encoded.contains("\"priceCents\":10"))
+        assertEquals(10L, CartJson.decode(encoded).single().price.cents)
+
+        val legacy = """[{"productId":"old","name":"Legacy","price":0.10,"quantity":1}]"""
+        assertEquals(10L, CartJson.decode(legacy).single().price.cents)
+    }
+
+    @Test
     fun `blank json decodes to an empty cart`() {
         assertTrue(CartJson.decode("").isEmpty())
         assertTrue(CartJson.decode("   ").isEmpty())
@@ -46,6 +56,12 @@ class CartJsonTest {
         )
 
         assertEquals(listOf("2"), CartJson.decode(json).map { it.productId })
+    }
+
+    @Test
+    fun `invalid negative stored prices are discarded safely`() {
+        val json = """[{"productId":"bad","name":"Invalid","price":-1.0,"quantity":1}]"""
+        assertTrue(CartJson.decode(json).isEmpty())
     }
 
     @Test

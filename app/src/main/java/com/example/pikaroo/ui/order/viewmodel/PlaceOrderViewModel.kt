@@ -21,11 +21,12 @@ import kotlinx.coroutines.launch
 import java.util.UUID
 import com.example.pikaroo.R
 import com.example.pikaroo.common.text.UiText
+import com.example.pikaroo.common.money.Money
 
 data class PlaceOrderUiState(
     val isSaving: Boolean = false,
     val error: UiText? = null,
-    val updatedQuoteTotal: Double? = null,
+    val updatedQuoteTotal: Money? = null,
     val acceptedQuoteId: String? = null,
     val acceptedCart: List<CartItem>? = null,
     val acceptedDelivery: OrderState? = null,
@@ -44,7 +45,7 @@ class PlaceOrderViewModel(
         val draft = CreateOrderRequest(
             requestId = "", shopId = "shop_1", // Sucursal de ejemplo hasta PIC-28.
             fulfilment = if (delivery.method == DeliveryMethod.PICKUP) Fulfilment.PICKUP else Fulfilment.DELIVERY,
-            items = cart.items.map { OrderLineDto(it.productId, it.name, it.quantity, it.price, 0, it.lineTotal) },
+            items = cart.items.map { OrderLineDto(it.productId, it.name, it.quantity, it.price.toMajorUnits(), 0, it.lineTotal.toMajorUnits()) },
             address = if (delivery.method == DeliveryMethod.DELIVERY) delivery.address.trim() else null
         )
         val request = pending?.takeIf { it.copy(requestId = "") == draft }
