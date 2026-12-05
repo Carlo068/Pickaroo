@@ -6,7 +6,6 @@ import com.example.pikaroo.common.mock.MockPickarooApi
 import com.example.pikaroo.common.mock.MockStore
 import com.example.pikaroo.ui.auth.network.MockAuthService
 import com.example.pikaroo.ui.auth.network.RemoteAuthApi
-import com.example.pikaroo.ui.products.data.MockProductsRepository
 import com.example.pikaroo.ui.products.data.RemoteProductsRepository
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -21,14 +20,14 @@ class AppContainerTest {
     )
 
     @Test
-    fun `mock flag provides the mock repository`() {
+    fun `catalog always uses the API when other services use mocks`() {
         val container = container(useMockApi = true)
 
-        assertTrue(container.productsRepository is MockProductsRepository)
+        assertTrue(container.productsRepository is RemoteProductsRepository)
     }
 
     @Test
-    fun `remote flag provides the remote repository`() {
+    fun `catalog uses the API when other services use remote implementations`() {
         val container = container(useMockApi = false)
 
         assertTrue(container.productsRepository is RemoteProductsRepository)
