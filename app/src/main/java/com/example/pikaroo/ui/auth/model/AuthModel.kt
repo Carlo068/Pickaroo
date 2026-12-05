@@ -90,8 +90,17 @@ data class LoginUiState(
     val isLoading: Boolean = false,
     val error: UiText? = null,
     val isLoggedIn: Boolean = false,
-    val registrationSubmitted: Boolean = false
+    val registrationSubmitted: Boolean = false,
+    val biometricAvailable: Boolean = false,
+    val biometricEnabled: Boolean = false,
+    val showBiometricOptIn: Boolean = false,
+    val biometricPromptAction: BiometricPromptAction? = null,
+    val biometricPromptRequestId: Int = 0,
+    val biometricFallbackRequired: Boolean = false,
+    val biometricFailureCount: Int = 0
 )
+
+enum class BiometricPromptAction { ENROLL, SIGN_IN }
 
 /** Campos del formulario de inicio de sesión (lo que el usuario escribe). */
 data class LoginState(

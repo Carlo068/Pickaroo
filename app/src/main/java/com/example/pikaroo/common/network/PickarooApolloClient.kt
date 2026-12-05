@@ -26,18 +26,24 @@ class SessionAuthorizationInterceptor(
     internal fun authorizationHeader(): String? =
         sessionRepository.accessToken().takeIf(String::isNotBlank)?.let { "Bearer $it" }
 
-    override suspend fun intercept(
-        request: HttpRequest,
-        chain: HttpInterceptorChain
-    ): HttpResponse {
+    internal fun addSessionAuthorization(request: HttpRequest): HttpRequest {
+        val hasExplicitAuthorization = request.headers.any {
+            it.name.equals("Authorization", ignoreCase = true)
+        }
         val authorization = authorizationHeader()
-        val authenticatedRequest = if (authorization == null) {
+        return if (authorization == null || hasExplicitAuthorization) {
             request
         } else {
             request.newBuilder()
                 .addHeader("Authorization", authorization)
                 .build()
         }
-        return chain.proceed(authenticatedRequest)
+    }
+
+    override suspend fun intercept(
+        request: HttpRequest,
+        chain: HttpInterceptorChain
+    ): HttpResponse {
+        return chain.proceed(addSessionAuthorization(request))
     }
 }

@@ -73,6 +73,15 @@ The mock enforces permissions (it returns 403), so permission bugs show up befor
 - **Registration now works** through the mock: it creates a new user with the `customer` role. This replaces the register tab that does nothing today.
 - The class API (`androidbasics-auth-api`) is removed from the auth flow.
 
+#### Optional biometric sign-in (PIC-102)
+
+- Password login remains the source of account authentication. On a device with enrolled strong biometrics, the user may opt in after a successful password login; the password is never saved.
+- A non-exportable Android Keystore AES-GCM key protects the rotating refresh token. The biometric-mode session stores only the access token and API-derived user, roles, and permissions; it does not store a regular refresh-token copy.
+- On a later sign-in, `BiometricPrompt.CryptoObject` authorizes decryption, then the app calls the existing PickarooAPI `refreshToken` mutation and the `me` query with the newly issued bearer token. The rotated refresh token is encrypted before the app restores the session.
+- If the access token expires while the app is active, Android returns to login rather than refreshing in the background. The saved credential remains available for the next biometric prompt. Explicit sign-out clears it locally and attempts server-side revocation with the in-memory refresh token.
+- Cancellation, unsupported biometrics, invalidated keys, and API failures leave password login available. An invalid/revoked refresh credential is removed; a transient network failure retains the encrypted credential for retry.
+- This feature does not add an API operation or change account identity, role assignment, or backend authorization. Debug builds continue to use the local mock; release builds use the shared PickarooAPI GraphQL gateway.
+
 ### 3.4 Navigation by role
 
 ```

@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import com.example.pikaroo.common.di.AppContainer
 import com.example.pikaroo.common.mock.MockPickarooApi
 import com.example.pikaroo.common.preferences.PreferencesStringStore
+import com.example.pikaroo.common.preferences.BiometricTokenVault
 import com.example.pikaroo.ui.driver.location.LocationSourceFactory
 import org.osmdroid.config.Configuration
 import java.io.File
@@ -29,6 +30,7 @@ class PikarooApp : Application() {
     val container: AppContainer by lazy {
         AppContainer(
             sessionStore = PreferencesStringStore(this),
+            biometricCredentialStore = BiometricTokenVault(this),
             mockApiFactory = { MockPickarooApi.create(this) }
         )
     }

@@ -11,7 +11,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /** Encrypted SharedPreferences values using a non-exportable AES key protected by Android Keystore. */
-class KeystoreStringStore(context: Context) : StringStore {
+class KeystoreStringStore(context: Context) : DurableStringStore {
     private val preferences = context.applicationContext.getSharedPreferences("auth_session_secure", Context.MODE_PRIVATE)
 
     override fun get(key: String): String? = preferences.getString(key, null)?.let { encoded ->
@@ -27,13 +27,25 @@ class KeystoreStringStore(context: Context) : StringStore {
     }
 
     override fun put(key: String, value: String) {
+        preferences.edit().putString(key, encrypt(value)).apply()
+    }
+
+    override fun putDurably(key: String, value: String) {
+        check(preferences.edit().putString(key, encrypt(value)).commit()) {
+            "Secure preference could not be committed"
+        }
+    }
+
+    private fun encrypt(value: String): String {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, secretKey())
-        val encoded = Base64.encodeToString(cipher.iv + cipher.doFinal(value.toByteArray(Charsets.UTF_8)), Base64.NO_WRAP)
-        preferences.edit().putString(key, encoded).apply()
+        return Base64.encodeToString(cipher.iv + cipher.doFinal(value.toByteArray(Charsets.UTF_8)), Base64.NO_WRAP)
     }
 
     override fun remove(key: String) { preferences.edit().remove(key).apply() }
+    override fun removeDurably(key: String) {
+        check(preferences.edit().remove(key).commit()) { "Secure preference removal could not be committed" }
+    }
 
     private fun secretKey(): SecretKey {
         val store = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }

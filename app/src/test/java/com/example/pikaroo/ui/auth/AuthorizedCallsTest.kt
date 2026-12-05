@@ -187,6 +187,22 @@ class AuthorizedCallsTest {
     }
 
     @Test
+    fun `biometric session never refreshes silently after access token expiry`() = runTest {
+        login()
+        session.protectCurrentRefreshToken()
+        now += 15 * 60
+
+        try {
+            calls.call { it }
+            throw AssertionError("Expected biometric-gated session to expire")
+        } catch (_: SessionExpiredException) {
+        }
+
+        assertEquals(0, auth.refreshCalls)
+        assertFalse(session.isLoggedIn())
+    }
+
+    @Test
     fun `parallel calls with an expired token trigger a single refresh`() = runTest {
         login()
         now += 15 * 60
