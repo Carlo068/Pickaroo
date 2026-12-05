@@ -51,4 +51,20 @@ class CartPreferencesTest {
 
         assertTrue(CartPreferences(context, alice).load().isEmpty())
     }
+
+    @Test
+    fun creatingCartPreferencesDoesNotClearTheSelectedSessionMode() {
+        val preferences = AppPreferences(context)
+        val previousMode = preferences.getString("session_mode")
+        try {
+            preferences.putString("session_mode", "CUSTOMER")
+
+            CartPreferences(context)
+
+            assertEquals("CUSTOMER", preferences.getString("session_mode"))
+        } finally {
+            if (previousMode.isEmpty()) preferences.remove("session_mode")
+            else preferences.putString("session_mode", previousMode)
+        }
+    }
 }

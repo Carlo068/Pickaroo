@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.pikaroo.appContainer
 import com.example.pikaroo.ui.cart.data.CartPreferences
 import com.example.pikaroo.ui.cart.model.CartItem
 import com.example.pikaroo.ui.cart.view.CartTestTags
@@ -21,7 +22,7 @@ class CartNavigationTest {
     val composeRule = createComposeRule()
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val storage = CartPreferences(context)
+    private val storage = CartPreferences(context, context.appContainer().sessionRepository.userId().ifBlank { "guest" })
     private lateinit var originalCart: List<CartItem>
 
     @Before

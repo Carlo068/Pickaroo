@@ -2,7 +2,6 @@ package com.example.pikaroo.ui.cart.data
 
 import android.content.Context
 import com.example.pikaroo.common.preferences.AppPreferences
-import com.example.pikaroo.ui.auth.data.SessionRepository
 import com.example.pikaroo.ui.cart.model.CartItem
 import com.google.gson.Gson
 import com.google.gson.JsonParseException
@@ -55,7 +54,7 @@ object CartJson {
  */
 class CartPreferences(
     context: Context,
-    userId: String = SessionRepository.create(context).userId()
+    userId: String = "guest"
 ) : CartStorage {
 
     private val preferences = AppPreferences(context)

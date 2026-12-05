@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.pikaroo.appContainer
 import com.example.pikaroo.ui.cart.data.CartPreferences
 import com.example.pikaroo.ui.cart.data.CartStorage
 import com.example.pikaroo.ui.cart.data.ShopperCartRepository
@@ -134,7 +135,11 @@ class CartViewModel(private val storage: CartStorage, private val remote: Shoppe
 
     companion object {
         fun factory(context: Context, remote: ShopperCartRepository? = null): ViewModelProvider.Factory = viewModelFactory {
-            initializer { CartViewModel(CartPreferences(context.applicationContext), remote) }
+            initializer {
+                val appContext = context.applicationContext
+                val userId = appContext.appContainer().sessionRepository.userId().ifBlank { "guest" }
+                CartViewModel(CartPreferences(appContext, userId), remote)
+            }
         }
     }
 }
