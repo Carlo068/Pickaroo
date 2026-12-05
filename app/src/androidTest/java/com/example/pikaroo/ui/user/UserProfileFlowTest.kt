@@ -39,21 +39,21 @@ class UserProfileFlowTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("profile_name").fetchSemanticsNodes().isNotEmpty() }
     }
     @Test fun customerProfileComesFromAuthenticatedUser() {
-        start("customer1"); compose.onNodeWithText("Usuario").performClick(); waitProfile()
+        start("customer1@pickaroo.test"); compose.onNodeWithText("Usuario").performClick(); waitProfile()
         compose.onNodeWithTag("profile_name").assertTextEquals("Cliente Demo")
         compose.onNodeWithTag("profile_email").assertTextEquals("customer1@pickaroo.test")
         compose.onNodeWithTag("profile_roles").assertTextEquals("Cliente")
         compose.onNodeWithText("María González").assertDoesNotExist()
     }
     @Test fun ownerProfileShowsDifferentNameEmailAndBothRoles() {
-        start("owner1"); compose.onNodeWithText("Usuario").performClick(); waitProfile()
+        start("owner1@pickaroo.test"); compose.onNodeWithText("Usuario").performClick(); waitProfile()
         compose.onNodeWithTag("profile_name").assertTextEquals("Dueño Demo Uno")
         compose.onNodeWithTag("profile_email").assertTextEquals("owner1@pickaroo.test")
         compose.onNodeWithTag("profile_roles").assertTextEquals("Dueño · Cliente")
         compose.onNodeWithText("Cliente Demo").assertDoesNotExist()
     }
     @Test fun failedRequestShowsRetryAndNeverShowsAnotherUsersData() {
-        start("customer1")
+        start("customer1@pickaroo.test")
         container.mockApi.failNext { MockErrors.conflict("UNAVAILABLE") }
         compose.onNodeWithText("Usuario").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("profile_error").fetchSemanticsNodes().isNotEmpty() }

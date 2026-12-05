@@ -17,8 +17,11 @@ import com.example.pikaroo.common.text.UiText
 import com.example.pikaroo.ui.auth.data.SessionExpiredException
 import com.example.pikaroo.ui.user.data.UserRepository
 import com.example.pikaroo.ui.user.model.UserState
+import com.example.pikaroo.common.mock.toApiError
+import retrofit2.HttpException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import android.util.Log
 
 class UserViewModel(
     private val repository: UserRepository,
@@ -36,7 +39,8 @@ class UserViewModel(
         viewModelScope.launch {
             try {
                 val profile = repository.me()
-                state = state.copy(isLoading = false, profile = profile, error = null)
+                state = state.copy(isLoading = false, profile = profile, error = null,
+                    nameInput = profile.user.name, emailInput = profile.user.email)
             } catch (e: CancellationException) { throw e
             } catch (_: SessionExpiredException) {
                 state = state.copy(isLoading = false, profile = null, error = UiText.Res(R.string.user_profile_error_session))
@@ -58,6 +62,67 @@ class UserViewModel(
     fun dismissLanguageDialog() {
         state = state.copy(showLanguageDialog = false)
     }
+
+    fun openProfileDialog() { state = state.copy(showProfileDialog = true, error = null, profileEditError = null, profileSaved = false,
+        nameInput = state.profile?.user?.name.orEmpty()) }
+    fun dismissProfileDialog() { state = state.copy(showProfileDialog = false, profileEditError = null) }
+    fun setNameInput(value: String) { state = state.copy(nameInput = value, profileEditError = null) }
+    fun openEmailDialog() { state = state.copy(showEmailDialog = true, emailInput = state.profile?.user?.email.orEmpty(), error = null, emailChangeRequested = false) }
+    fun dismissEmailDialog() { state = state.copy(showEmailDialog = false) }
+    fun setEmailInput(value: String) { state = state.copy(emailInput = value) }
+    fun openPasswordDialog() { state = state.copy(showPasswordDialog = true, error = null) }
+    fun dismissPasswordDialog() { state = state.copy(showPasswordDialog = false, currentPassword = "", newPassword = "") }
+    fun setCurrentPassword(value: String) { state = state.copy(currentPassword = value.take(1024)) }
+    fun setNewPassword(value: String) { state = state.copy(newPassword = value.take(1024)) }
+
+    fun saveProfile() {
+        val name = state.nameInput.trim()
+        if (name.length !in 2..120) { state = state.copy(profileEditError = UiText.Res(R.string.user_profile_error_name)); return }
+        if (state.isSavingProfile) return
+        state = state.copy(isSavingProfile = true, profileEditError = null, profileSaved = false)
+        viewModelScope.launch {
+        try {
+            val updated = repository.updateCustomerProfile(name)
+            val current = state.profile
+            state = state.copy(showProfileDialog = false, isSavingProfile = false, profileEditError = null, profileSaved = true,
+                profile = current?.copy(user = updated), nameInput = updated.name)
+        } catch (e: CancellationException) { throw e
+        } catch (_: SessionExpiredException) {
+            state = state.copy(isSavingProfile = false, profileEditError = UiText.Res(R.string.user_profile_error_session))
+        } catch (e: Exception) {
+            val http = e as? HttpException
+            val apiError = http?.toApiError()
+            val message = when (apiError?.code) {
+                "VALIDATION_ERROR", "INVALID_NAME" -> UiText.Res(R.string.user_profile_error_name)
+                "UNAUTHENTICATED", "INVALID_CREDENTIALS" -> UiText.Res(R.string.user_profile_error_session)
+                "FORBIDDEN" -> UiText.Res(R.string.user_profile_error_forbidden)
+                "SERVICE_UNAVAILABLE" -> UiText.Res(R.string.user_profile_error_unavailable)
+                else -> when (http?.code()) {
+                    401 -> UiText.Res(R.string.user_profile_error_session)
+                    403 -> UiText.Res(R.string.user_profile_error_forbidden)
+                    400 -> UiText.Res(R.string.user_profile_error_name)
+                    in 500..599 -> UiText.Res(R.string.user_profile_error_unavailable)
+                    else -> UiText.Res(R.string.user_profile_error_save)
+                }
+            }
+            // Never log profile values, tokens, GraphQL variables, or response bodies.
+            Log.w("UserViewModel", "Profile update failed: ${e::class.java.simpleName}, HTTP ${http?.code() ?: "n/a"}, API ${apiError?.code ?: "n/a"}")
+            state = state.copy(isSavingProfile = false, profileEditError = message)
+        }
+    } }
+    fun requestEmailChange() { viewModelScope.launch {
+        try {
+            repository.requestCustomerEmailChange(state.emailInput.trim())
+            state = state.copy(showEmailDialog = false, error = null, emailChangeRequested = true)
+        } catch (_: Exception) { state = state.copy(error = UiText.Res(R.string.user_profile_error_load)) }
+    } }
+    fun updatePassword() { viewModelScope.launch {
+        if (state.newPassword.length < 10) { state = state.copy(error = UiText.Res(R.string.user_profile_error_load)); return@launch }
+        try {
+            repository.changeCustomerPassword(state.currentPassword, state.newPassword)
+            state = state.copy(showPasswordDialog = false, currentPassword = "", newPassword = "", passwordChanged = true)
+        } catch (_: Exception) { state = state.copy(error = UiText.Res(R.string.user_profile_error_load)) }
+    } }
 
     /** Closes the dialog and applies the language; the system then recreates the activity. */
     fun selectLanguage(language: AppLanguage) {

@@ -18,12 +18,15 @@ import org.junit.Test
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class UserViewModelTest {
     @get:Rule val main = MainDispatcherRule()
-    private val profile = MeResponse(UserDto("user_1", "customer1", "Cliente Demo", "customer1@pickaroo.test"), listOf(RoleAssignment("customer")), emptyList())
+    private val profile = MeResponse(UserDto("user_1", "Cliente Demo", "customer1@pickaroo.test"), listOf(RoleAssignment("customer")), emptyList())
     private inner class Repository : UserRepository {
         var calls = 0
         var failure: Exception? = null
         var gate: CompletableDeferred<Unit>? = null
         override suspend fun me(): MeResponse { calls++; gate?.await(); failure?.let { throw it }; return profile }
+        override suspend fun updateCustomerProfile(name: String) = profile.user.copy(name = name)
+        override suspend fun requestCustomerEmailChange(email: String) = true
+        override suspend fun changeCustomerPassword(currentPassword: String, newPassword: String) = true
     }
 
     private class FakeLanguageStore(var language: AppLanguage = AppLanguage.SYSTEM) : AppLanguageStore {

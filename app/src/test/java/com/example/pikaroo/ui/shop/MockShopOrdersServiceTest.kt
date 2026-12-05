@@ -35,7 +35,7 @@ class MockShopOrdersServiceTest {
     }
 
     @Test fun `staff and owners see only their branch`() = runTest {
-        for ((user, id) in listOf("staff1" to "shop_1", "owner1" to "shop_1", "owner2" to "shop_2")) {
+        for ((user, id) in listOf("staff1@pickaroo.test" to "shop_1", "owner1@pickaroo.test" to "shop_1", "owner2@pickaroo.test" to "shop_2")) {
             val list = shop.orders(token(user))
             assertTrue(list.isNotEmpty()); assertTrue(list.all { it.shopId == id })
             assertTrue(list.all { it.shop?.id == id })
@@ -44,7 +44,7 @@ class MockShopOrdersServiceTest {
     }
 
     @Test fun `every invalid transition is rejected without changing history`() = runTest {
-        val bearer = token("staff1")
+        val bearer = token("staff1@pickaroo.test")
         for (mode in Fulfilment.entries) for (from in OrderStatus.entries) for (to in OrderStatus.entries) {
             setOrder("order_1001", from, mode)
             val before = store.find(ORDERS, "order_1001")!!
@@ -66,7 +66,7 @@ class MockShopOrdersServiceTest {
 
     @Test fun `stale or repeated actions do not advance twice`() = runTest {
         setOrder("order_1001", OrderStatus.PLACED, Fulfilment.PICKUP)
-        val bearer = token("staff1")
+        val bearer = token("staff1@pickaroo.test")
         val request = ShopStatusRequest(OrderStatus.PLACED, OrderStatus.ACCEPTED)
         shop.update(bearer, "order_1001", request)
         error(409) { shop.update(bearer, "order_1001", request) }
@@ -74,26 +74,26 @@ class MockShopOrdersServiceTest {
 
     @Test fun `changed status persists and customer sees the same event`() = runTest {
         setOrder("order_1001", OrderStatus.PLACED, Fulfilment.PICKUP)
-        shop.update(token("staff1"), "order_1001", ShopStatusRequest(OrderStatus.PLACED, OrderStatus.ACCEPTED))
+        shop.update(token("staff1@pickaroo.test"), "order_1001", ShopStatusRequest(OrderStatus.PLACED, OrderStatus.ACCEPTED))
         val reopenedApi = MockPickarooApi(MockStore(FileSeedSource(), storage), latencyMillis = { 0 })
         val customer = MockOrdersService(reopenedApi, authenticator)
-        assertEquals(OrderStatus.ACCEPTED, customer.get(token("customer1"), "order_1001").status)
-        val event = customer.events(token("customer1"), "order_1001").last()
+        assertEquals(OrderStatus.ACCEPTED, customer.get(token("customer1@pickaroo.test"), "order_1001").status)
+        val event = customer.events(token("customer1@pickaroo.test"), "order_1001").last()
         assertEquals(OrderStatus.ACCEPTED, event.status); assertEquals("user_2", event.by)
     }
 
     @Test fun `customer driver and another shop cannot update orders`() = runTest {
-        for (user in listOf("customer1", "driver1")) {
+        for (user in listOf("customer1@pickaroo.test", "driver1@pickaroo.test")) {
             val bearer = token(user)
             error(403) { shop.orders(bearer) }
             error(403) { shop.update(bearer, "order_1001", ShopStatusRequest(OrderStatus.PLACED, OrderStatus.ACCEPTED)) }
         }
-        error(403, "NOT_YOUR_SHOP") { shop.update(token("owner2"), "order_1001", ShopStatusRequest(OrderStatus.PLACED, OrderStatus.ACCEPTED)) }
-        error(404, "ORDER_NOT_FOUND") { shop.update(token("staff1"), "missing", ShopStatusRequest(OrderStatus.PLACED, OrderStatus.ACCEPTED)) }
+        error(403, "NOT_YOUR_SHOP") { shop.update(token("owner2@pickaroo.test"), "order_1001", ShopStatusRequest(OrderStatus.PLACED, OrderStatus.ACCEPTED)) }
+        error(404, "ORDER_NOT_FOUND") { shop.update(token("staff1@pickaroo.test"), "missing", ShopStatusRequest(OrderStatus.PLACED, OrderStatus.ACCEPTED)) }
     }
 
     @Test fun `missing invalid and expired tokens are rejected on both endpoints`() = runTest {
-        val bearer = token("staff1"); now += 15 * 60
+        val bearer = token("staff1@pickaroo.test"); now += 15 * 60
         for (bad in listOf("", "Bearer garbage", bearer)) {
             error(401) { shop.orders(bad) }
             error(401) { shop.update(bad, "order_1001", ShopStatusRequest(OrderStatus.PLACED, OrderStatus.ACCEPTED)) }

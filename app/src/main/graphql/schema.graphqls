@@ -305,7 +305,9 @@ input CreateUserInput {
 }
 
 type CustomerRegistrationResult {
-  """Siempre true para no revelar si el correo ya estaba registrado."""
+  """
+  Siempre true para no revelar si el correo ya estaba registrado.
+  """
   accepted: Boolean!
 }
 

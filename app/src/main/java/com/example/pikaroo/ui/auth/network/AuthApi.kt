@@ -7,6 +7,7 @@ import com.example.pikaroo.ui.auth.model.MeResponse
 import com.example.pikaroo.ui.auth.model.RefreshRequest
 import com.example.pikaroo.ui.auth.model.RefreshResponse
 import com.example.pikaroo.ui.auth.model.RegisterRequest
+import com.example.pikaroo.ui.auth.model.RegistrationResponse
 import com.example.pikaroo.common.network.GraphQlAuthApi
 import com.apollographql.apollo.ApolloClient
 import retrofit2.http.Body
@@ -18,7 +19,7 @@ import retrofit2.http.POST
 interface AuthApi {
 
     @POST("auth/register")
-    suspend fun register(@Body body: RegisterRequest): LoginResponse
+    suspend fun register(@Body body: RegisterRequest): RegistrationResponse
 
     @POST("auth/login")
     suspend fun login(@Body body: LoginRequest): LoginResponse
@@ -31,9 +32,11 @@ interface AuthApi {
 
     @GET("me")
     suspend fun me(@Header("Authorization") bearer: String): MeResponse
+
+    suspend fun updateCustomerProfile(name: String): com.example.pikaroo.ui.auth.model.UserDto = throw UnsupportedOperationException("Profile edit is not available in this API adapter")
+    suspend fun requestCustomerEmailChange(email: String): Boolean = throw UnsupportedOperationException("Email changes are not available in this API adapter")
+    suspend fun changeCustomerPassword(currentPassword: String, newPassword: String): Boolean = throw UnsupportedOperationException("Password changes are not available in this API adapter")
 }
 
 class RemoteAuthApi(apollo: ApolloClient) : AuthApi by GraphQlAuthApi(apollo) {
-    override suspend fun register(body: RegisterRequest): LoginResponse =
-        throw UnsupportedOperationException("The Pickaroo API does not expose public registration")
 }

@@ -42,6 +42,7 @@ import com.example.pikaroo.ui.auth.model.RoleAssignment
 import androidx.compose.ui.res.stringResource
 import com.example.pikaroo.R
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.annotation.StringRes
 import com.example.pikaroo.common.text.asString
 
@@ -63,12 +64,26 @@ fun UserView(
     viewModel: UserViewModel = viewModel(factory = UserViewModel.Factory)
 ) {
     LaunchedEffect(Unit) { viewModel.refreshLanguage() }
+    LaunchedEffect(viewModel.state.passwordChanged) { if (viewModel.state.passwordChanged) onLogout() }
     UserContent(
         state = viewModel.state,
         onRetry = viewModel::refresh,
         onOpenLanguageDialog = viewModel::openLanguageDialog,
         onSelectLanguage = viewModel::selectLanguage,
         onDismissLanguageDialog = viewModel::dismissLanguageDialog,
+        onOpenProfileDialog = viewModel::openProfileDialog,
+        onDismissProfileDialog = viewModel::dismissProfileDialog,
+        onSaveProfile = viewModel::saveProfile,
+        onNameChange = viewModel::setNameInput,
+        onOpenEmailDialog = viewModel::openEmailDialog,
+        onDismissEmailDialog = viewModel::dismissEmailDialog,
+        onEmailChange = viewModel::setEmailInput,
+        onRequestEmailChange = viewModel::requestEmailChange,
+        onOpenPasswordDialog = viewModel::openPasswordDialog,
+        onDismissPasswordDialog = viewModel::dismissPasswordDialog,
+        onCurrentPasswordChange = viewModel::setCurrentPassword,
+        onNewPasswordChange = viewModel::setNewPassword,
+        onUpdatePassword = viewModel::updatePassword,
         onLogout = onLogout,
         otherModes = otherModes,
         onSwitchMode = onSwitchMode,
@@ -86,6 +101,13 @@ fun UserContent(
     onOpenLanguageDialog: () -> Unit = {},
     onSelectLanguage: (AppLanguage) -> Unit = {},
     onDismissLanguageDialog: () -> Unit = {},
+    onOpenProfileDialog: () -> Unit = {}, onDismissProfileDialog: () -> Unit = {}, onSaveProfile: () -> Unit = {},
+    onNameChange: (String) -> Unit = {},
+    onOpenEmailDialog: () -> Unit = {}, onDismissEmailDialog: () -> Unit = {},
+    onEmailChange: (String) -> Unit = {}, onRequestEmailChange: () -> Unit = {},
+    onOpenPasswordDialog: () -> Unit = {}, onDismissPasswordDialog: () -> Unit = {},
+    onCurrentPasswordChange: (String) -> Unit = {}, onNewPasswordChange: (String) -> Unit = {},
+    onUpdatePassword: () -> Unit = {},
     onLogout: () -> Unit = {},
     otherModes: List<RoleMode> = emptyList(),
     onSwitchMode: (RoleMode) -> Unit = {},
@@ -100,6 +122,9 @@ fun UserContent(
             onDismiss = onDismissLanguageDialog
         )
     }
+    if (state.showProfileDialog) ProfileEditDialog(state, onNameChange, onSaveProfile, onDismissProfileDialog)
+    if (state.showEmailDialog) TextEntryDialog(stringResource(R.string.user_change_email_title), state.emailInput, onEmailChange, onRequestEmailChange, onDismissEmailDialog)
+    if (state.showPasswordDialog) PasswordChangeDialog(state, onCurrentPasswordChange, onNewPasswordChange, onUpdatePassword, onDismissPasswordDialog)
     Scaffold(
         topBar = {
             Row(
@@ -192,6 +217,8 @@ fun UserContent(
                 }
             }
             if (state.isLoading) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("profile_loading"))
+            if (state.profileSaved) Text(stringResource(R.string.user_profile_saved), color = PikarooOrange, modifier = Modifier.testTag("profile_saved"))
+            if (state.emailChangeRequested) Text(stringResource(R.string.user_email_verification_pending), color = PikarooOrange)
             state.error?.let {
                 Text(it.asString(), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("profile_error"))
                 TextButton(onClick = onRetry, enabled = !state.isLoading, modifier = Modifier.testTag("profile_retry")) {
@@ -215,21 +242,24 @@ fun UserContent(
                 icon = Icons.Default.Person,
                 iconTint = Color(0xFFF15A24),
                 title = stringResource(R.string.user_edit_profile_title),
-                subtitle = stringResource(R.string.user_edit_profile_subtitle)
+                subtitle = stringResource(R.string.user_edit_profile_subtitle),
+                onClick = onOpenProfileDialog
             )
             Spacer(modifier = Modifier.height(8.dp))
             ProfileActionCard(
                 icon = Icons.Default.Lock,
                 iconTint = Color(0xFFF15A24),
                 title = stringResource(R.string.user_change_password_title),
-                subtitle = stringResource(R.string.user_change_password_subtitle)
+                subtitle = stringResource(R.string.user_change_password_subtitle),
+                onClick = onOpenPasswordDialog
             )
             Spacer(modifier = Modifier.height(8.dp))
             ProfileActionCard(
                 icon = Icons.Default.Email,
                 iconTint = Color(0xFFF15A24),
                 title = stringResource(R.string.user_change_email_title),
-                subtitle = stringResource(R.string.user_change_email_subtitle)
+                subtitle = stringResource(R.string.user_change_email_subtitle),
+                onClick = onOpenEmailDialog
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -411,6 +441,36 @@ private fun LanguageDialog(selected: AppLanguage, onSelect: (AppLanguage) -> Uni
 }
 
 @Composable
+private fun ProfileEditDialog(state: UserState, onName: (String) -> Unit, onSave: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.user_edit_profile_title)) },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(state.nameInput, onName, label = { Text(stringResource(R.string.user_profile_name)) }, singleLine = true, enabled = !state.isSavingProfile, isError = state.profileEditError != null)
+            state.profileEditError?.let { Text(it.asString(), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("profile_edit_error")) }
+        } },
+        confirmButton = { TextButton(onClick = onSave, enabled = !state.isSavingProfile && state.nameInput.trim().length in 2..120) { Text(stringResource(if (state.isSavingProfile) R.string.user_profile_saving else R.string.common_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !state.isSavingProfile) { Text(stringResource(R.string.common_cancel)) } })
+}
+
+@Composable
+private fun TextEntryDialog(title: String, value: String, onChange: (String) -> Unit, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(title) },
+        text = { OutlinedTextField(value, onChange, label = { Text(stringResource(R.string.user_change_email_new_label)) }, singleLine = true) },
+        confirmButton = { TextButton(onClick = onConfirm, enabled = value.contains('@')) { Text(stringResource(R.string.common_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } })
+}
+
+@Composable
+private fun PasswordChangeDialog(state: UserState, onCurrent: (String) -> Unit, onNew: (String) -> Unit, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.user_change_password_title)) },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(state.currentPassword, onCurrent, label = { Text(stringResource(R.string.user_current_password)) }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+            OutlinedTextField(state.newPassword, onNew, label = { Text(stringResource(R.string.user_new_password)) }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+        } },
+        confirmButton = { TextButton(onClick = onConfirm, enabled = state.currentPassword.isNotEmpty() && state.newPassword.length >= 10) { Text(stringResource(R.string.common_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } })
+}
+
+@Composable
 fun ProfileActionCard(
     icon: ImageVector,
     iconTint: Color,
@@ -482,7 +542,7 @@ fun ShoppingListItem(name: String, category: String, price: String) {
 fun UserViewPreview() {
     PikarooTheme {
         UserContent(UserState(profile = MeResponse(
-            UserDto("preview", "cliente", "Cliente Demo", "cliente@pickaroo.test"),
+            UserDto("preview", "Cliente Demo", "cliente@pickaroo.test"),
             listOf(RoleAssignment("customer")), emptyList()
         )))
     }

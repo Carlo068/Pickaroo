@@ -144,28 +144,19 @@ fun LoginView(
                     modifier = Modifier.testTag("register_name")
                 )
                 Spacer(modifier = Modifier.height(16.dp))
-                LoginTextField(
-                    value = registerState.username,
-                    onValueChange = viewModel::onRegisterUsernameChange,
-                    label = stringResource(R.string.register_username),
-                    placeholder = stringResource(R.string.login_username_placeholder),
-                    icon = Icons.Default.Person,
-                    enabled = !uiState.isLoading,
-                    modifier = Modifier.testTag("register_username")
-                )
-                Spacer(modifier = Modifier.height(16.dp))
             }
 
             LoginTextField(
-                value = if (isLogin) loginState.username else registerState.email,
-                onValueChange = { if (isLogin) viewModel.onLoginUsernameChange(it) else viewModel.onRegisterEmailChange(it) },
-                label = if (isLogin) stringResource(R.string.login_username) else stringResource(R.string.register_email),
-                placeholder = if (isLogin) stringResource(R.string.login_username_placeholder) else stringResource(R.string.login_email_placeholder),
-                icon = if (isLogin) Icons.Default.Person else Icons.Default.Email,
-                keyboardType = if (isLogin) KeyboardType.Text else KeyboardType.Email,
-                modifier = Modifier.testTag(if (isLogin) "login_username" else "register_email"),
+                value = if (isLogin) loginState.email else registerState.email,
+                onValueChange = { if (isLogin) viewModel.onLoginEmailChange(it) else viewModel.onRegisterEmailChange(it) },
+                label = stringResource(R.string.register_email),
+                placeholder = stringResource(R.string.login_email_placeholder),
+                icon = Icons.Default.Email,
+                keyboardType = KeyboardType.Email,
+                modifier = Modifier.testTag(if (isLogin) "login_email" else "register_email"),
                 enabled = !uiState.isLoading
             )
+            if (!isLogin) Text(stringResource(R.string.register_password_hint), color = Color.Gray, fontSize = 12.sp)
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -218,6 +209,10 @@ fun LoginView(
                     fontSize = 14.sp,
                     modifier = Modifier.fillMaxWidth().testTag("auth_error")
                 )
+            }
+            if (uiState.registrationSubmitted) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(stringResource(R.string.register_verify_email), color = PikarooOrange, fontSize = 14.sp, modifier = Modifier.fillMaxWidth())
             }
 
             Spacer(modifier = Modifier.height(32.dp))

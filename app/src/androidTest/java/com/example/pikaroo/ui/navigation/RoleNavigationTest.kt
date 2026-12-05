@@ -55,8 +55,8 @@ class RoleNavigationTest {
         preferences.putBoolean(ONBOARDING_KEY, onboardingWasCompleted)
     }
 
-    private fun startSessionAs(username: String) = runBlocking {
-        container.sessionRepository.save(container.authApi.login(LoginRequest(username, "demo1234")))
+    private fun startSessionAs(email: String) = runBlocking {
+        container.sessionRepository.save(container.authApi.login(LoginRequest(email, "demo1234")))
     }
 
     private fun waitForTag(tag: String) {
@@ -70,19 +70,19 @@ class RoleNavigationTest {
         }
     }
 
-    private fun relaunchAs(username: String, expectedHome: String) {
-        startSessionAs(username)
+    private fun relaunchAs(email: String, expectedHome: String) {
+        startSessionAs(email)
         composeRule.setContent { AppNavigation() }
 
         waitForTag(expectedHome)
         assertOnlyHome(expectedHome)
     }
 
-    private fun loginAs(username: String, expectedHome: String) {
+    private fun loginAs(email: String, expectedHome: String) {
         composeRule.setContent { AppNavigation() }
         waitForTag("login_submit")
 
-        composeRule.onAllNodes(hasSetTextAction())[0].performTextInput(username)
+        composeRule.onAllNodes(hasSetTextAction())[0].performTextInput(email)
         composeRule.onAllNodes(hasSetTextAction())[1].performTextInput("demo1234")
         composeRule.onNodeWithTag("login_submit").performClick()
 
@@ -91,28 +91,28 @@ class RoleNavigationTest {
     }
 
     @Test
-    fun customerRelaunchLandsOnCustomerHome() = relaunchAs("customer1", NavTestTags.CUSTOMER_HOME)
+    fun customerRelaunchLandsOnCustomerHome() = relaunchAs("customer1@pickaroo.test", NavTestTags.CUSTOMER_HOME)
 
     @Test
-    fun staffRelaunchLandsOnShopHome() = relaunchAs("staff1", NavTestTags.SHOP_HOME)
+    fun staffRelaunchLandsOnShopHome() = relaunchAs("staff1@pickaroo.test", NavTestTags.SHOP_HOME)
 
     @Test
-    fun ownerRelaunchLandsOnShopHome() = relaunchAs("owner1", NavTestTags.SHOP_HOME)
+    fun ownerRelaunchLandsOnShopHome() = relaunchAs("owner1@pickaroo.test", NavTestTags.SHOP_HOME)
 
     @Test
-    fun driverRelaunchLandsOnDriverHome() = relaunchAs("driver1", NavTestTags.DRIVER_HOME)
+    fun driverRelaunchLandsOnDriverHome() = relaunchAs("driver1@pickaroo.test", NavTestTags.DRIVER_HOME)
 
     @Test
-    fun customerLoginLandsOnCustomerHome() = loginAs("customer1", NavTestTags.CUSTOMER_HOME)
+    fun customerLoginLandsOnCustomerHome() = loginAs("customer1@pickaroo.test", NavTestTags.CUSTOMER_HOME)
 
     @Test
-    fun staffLoginLandsOnShopHome() = loginAs("staff1", NavTestTags.SHOP_HOME)
+    fun staffLoginLandsOnShopHome() = loginAs("staff1@pickaroo.test", NavTestTags.SHOP_HOME)
 
     @Test
-    fun ownerLoginLandsOnShopHome() = loginAs("owner1", NavTestTags.SHOP_HOME)
+    fun ownerLoginLandsOnShopHome() = loginAs("owner1@pickaroo.test", NavTestTags.SHOP_HOME)
 
     @Test
-    fun driverLoginLandsOnDriverHome() = loginAs("driver1", NavTestTags.DRIVER_HOME)
+    fun driverLoginLandsOnDriverHome() = loginAs("driver1@pickaroo.test", NavTestTags.DRIVER_HOME)
 
     @Test
     fun withoutASessionTheAppStartsOnLogin() {
@@ -124,7 +124,7 @@ class RoleNavigationTest {
 
     @Test
     fun ownerCanSwitchToCustomerModeAndBack() {
-        relaunchAs("owner1", NavTestTags.SHOP_HOME)
+        relaunchAs("owner1@pickaroo.test", NavTestTags.SHOP_HOME)
 
         composeRule.onNodeWithTag(NavTestTags.switchTo(RoleMode.CUSTOMER)).performClick()
         waitForTag(NavTestTags.CUSTOMER_HOME)
@@ -140,7 +140,7 @@ class RoleNavigationTest {
 
     @Test
     fun chosenModeIsKeptWhenTheAppRelaunches() {
-        startSessionAs("owner1")
+        startSessionAs("owner1@pickaroo.test")
         container.sessionRepository.setActiveMode(RoleMode.CUSTOMER)
 
         composeRule.setContent { AppNavigation() }
@@ -151,14 +151,14 @@ class RoleNavigationTest {
 
     @Test
     fun singleRoleUsersGetNoSwitchButtons() {
-        relaunchAs("driver1", NavTestTags.DRIVER_HOME)
+        relaunchAs("driver1@pickaroo.test", NavTestTags.DRIVER_HOME)
 
         RoleMode.entries.forEach { composeRule.onNodeWithTag(NavTestTags.switchTo(it)).assertDoesNotExist() }
     }
 
     @Test
     fun logoutFromDriverHomeReturnsToLoginAndClearsTheSession() {
-        relaunchAs("driver1", NavTestTags.DRIVER_HOME)
+        relaunchAs("driver1@pickaroo.test", NavTestTags.DRIVER_HOME)
 
         composeRule.onNodeWithText("Cerrar sesión").performClick()
 
@@ -170,7 +170,7 @@ class RoleNavigationTest {
 
     @Test
     fun aSessionThatCannotBeRefreshedSendsTheUserBackToLogin() {
-        relaunchAs("driver1", NavTestTags.DRIVER_HOME)
+        relaunchAs("driver1@pickaroo.test", NavTestTags.DRIVER_HOME)
 
         runBlocking {
             val current = container.sessionRepository.session()!!
@@ -185,7 +185,7 @@ class RoleNavigationTest {
 
     @Test
     fun guardShowsContentOnlyWithThePermission() {
-        startSessionAs("driver1")
+        startSessionAs("driver1@pickaroo.test")
         var denied = 0
         composeRule.setContent {
             RequirePermission(container.sessionRepository, Permission.DELIVERY_ACCEPT, onDenied = { denied++ }) {
@@ -208,7 +208,7 @@ class RoleNavigationTest {
             LoginResponse(
                 access = "access",
                 refresh = "refresh",
-                user = UserDto("customer-id", "cliente@demo.mx", "Cliente Demo", "cliente@demo.mx"),
+                user = UserDto("customer-id", "Cliente Demo", "cliente@demo.mx"),
                 roles = listOf(RoleAssignment("customer")),
                 permissions = emptyList()
             )

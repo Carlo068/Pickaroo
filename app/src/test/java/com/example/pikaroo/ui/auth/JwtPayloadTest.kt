@@ -53,6 +53,7 @@ class JwtPayloadTest {
     fun `token missing a claim decodes to null`() {
         assertNull(JwtPayload.decode(token("""{"roles":[],"iat":1,"exp":2}""")))
         assertNull(JwtPayload.decode(token("""{"sub":"u","iat":1,"exp":2}""")))
+        assertEquals(listOf("CUSTOMER"), JwtPayload.decode(token("""{"sub":"u","role":"CUSTOMER","iat":1,"exp":2}"""))!!.roles)
         assertNull(JwtPayload.decode(token("""{"sub":"u","roles":[],"iat":1}""")))
     }
 }

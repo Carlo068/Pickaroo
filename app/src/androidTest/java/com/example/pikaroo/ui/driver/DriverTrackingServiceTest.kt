@@ -30,7 +30,7 @@ class DriverTrackingServiceTest {
         container.mockApi.reset()
         container.driverLocationPreferences.setMode(LocationMode.SIMULATED)
         runBlocking {
-            container.sessionRepository.save(container.authApi.login(LoginRequest("driver1", "demo1234")))
+            container.sessionRepository.save(container.authApi.login(LoginRequest("driver1@pickaroo.test", "demo1234")))
         }
     }
 
@@ -51,7 +51,7 @@ class DriverTrackingServiceTest {
     }
 
     private fun customerSeesDriverAt(orderId: String) = runBlocking {
-        val bearer = "Bearer " + container.authApi.login(LoginRequest("owner1", "demo1234")).access
+        val bearer = "Bearer " + container.authApi.login(LoginRequest("owner1@pickaroo.test", "demo1234")).access
         runCatching { container.ordersApi.driverLocation(bearer, orderId) }.getOrNull()
     }
 
@@ -86,7 +86,7 @@ class DriverTrackingServiceTest {
         waitUntil { container.driverTracking.state.value.isActive }
 
         runBlocking {
-            val bearer = "Bearer " + container.authApi.login(LoginRequest("driver1", "demo1234")).access
+            val bearer = "Bearer " + container.authApi.login(LoginRequest("driver1@pickaroo.test", "demo1234")).access
             container.driverApi.deliver(bearer, "order_1009")
         }
 

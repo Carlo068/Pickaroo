@@ -2,8 +2,6 @@
 <resources>
     <!-- App -->
     <string name="app_name">Pikaroo</string>
-    <string name="login_browse_catalog">Continuar como invitado</string>
-    <string name="guest_catalog_title">Explora Pickaroo</string>
 
     <!-- Login and registration -->
     <string name="login_welcome">Bienvenido</string>
@@ -12,10 +10,10 @@
     <string name="login_subtitle_register">Regístrate y empieza a comprar</string>
     <string name="login_full_name">Nombre completo</string>
     <string name="login_full_name_placeholder">Tu nombre</string>
-    <string name="login_username">Correo electrónico</string>
-    <string name="register_username">Nombre de usuario</string>
+    <string name="guest_catalog_title">Explora Pikaroo</string>
+    <string name="login_browse_catalog">Continuar como invitado</string>
     <string name="register_email">Correo electrónico</string>
-    <string name="login_username_placeholder">correo@ejemplo.com</string>
+    <string name="register_verify_email">Si la cuenta puede registrarse, te enviaremos un correo de verificación. Si ya tienes una cuenta, inicia sesión.</string>
     <string name="login_email_placeholder">correo@ejemplo.com</string>
     <string name="login_password">Contraseña</string>
     <string name="login_confirm_password">Confirmar contraseña</string>
@@ -35,11 +33,11 @@
     <string name="login_error_bad_request">Revisa los datos ingresados</string>
     <string name="login_error_generic">No se pudo iniciar sesión (error %1$d)</string>
     <string name="register_error_required">Completa todos los campos</string>
-    <string name="register_error_username">El usuario debe tener entre 3 y 64 caracteres, sin espacios</string>
     <string name="register_error_email">Ingresa un correo electrónico válido</string>
-    <string name="register_error_password_short">La contraseña debe tener al menos 6 caracteres</string>
+    <string name="register_error_password_short">La contraseña debe tener al menos 10 caracteres</string>
+    <string name="register_error_password_long">La contraseña debe tener 1024 caracteres o menos</string>
+    <string name="register_password_hint">Usa de 10 a 1024 caracteres.</string>
     <string name="register_error_password_mismatch">Las contraseñas no coinciden</string>
-    <string name="register_error_username_taken">El nombre de usuario ya está en uso</string>
     <string name="register_error_email_taken">El correo electrónico ya está en uso</string>
     <string name="register_error_name">Ingresa tu nombre</string>
     <string name="register_error_generic">No se pudo crear la cuenta. Intenta de nuevo.</string>
@@ -148,6 +146,12 @@
     <string name="user_profile_retry">Reintentar</string>
     <string name="user_profile_error_session">Inicia sesión para ver tu perfil.</string>
     <string name="user_profile_error_load">No se pudo cargar tu perfil. Intenta de nuevo.</string>
+    <string name="user_profile_error_save">No se pudo guardar tu perfil. Revisa tu conexión e intenta de nuevo.</string>
+    <string name="user_profile_error_name">El nombre debe tener entre 2 y 120 caracteres.</string>
+    <string name="user_profile_error_forbidden">No tienes permiso para editar este perfil.</string>
+    <string name="user_profile_error_unavailable">El servicio de perfil no está disponible por ahora. Intenta de nuevo en un momento.</string>
+    <string name="user_profile_saved">Perfil actualizado.</string>
+    <string name="user_profile_saving">Guardando…</string>
     <string name="user_role_customer">Cliente</string>
     <string name="user_role_owner">Dueño</string>
     <string name="user_role_staff">Personal</string>
@@ -166,6 +170,12 @@
     <string name="user_language_spanish">Español</string>
     <string name="user_language_english">English</string>
     <string name="common_cancel">Cancelar</string>
+    <string name="common_save">Guardar</string>
+    <string name="user_profile_name">Nombre</string>
+    <string name="user_change_email_new_label">Correo nuevo</string>
+    <string name="user_current_password">Contraseña actual</string>
+    <string name="user_new_password">Contraseña nueva (mínimo 10 caracteres)</string>
+    <string name="user_email_verification_pending">Revisa tu correo nuevo y verifícalo antes de iniciar sesión con él.</string>
     <string name="user_lists_title">Mis Listas de Compra</string>
     <string name="user_lists_subtitle">Gestiona tus listas guardadas</string>
     <string name="user_list_weekly_name">Compra Semanal</string>
@@ -286,6 +296,7 @@
     <string name="map_driver">Repartidor</string>
     <string name="tracking_location_updated">Ubicación actualizada %1$s</string>
     <string name="tracking_waiting_driver">Esperando la ubicación del repartidor…</string>
+    <string name="tracking_driver_label">Tu repartidor</string>
     <string name="tracking_pickup_code">Tu código de recolección</string>
     <string name="tracking_summary">Resumen</string>
     <string name="receipt_title">Comprobante de pedido</string>

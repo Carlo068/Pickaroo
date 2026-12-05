@@ -8,7 +8,12 @@ import com.apollographql.apollo.api.Optional
 import com.example.pikaroo.graphql.generated.AuthLoginMutation
 import com.example.pikaroo.graphql.generated.AuthLogoutMutation
 import com.example.pikaroo.graphql.generated.AuthRefreshMutation
+import com.example.pikaroo.graphql.generated.UpdateCustomerProfileMutation
+import com.example.pikaroo.graphql.generated.RequestCustomerEmailChangeMutation
+import com.example.pikaroo.graphql.generated.ChangeCustomerPasswordMutation
 import com.example.pikaroo.graphql.generated.CurrentUserAndAccessQuery
+import com.example.pikaroo.graphql.generated.RegisterCustomerMutation
+import com.example.pikaroo.graphql.generated.type.CreateUserInput
 import com.example.pikaroo.graphql.generated.type.LoginInput
 import com.example.pikaroo.ui.auth.model.LoginRequest
 import com.example.pikaroo.ui.auth.model.LoginResponse
@@ -18,6 +23,7 @@ import com.example.pikaroo.ui.auth.model.RefreshRequest
 import com.example.pikaroo.ui.auth.model.RefreshResponse
 import com.example.pikaroo.ui.auth.model.RoleAssignment
 import com.example.pikaroo.ui.auth.model.RegisterRequest
+import com.example.pikaroo.ui.auth.model.RegistrationResponse
 import com.example.pikaroo.ui.auth.model.UserDto
 import com.google.gson.JsonObject
 import okhttp3.MediaType.Companion.toMediaType
@@ -28,12 +34,16 @@ import java.util.Locale
 
 /** Auth adapter for the deployed GraphQL API, retaining the app's existing AuthApi contract. */
 class GraphQlAuthApi(private val apollo: ApolloClient) : com.example.pikaroo.ui.auth.network.AuthApi {
-    override suspend fun register(body: RegisterRequest): LoginResponse =
-        throw UnsupportedOperationException("The Pickaroo API does not expose public registration")
+    override suspend fun register(body: RegisterRequest): RegistrationResponse {
+        val result = apollo.mutation(RegisterCustomerMutation(
+            CreateUserInput(name = body.name, email = body.email, password = body.password)
+        )).execute().requireData().registerCustomer
+        return RegistrationResponse(accepted = result.accepted, user = UserDto("", body.name, body.email))
+    }
 
     override suspend fun login(body: LoginRequest): LoginResponse {
         val data = apollo.mutation(
-            AuthLoginMutation(LoginInput(email = body.username.trim(), password = body.password))
+            AuthLoginMutation(LoginInput(email = body.email.trim(), password = body.password))
         ).execute().requireData()
         return data.login.toLoginResponse()
     }
@@ -58,16 +68,28 @@ class GraphQlAuthApi(private val apollo: ApolloClient) : com.example.pikaroo.ui.
         val user = data.me ?: throw apiFailure("UNAUTHENTICATED", "The current session is no longer valid")
         val access = data.myAccess
         return MeResponse(
-            user = UserDto(id = user.id, username = user.email, name = user.name, email = user.email),
+            user = UserDto(id = user.id, name = user.name, email = user.email),
             roles = listOf(access.role.toRoleAssignment(access.stores.firstOrNull()?.id)),
             permissions = access.permissions,
         )
     }
 
+    override suspend fun updateCustomerProfile(name: String): UserDto {
+        val user = apollo.mutation(UpdateCustomerProfileMutation(name.trim()))
+            .execute().requireData().updateCustomerProfile
+        return UserDto(id = user.id, name = user.name, email = user.email)
+    }
+
+    override suspend fun requestCustomerEmailChange(email: String): Boolean = apollo
+        .mutation(RequestCustomerEmailChangeMutation(email)).execute().requireData().requestCustomerEmailChange
+
+    override suspend fun changeCustomerPassword(currentPassword: String, newPassword: String): Boolean = apollo
+        .mutation(ChangeCustomerPasswordMutation(currentPassword, newPassword)).execute().requireData().changeCustomerPassword
+
     private fun AuthLoginMutation.Login.toLoginResponse() = LoginResponse(
         access = token,
         refresh = refreshToken,
-        user = UserDto(id = user.id, username = user.email, name = user.name, email = user.email),
+        user = UserDto(id = user.id, name = user.name, email = user.email),
         roles = listOf(access.role.toRoleAssignment(access.stores.firstOrNull()?.id)),
         permissions = access.permissions,
     )

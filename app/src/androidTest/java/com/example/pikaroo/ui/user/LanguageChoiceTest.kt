@@ -53,7 +53,7 @@ class LanguageChoiceTest {
         onboardingWasCompleted = preferences.getBoolean(ONBOARDING_KEY)
         preferences.putBoolean(ONBOARDING_KEY, true)
         container.sessionRepository.clear()
-        runBlocking { container.sessionRepository.save(container.authApi.login(LoginRequest("customer1", "demo1234"))) }
+        runBlocking { container.sessionRepository.save(container.authApi.login(LoginRequest("customer1@pickaroo.test", "demo1234"))) }
         container.sessionRepository.setActiveMode(RoleMode.CUSTOMER)
         PikarooTestRunner.clearAppLanguage(context)
         scenario = ActivityScenario.launch(MainActivity::class.java)

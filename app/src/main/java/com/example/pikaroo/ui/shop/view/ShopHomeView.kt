@@ -31,20 +31,20 @@ object ShopTestTags {
 }
 
 @Composable
-fun ShopHomeView(userName: String, otherModes: List<RoleMode>, onSwitchMode: (RoleMode) -> Unit, onLogout: () -> Unit) {
+fun ShopHomeView(displayName: String, otherModes: List<RoleMode>, onSwitchMode: (RoleMode) -> Unit, onLogout: () -> Unit) {
     val vm: ShopOrdersViewModel = viewModel(factory = ShopOrdersViewModel.Factory)
     val state by vm.state.collectAsState()
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(vm, owner) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { vm.poll() }
     }
-    ShopOrdersContent(state, userName, otherModes, onSwitchMode, onLogout, vm::advance, vm::retry)
+    ShopOrdersContent(state, displayName, otherModes, onSwitchMode, onLogout, vm::advance, vm::retry)
 }
 
 @Composable
 fun ShopOrdersContent(
     state: ShopOrdersState,
-    userName: String,
+    displayName: String,
     otherModes: List<RoleMode>,
     onSwitchMode: (RoleMode) -> Unit,
     onLogout: () -> Unit,
@@ -63,7 +63,7 @@ fun ShopOrdersContent(
     }
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
         Text(stringResource(R.string.shop_home_title), style = MaterialTheme.typography.headlineMedium)
-        Text(userName)
+        Text(displayName)
         ModeSwitchButtons(otherModes, onSwitchMode)
         TextButton(onClick = onLogout) { Text(stringResource(R.string.common_logout)) }
         Text(stringResource(R.string.shop_orders_title), style = MaterialTheme.typography.titleLarge)

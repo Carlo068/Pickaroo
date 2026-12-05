@@ -48,3 +48,20 @@ query CurrentUserAndAccess {
     stores { id }
   }
 }
+
+
+mutation RegisterCustomer($input: CreateUserInput!) {
+  registerCustomer(input: $input) { accepted }
+}
+
+mutation UpdateCustomerProfile($name: String!) {
+  updateCustomerProfile(name: $name) { id name email }
+}
+
+mutation RequestCustomerEmailChange($email: String!) {
+  requestCustomerEmailChange(email: $email)
+}
+
+mutation ChangeCustomerPassword($currentPassword: String!, $newPassword: String!) {
+  changeCustomerPassword(currentPassword: $currentPassword, newPassword: $newPassword)
+}

@@ -66,6 +66,7 @@ data class OrderDto(
     val shop: ShopSummaryDto? = null,
     @SerializedName("payment_status") val paymentStatus: String? = null,
     val orderNumber: String? = null,
+    val driverName: String? = null,
 ) {
     /** Número que ve el cliente: order_1004 -> 1004. */
     val number: String get() = orderNumber ?: id.removePrefix("order_")

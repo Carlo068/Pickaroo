@@ -23,9 +23,15 @@ data class JwtPayload(
             if (parts.size != 3) return null
             return try {
                 val json = JsonParser().parse(String(base64Url.decode(parts[1]), Charsets.UTF_8)).asJsonObject
+                // PickarooAPI issues `role` (singular); the local mock historically used `roles`.
+                val roles = when {
+                    json.get("roles")?.isJsonArray == true -> json.getAsJsonArray("roles").map { it.asString }
+                    json.get("role")?.isJsonPrimitive == true && json.get("role").asJsonPrimitive.isString -> listOf(json.get("role").asString)
+                    else -> return null
+                }
                 JwtPayload(
                     subject = json.get("sub").asString,
-                    roles = json.getAsJsonArray("roles").map { it.asString },
+                    roles = roles,
                     issuedAt = json.get("iat").asLong,
                     expiresAt = json.get("exp").asLong
                 )

@@ -57,7 +57,7 @@ class QrOrderFlowTest {
         val api = MockPickarooApi(MockStore(AssetSeedSource(context), storage)) { 0L }
         val auth = MockAuthService(api)
         val session = SessionRepository(storage)
-        runBlocking { session.save(auth.login(LoginRequest("customer1", "demo1234"))) }
+        runBlocking { session.save(auth.login(LoginRequest("customer1@pickaroo.test", "demo1234"))) }
         val orders = ApiOrdersRepository(MockOrdersService(api, MockAuthenticator { System.currentTimeMillis() / 1000 }),
             AuthorizedCalls(session, auth))
         var basket = listOf(CartItem("2", "Pan", 3.5, "", 2))

@@ -5,7 +5,7 @@ fragment OrderDetails on Order {
   mode
   store { id name address { street city lat lng } }
   deliveryAddress { street city lat lng }
-  driver { id }
+  driver { id name }
   status
   statusHistory { status at byRole by { name } }
   items { name quantity unitPrice discountPercent lineTotal product { id } package { id } }

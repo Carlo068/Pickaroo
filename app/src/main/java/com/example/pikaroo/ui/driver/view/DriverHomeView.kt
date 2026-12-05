@@ -120,7 +120,7 @@ private fun requestedPermissions(): Array<String> = buildList {
 
 @Composable
 fun DriverHomeView(
-    userName: String,
+    displayName: String,
     otherModes: List<RoleMode>,
     onSwitchMode: (RoleMode) -> Unit,
     onLogout: () -> Unit
@@ -166,7 +166,7 @@ fun DriverHomeView(
 
     DriverHomeContent(
         state = state,
-        userName = userName,
+        displayName = displayName,
         otherModes = otherModes,
         onSwitchMode = onSwitchMode,
         onLogout = onLogout,
@@ -184,7 +184,7 @@ fun DriverHomeView(
 @Composable
 fun DriverHomeContent(
     state: DriverHomeState,
-    userName: String,
+    displayName: String,
     otherModes: List<RoleMode>,
     onSwitchMode: (RoleMode) -> Unit,
     onLogout: () -> Unit,
@@ -205,7 +205,7 @@ fun DriverHomeContent(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item { Header(userName, state.isOnline, onOnlineChange, tracking, onSimulateChange) }
+        item { Header(displayName, state.isOnline, onOnlineChange, tracking, onSimulateChange) }
 
         state.message?.let { message ->
             item { MessageCard(message, onDismissMessage) }
@@ -269,7 +269,7 @@ fun DriverHomeContent(
 
 @Composable
 private fun Header(
-    userName: String,
+    displayName: String,
     isOnline: Boolean,
     onOnlineChange: (Boolean) -> Unit,
     tracking: DriverTrackingUi,
@@ -277,7 +277,7 @@ private fun Header(
 ) {
     Column {
         Text(stringResource(R.string.driver_mode_title), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.Black)
-        Text(userName, fontSize = 14.sp, color = PikarooTextGray)
+        Text(displayName, fontSize = 14.sp, color = PikarooTextGray)
         Spacer(modifier = Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.driver_available), modifier = Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.Medium)

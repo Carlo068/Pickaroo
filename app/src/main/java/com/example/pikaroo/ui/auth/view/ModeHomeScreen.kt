@@ -28,7 +28,7 @@ import com.example.pikaroo.R
 fun ModeHomeScreen(
     title: String,
     description: String,
-    userName: String,
+    displayName: String,
     otherModes: List<RoleMode>,
     onSwitchMode: (RoleMode) -> Unit,
     onLogout: () -> Unit,
@@ -43,7 +43,7 @@ fun ModeHomeScreen(
     ) {
         Text(text = title, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color.Black)
         Spacer(modifier = Modifier.height(8.dp))
-        Text(text = userName, fontSize = 16.sp, color = PikarooTextGray)
+        Text(text = displayName, fontSize = 16.sp, color = PikarooTextGray)
         Spacer(modifier = Modifier.height(4.dp))
         Text(text = description, fontSize = 14.sp, color = PikarooTextGray)
 

@@ -57,8 +57,8 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         clearError()
     }
 
-    fun onLoginUsernameChange(username: String) {
-        loginState = loginState.copy(username = username)
+    fun onLoginEmailChange(email: String) {
+        loginState = loginState.copy(email = email)
         clearError()
     }
 
@@ -69,11 +69,6 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toggleLoginPasswordVisibility() {
         loginState = loginState.copy(isPasswordVisible = !loginState.isPasswordVisible)
-    }
-
-    fun onRegisterUsernameChange(username: String) {
-        registerState = registerState.copy(username = username)
-        clearError()
     }
 
     fun onRegisterNameChange(name: String) {
@@ -87,12 +82,12 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun onRegisterPasswordChange(password: String) {
-        registerState = registerState.copy(password = password)
+        registerState = registerState.copy(password = password.take(1024))
         clearError()
     }
 
     fun onRegisterConfirmPasswordChange(confirmPassword: String) {
-        registerState = registerState.copy(confirmPassword = confirmPassword)
+        registerState = registerState.copy(confirmPassword = confirmPassword.take(1024))
         clearError()
     }
 
@@ -110,10 +105,10 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun login() {
         if (_uiState.value.isLoading) return
-        val username = loginState.username.trim()
+        val email = loginState.email.trim()
         val password = loginState.password
 
-        if (username.isBlank() || password.isBlank()) {
+        if (email.isBlank() || password.isBlank()) {
             _uiState.update { it.copy(error = UiText.Res(R.string.login_error_empty)) }
             return
         }
@@ -121,7 +116,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             try {
-                val response = loginWithRetry(LoginRequest(username, password))
+                val response = loginWithRetry(LoginRequest(email, password))
                 session.save(response)
                 _uiState.update { it.copy(isLoading = false, isLoggedIn = true) }
             } catch (e: HttpException) {
@@ -146,15 +141,14 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update { it.copy(error = message) }
             return
         }
-        val request = RegisterRequest(fields.name.trim(), fields.username.trim(), fields.email.trim(), fields.password)
+        val request = RegisterRequest(fields.name.trim(), fields.email.trim(), fields.password)
         _uiState.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
             try {
                 // No se reintenta el registro automáticamente: una respuesta perdida podría duplicar la petición.
-                val response = authService.register(request)
-                session.save(response)
+                authService.register(request)
                 registerState = RegisterState()
-                _uiState.update { it.copy(isLoading = false, isLoggedIn = true) }
+                _uiState.update { it.copy(isLoading = false, registrationSubmitted = true) }
             } catch (e: CancellationException) { throw e
             } catch (e: HttpException) {
                 _uiState.update { it.copy(isLoading = false, error = registrationErrorMessage(e.toApiError()?.code)) }

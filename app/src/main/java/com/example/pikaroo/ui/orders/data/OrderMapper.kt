@@ -42,6 +42,7 @@ fun OrderDetails.toOrderDto(): OrderDto {
         },
         createdAt = createdAt.toString(),
         orderNumber = number,
+        driverName = driver?.name,
         shop = ShopSummaryDto(
             id = store.id,
             name = store.name,

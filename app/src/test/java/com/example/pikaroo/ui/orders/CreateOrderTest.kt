@@ -19,7 +19,7 @@ class CreateOrderTest {
     private val now = 1_800_000_000L
     private val auth = MockAuthService(api, nowSeconds = { now })
     private val orders = MockOrdersService(api, MockAuthenticator { now }, nowMillis = { now * 1000 })
-    private suspend fun bearer(user: String = "customer1") = "Bearer " + auth.login(LoginRequest(user, "demo1234")).access
+    private suspend fun bearer(user: String = "customer1@pickaroo.test") = "Bearer " + auth.login(LoginRequest(user, "demo1234")).access
     private fun request(method: Fulfilment = Fulfilment.PICKUP) = CreateOrderRequest(
         "request-1", "shop_1", method, listOf(OrderLineDto("1", "Manzanas", 2, 3.49, 0, 6.98)),
         if (method == Fulfilment.DELIVERY) "  Calle Ejemplo 120  " else null
@@ -50,7 +50,7 @@ class CreateOrderTest {
         assertNull(first.delivery.lat)
         assertEquals(9.97, first.total, 0.001)
         assertNull(first.pickup)
-        try { orders.get(bearer("owner1"), first.id); fail("Foreign order must be denied") }
+        try { orders.get(bearer("owner1@pickaroo.test"), first.id); fail("Foreign order must be denied") }
         catch (e: HttpException) { assertEquals(403, e.code()) }
     }
 
@@ -62,7 +62,7 @@ class CreateOrderTest {
             try { orders.create(token, bad); fail("Expected validation") }
             catch (e: HttpException) { assertEquals(400, e.code()) }
         }
-        try { orders.create(bearer("staff1"), request()); fail("Staff cannot create a customer order") }
+        try { orders.create(bearer("staff1@pickaroo.test"), request()); fail("Staff cannot create a customer order") }
         catch (e: HttpException) { assertEquals(403, e.code()) }
         assertEquals(count, orders.listMine(token).size)
     }

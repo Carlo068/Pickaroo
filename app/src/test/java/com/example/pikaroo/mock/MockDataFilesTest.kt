@@ -230,7 +230,7 @@ class MockDataFilesTest {
         val shopIds = ids(shops).toSet()
 
         assertEquals(users.size, ids(users).toSet().size)
-        assertEquals(users.size, users.map { it.str("username") }.toSet().size)
+        assertEquals(users.size, users.map { it.str("email") }.toSet().size)
 
         for (user in users) {
             val uid = user.str("id")

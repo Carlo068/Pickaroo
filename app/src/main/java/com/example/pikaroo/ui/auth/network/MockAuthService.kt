@@ -14,6 +14,7 @@ import com.example.pikaroo.ui.auth.model.MeResponse
 import com.example.pikaroo.ui.auth.model.RefreshRequest
 import com.example.pikaroo.ui.auth.model.RefreshResponse
 import com.example.pikaroo.ui.auth.model.RegisterRequest
+import com.example.pikaroo.ui.auth.model.RegistrationResponse
 import com.example.pikaroo.ui.auth.model.RoleAssignment
 import com.example.pikaroo.ui.auth.model.UserDto
 import com.google.gson.JsonArray
@@ -32,49 +33,42 @@ class MockAuthService(
 
     private val authenticator = MockAuthenticator(nowSeconds)
 
-    override suspend fun register(body: RegisterRequest): LoginResponse = api.call {
+    override suspend fun register(body: RegisterRequest): RegistrationResponse = api.call {
         val name = body.name.trim()
-        val username = body.username.trim()
-        val email = body.email.trim()
+        val email = body.email.trim().lowercase()
 
         if (name.isEmpty()) throw MockErrors.badRequest("INVALID_NAME", "Name is required")
-        if (username.length !in 3..64 || username.any { it.isWhitespace() }) {
-            throw MockErrors.badRequest("INVALID_USERNAME", "Username must be 3-64 characters without spaces")
-        }
         if (!EMAIL.matches(email)) throw MockErrors.badRequest("INVALID_EMAIL", "Email is not valid")
         if (body.password.length < MIN_PASSWORD_LENGTH) {
             throw MockErrors.badRequest("WEAK_PASSWORD", "Password must have at least $MIN_PASSWORD_LENGTH characters")
         }
 
         val users = all(USERS)
-        if (users.any { it.string("username").equals(username, ignoreCase = true) }) {
-            throw MockErrors.conflict("USERNAME_TAKEN", "Username is already in use")
-        }
         if (users.any { it.string("email").equals(email, ignoreCase = true) }) {
-            throw MockErrors.conflict("EMAIL_TAKEN", "Email is already in use")
+            // Match production behavior: don't reveal whether an account exists.
+            return@call RegistrationResponse(accepted = true)
         }
 
         val nextNumber = users.mapNotNull { it.string("id").removePrefix("user_").toIntOrNull() }.maxOrNull() ?: 0
         val user = JsonObject().apply {
             addProperty("id", "user_${nextNumber + 1}")
-            addProperty("username", username)
             addProperty("password_mock", body.password)
             addProperty("name", name)
             addProperty("email", email)
             add("roles", JsonArray().apply { add(JsonObject().apply { addProperty("role", "customer") }) })
         }
         put(USERS, user)
-        startSession(user)
+        RegistrationResponse(accepted = true, user = user.toDto())
     }
 
     override suspend fun login(body: LoginRequest): LoginResponse = api.call {
-        val username = body.username.trim()
-        if (username.isEmpty() || body.password.isEmpty()) {
-            throw MockErrors.badRequest("MISSING_FIELDS", "Username and password are required")
+        val email = body.email.trim().lowercase()
+        if (email.isEmpty() || body.password.isEmpty()) {
+            throw MockErrors.badRequest("MISSING_FIELDS", "Email and password are required")
         }
-        val user = all(USERS).firstOrNull { it.string("username").equals(username, ignoreCase = true) }
+        val user = all(USERS).firstOrNull { it.string("email").equals(email, ignoreCase = true) }
         if (user == null || user.string("password_mock") != body.password) {
-            throw MockErrors.unauthorized("INVALID_CREDENTIALS", "Wrong username or password")
+            throw MockErrors.unauthorized("INVALID_CREDENTIALS", "Wrong email or password")
         }
         startSession(user)
     }
@@ -160,7 +154,6 @@ class MockAuthService(
 
     private fun JsonObject.toDto() = UserDto(
         id = string("id"),
-        username = string("username"),
         name = string("name"),
         email = string("email")
     )

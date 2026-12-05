@@ -55,11 +55,11 @@ object CartJson {
  */
 class CartPreferences(
     context: Context,
-    username: String = SessionRepository.create(context).username()
+    userId: String = SessionRepository.create(context).userId()
 ) : CartStorage {
 
     private val preferences = AppPreferences(context)
-    private val key = keyFor(username)
+    private val key = keyFor(userId)
 
     override fun load(): List<CartItem> = CartJson.decode(preferences.getString(key))
 
@@ -68,6 +68,6 @@ class CartPreferences(
     }
 
     companion object {
-        fun keyFor(username: String) = "cart_$username"
+        fun keyFor(userId: String) = "cart_$userId"
     }
 }

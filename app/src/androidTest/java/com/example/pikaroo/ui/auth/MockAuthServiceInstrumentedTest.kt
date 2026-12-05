@@ -26,7 +26,7 @@ class MockAuthServiceInstrumentedTest {
 
     @Test
     fun bundledUsersCanLogIn() = runBlocking {
-        val response = newService().login(LoginRequest("driver1", "demo1234"))
+        val response = newService().login(LoginRequest("driver1@pickaroo.test", "demo1234"))
 
         assertEquals("user_5", response.user.id)
         assertTrue("delivery:accept" in response.permissions)
@@ -34,11 +34,11 @@ class MockAuthServiceInstrumentedTest {
 
     @Test
     fun registeredUserAndSessionsSurviveANewInstance() = runBlocking {
-        val registered = newService().register(RegisterRequest("Ana Pérez", "ana", "ana@pickaroo.test", "secret1"))
+        val registered = newService().register(RegisterRequest("Ana Pérez", "ana@pickaroo.test", "secret1"))
 
         val restarted = newService()
-        val login = restarted.login(LoginRequest("ana", "secret1"))
-        val refreshed = restarted.refresh(RefreshRequest(registered.refresh))
+        val login = restarted.login(LoginRequest("ana@pickaroo.test", "secret1"))
+        val refreshed = restarted.refresh(RefreshRequest(login.refresh))
 
         assertEquals("Ana Pérez", login.user.name)
         assertTrue(refreshed.access.isNotBlank())
