@@ -5,9 +5,16 @@
 # Env overrides: JAVA_HOME, ADB
 set -u
 cd "$(git rev-parse --show-toplevel)"
-export JAVA_HOME="${JAVA_HOME:-C:/Program Files/Android/Android Studio/jbr}"
-ADB="${ADB:-$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe}"
 here="$(cd "$(dirname "$0")" && pwd)"
+. "$here/../../../scripts/android-env.sh"
+if [ -z "${JAVA_HOME:-}" ]; then
+  JAVA_HOME="$(pickaroo_java_home 2>/dev/null || true)"
+  [ -z "$JAVA_HOME" ] || export JAVA_HOME
+fi
+ADB="${ADB:-$(pickaroo_adb 2>/dev/null || true)}"
+ANDROID_SDK="$(pickaroo_android_sdk 2>/dev/null || true)"
+if [ -z "${ANDROID_HOME:-}" ] && [ -n "$ANDROID_SDK" ]; then export ANDROID_HOME="$ANDROID_SDK"; fi
+PYTHON="${PYTHON:-$(command -v python3 || command -v python || true)}"
 mode="${1:-all}"
 package="${2:-}"
 status=0
@@ -15,15 +22,40 @@ log="$(mktemp)"
 trap 'rm -f "$log"' EXIT
 
 run_unit() {
+  if [ -z "$PYTHON" ]; then
+    echo "BLOCKED: Python 3 is required to summarize test results. Set PYTHON."
+    status=2
+    return
+  fi
+  if [ -z "$JAVA_HOME" ]; then
+    echo "BLOCKED: no Java runtime found. Install Android Studio or set JAVA_HOME."
+    status=2
+    return
+  fi
+  if [ -z "$ANDROID_HOME" ]; then
+    echo "BLOCKED: Android SDK not found. Set ANDROID_HOME or configure local.properties."
+    status=2
+    return
+  fi
   rm -rf app/build/test-results/testDebugUnitTest   # never count stale results
   ./gradlew :app:testDebugUnitTest --console=plain -q >"$log" 2>&1
   grep -vE '^w:' "$log" | head -20
-  python "$here/summarize_results.py" unit || status=1
+  "$PYTHON" "$here/summarize_results.py" unit || status=1
 }
 
 run_instrumented() {
-  if [ "$("$ADB" devices | tail -n +2 | grep -c 'device$')" -lt 1 ]; then
-    echo "BLOCKED: no emulator running. Start Pixel_10 from Android Studio and retry."
+  if [ -z "$PYTHON" ]; then
+    echo "BLOCKED: Python 3 is required to summarize test results. Set PYTHON."
+    status=2
+    return
+  fi
+  if [ -z "$ADB" ]; then
+    echo "BLOCKED: Android platform-tools (adb) not found. Set ANDROID_HOME or ADB."
+    status=2
+    return
+  fi
+  if [ "$(pickaroo_count_ready_devices "$ADB")" -lt 1 ]; then
+    echo "BLOCKED: no ready Android device. Start an AVD from Android Studio and retry."
     status=2
     return
   fi
@@ -38,7 +70,7 @@ run_instrumented() {
     status=1
     return
   fi
-  python "$here/summarize_results.py" instrumented || status=1
+  "$PYTHON" "$here/summarize_results.py" instrumented || status=1
 }
 
 case "$mode" in

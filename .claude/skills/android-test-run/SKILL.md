@@ -13,10 +13,11 @@ description: Run the Pickaroo Android unit tests and/or the emulator (instrument
 
 The script sets the JDK (Android Studio's), deletes old result files, runs Gradle, and prints
 `unit: N/N passed` or `FAIL Class.test: reason`. Exit code: 0 ok, 1 failures, 2 no emulator.
+It discovers `adb` and Android Studio's JDK on macOS, Linux, and Git Bash/Windows; set `ANDROID_HOME`, `ANDROID_SDK_ROOT`, `JAVA_HOME`, or `ADB` only when discovery needs an override.
 
 ## Rules that came from real failures
 
-- **Never start or stop the emulator.** The user boots `Pixel_10` from Android Studio. On exit code 2 (no device), ask them to start it.
+- **Never start or stop the emulator.** The user boots an installed AVD from Android Studio. On exit code 2 (no device), ask them to start it.
 - **Filter while iterating.** `run-tests.sh instrumented com.example.pikaroo.ui.orders` runs one package (about 2 min instead of 5+).
 - **"Test run failed ... Process crashed" is not always your code.**
   1. Look for a real exception in the output. The script clears logcat first, so any "Logcat of last crash" is fresh.
