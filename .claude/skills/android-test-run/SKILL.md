@@ -7,18 +7,18 @@ description: Run the Pickaroo Android unit tests and/or the emulator (instrument
 
 ```bash
 .claude/skills/android-test-run/scripts/run-tests.sh unit
-.claude/skills/android-test-run/scripts/run-tests.sh instrumented [package]   # needs the emulator
+.claude/skills/android-test-run/scripts/run-tests.sh instrumented [package|class:<name>]   # needs the emulator
 .claude/skills/android-test-run/scripts/run-tests.sh all
 ```
 
 The script sets the JDK (Android Studio's), deletes old result files, runs Gradle, and prints
 `unit: N/N passed` or `FAIL Class.test: reason`. Exit code: 0 ok, 1 failures, 2 no emulator.
-It discovers `adb` and Android Studio's JDK on macOS, Linux, and Git Bash/Windows; set `ANDROID_HOME`, `ANDROID_SDK_ROOT`, `JAVA_HOME`, or `ADB` only when discovery needs an override.
+It discovers `adb` and Android Studio's JDK on macOS, Linux, and Git Bash/Windows; set `ANDROID_HOME`, `ANDROID_SDK_ROOT`, `JAVA_HOME`, or `ADB` only when discovery needs an override. Before instrumented tests, it also checks that the host has at least 8 GB free (override with a positive whole number in `PICKAROO_MIN_EMULATOR_FREE_GB`) so an expanding AVD image does not fail and close without explanation.
 
 ## Rules that came from real failures
 
 - **Never start or stop the emulator.** The user boots an installed AVD from Android Studio. On exit code 2 (no device), ask them to start it.
-- **Filter while iterating.** `run-tests.sh instrumented com.example.pikaroo.ui.orders` runs one package (about 2 min instead of 5+).
+- **Filter while iterating.** `run-tests.sh instrumented com.example.pikaroo.ui.orders` runs one package; use `run-tests.sh instrumented class:com.example.pikaroo.SpanishPinTest` to isolate a class or `class:com.example.pikaroo.ui.auth.RegistrationFlowTest#invalidEmailShowsMessage` for a single case.
 - **"Test run failed ... Process crashed" is not always your code.**
   1. Look for a real exception in the output. The script clears logcat first, so any "Logcat of last crash" is fresh.
   2. A crash at `PikarooApp.<init>` or in `Application` means startup code ran too early (build things lazily; `Context` is null in the constructor).

@@ -212,7 +212,12 @@ fun LoginView(
             }
             if (uiState.registrationSubmitted) {
                 Spacer(modifier = Modifier.height(12.dp))
-                Text(stringResource(R.string.register_verify_email), color = PikarooOrange, fontSize = 14.sp, modifier = Modifier.fillMaxWidth())
+                Text(
+                    stringResource(R.string.register_verify_email),
+                    color = PikarooOrange,
+                    fontSize = 14.sp,
+                    modifier = Modifier.fillMaxWidth().testTag("register_verify_email")
+                )
             }
 
             Spacer(modifier = Modifier.height(32.dp))
@@ -275,7 +280,7 @@ fun LoginView(
                     color = PikarooOrange,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clickable { viewModel.toggleTab(!isLogin) }
+                    modifier = Modifier.clickable { viewModel.toggleTab(!isLogin) }.testTag("login_footer_link")
                 )
             }
 
@@ -304,24 +309,27 @@ fun TabSelector(isLogin: Boolean, onTabSelected: (Boolean) -> Unit) {
                 text = stringResource(R.string.login_submit),
                 isSelected = isLogin,
                 onClick = { onTabSelected(true) },
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                testTag = "login_tab_sign_in"
             )
             TabItem(
                 text = stringResource(R.string.login_tab_register),
                 isSelected = !isLogin,
                 onClick = { onTabSelected(false) },
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                testTag = "login_tab_register"
             )
         }
     }
 }
 
 @Composable
-fun TabItem(text: String, isSelected: Boolean, onClick: () -> Unit, modifier: Modifier) {
+fun TabItem(text: String, isSelected: Boolean, onClick: () -> Unit, modifier: Modifier, testTag: String) {
     Surface(
         modifier = modifier
             .fillMaxHeight()
-            .clickable { onClick() },
+            .clickable { onClick() }
+            .testTag(testTag),
         color = if (isSelected) Color.White else Color.Transparent,
         shape = RoundedCornerShape(8.dp),
         shadowElevation = if (isSelected) 2.dp else 0.dp

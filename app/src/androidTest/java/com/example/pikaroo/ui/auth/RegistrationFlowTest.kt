@@ -38,7 +38,7 @@ class RegistrationFlowTest {
         } }
         compose.setContent { AppNavigation() }
         compose.onNodeWithTag("login_entry").performClick()
-        compose.onNodeWithText(context.getString(R.string.login_tab_register)).performClick()
+        compose.onNodeWithTag("login_tab_register").performClick()
     }
     @After fun cleanup() {
         container.sessionRepository.clear()
@@ -69,7 +69,7 @@ class RegistrationFlowTest {
     @Test fun mismatchedPasswordsShowMessage() { fill(confirm = "other12"); submit(); error("Las contraseñas no coinciden") }
     @Test fun duplicateEmailGetsGenericAcceptedResponse() {
         fill(targetEmail = "customer1@pickaroo.test"); submit()
-        compose.waitUntil(10_000) { compose.onAllNodesWithText(context.getString(R.string.register_verify_email)).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("register_verify_email").fetchSemanticsNodes().isNotEmpty() }
         assertFalse(container.sessionRepository.isLoggedIn())
     }
     @Test fun serverFailureKeepsFormAndAllowsRetry() {
@@ -78,13 +78,13 @@ class RegistrationFlowTest {
         submit(); error("No se pudo crear la cuenta. Intenta de nuevo.")
         compose.onNodeWithTag("register_email").performScrollTo().assertTextContains(email)
         submit()
-        compose.waitUntil(10_000) { compose.onAllNodesWithText(context.getString(R.string.register_verify_email)).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("register_verify_email").fetchSemanticsNodes().isNotEmpty() }
     }
     @Test fun registeredCustomerCanSignInWithEmailAfterRegistration() {
         fill(); submit()
-        compose.waitUntil(10_000) { compose.onAllNodesWithText(context.getString(R.string.register_verify_email)).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("register_verify_email").fetchSemanticsNodes().isNotEmpty() }
         assertFalse(container.sessionRepository.isLoggedIn())
-        compose.onNodeWithText(context.getString(R.string.login_footer_login_link)).performClick()
+        compose.onNodeWithTag("login_footer_link").performClick()
         field("login_email", email); field("login_password", TEST_PASSWORD); submit()
         compose.waitUntil(10_000) { compose.onAllNodesWithTag(NavTestTags.CUSTOMER_HOME).fetchSemanticsNodes().isNotEmpty() }
         assertEquals(email, container.sessionRepository.session()?.user?.email)

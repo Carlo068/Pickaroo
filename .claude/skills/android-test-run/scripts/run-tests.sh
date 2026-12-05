@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Run Pickaroo tests and print a short summary.
-# Usage: run-tests.sh unit|instrumented|all [package-filter]
+# Usage: run-tests.sh unit|instrumented|all [package-filter|class:qualified.Name#method]
 #   package-filter (instrumented only), e.g. com.example.pikaroo.ui.orders
+#   class-filter (instrumented only), e.g. class:com.example.pikaroo.SpanishPinTest
 # Env overrides: JAVA_HOME, ADB
 set -u
 cd "$(git rev-parse --show-toplevel)"
@@ -16,7 +17,7 @@ ANDROID_SDK="$(pickaroo_android_sdk 2>/dev/null || true)"
 if [ -z "${ANDROID_HOME:-}" ] && [ -n "$ANDROID_SDK" ]; then export ANDROID_HOME="$ANDROID_SDK"; fi
 PYTHON="${PYTHON:-$(command -v python3 || command -v python || true)}"
 mode="${1:-all}"
-package="${2:-}"
+selector="${2:-}"
 status=0
 log="$(mktemp)"
 trap 'rm -f "$log"' EXIT
@@ -54,6 +55,10 @@ run_instrumented() {
     status=2
     return
   fi
+  if ! pickaroo_check_host_disk_space; then
+    status=2
+    return
+  fi
   if [ "$(pickaroo_count_ready_devices "$ADB")" -lt 1 ]; then
     echo "BLOCKED: no ready Android device. Start an AVD from Android Studio and retry."
     status=2
@@ -61,7 +66,11 @@ run_instrumented() {
   fi
   "$ADB" logcat -b all -c   # Gradle prints the device's *last* crash; clear it so it isn't stale
   args=()
-  [ -n "$package" ] && args+=("-Pandroid.testInstrumentationRunnerArguments.package=$package")
+  if [[ "$selector" == class:* ]]; then
+    args+=("-Pandroid.testInstrumentationRunnerArguments.class=${selector#class:}")
+  elif [ -n "$selector" ]; then
+    args+=("-Pandroid.testInstrumentationRunnerArguments.package=$selector")
+  fi
   ./gradlew :app:connectedDebugAndroidTest ${args[@]+"${args[@]}"} --console=plain >"$log" 2>&1
   grep -E 'FAILED|BUILD|Finished|^e:|FileSystemException|Could not' "$log" | head -10
   if ! grep -q 'Finished [0-9]* tests' "$log"; then
