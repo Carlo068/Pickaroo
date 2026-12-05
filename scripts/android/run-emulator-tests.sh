@@ -53,6 +53,7 @@ fi
 
 if [[ -n "${ANDROID_SERIAL:-}" ]]; then
     [[ "$ANDROID_SERIAL" == emulator-* ]] || fail "ANDROID_SERIAL must name an Android emulator (for example emulator-5554)."
+    (( ${#DEVICE_IDS[@]} > 0 )) || fail "Emulator '$ANDROID_SERIAL' is not connected and ready in adb."
     [[ " ${DEVICE_IDS[*]} " == *" $ANDROID_SERIAL "* ]] || fail "Emulator '$ANDROID_SERIAL' is not connected and ready in adb."
     SERIAL="$ANDROID_SERIAL"
 elif (( ${#DEVICE_IDS[@]} == 1 )); then
