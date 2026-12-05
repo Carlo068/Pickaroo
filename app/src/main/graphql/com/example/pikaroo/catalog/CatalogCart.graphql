@@ -2,6 +2,10 @@ query CatalogCategories {
   categories { id name sortOrder }
 }
 
+query CatalogStores {
+  stores(activeOnly: true) { id name }
+}
+
 query CatalogProducts {
   products(activeOnly: true, limit: 100, offset: 0) {
     id
@@ -17,6 +21,22 @@ query CatalogProducts {
   }
 }
 
+query ProductById($id: ID!) {
+  product(id: $id) {
+    id
+    name
+    description
+    price
+    effectivePrice
+    activeDiscountPercent
+    stock
+    isActive
+    imageUrl
+    category { name }
+    store { id name }
+  }
+}
+
 query CatalogPackages {
   packages(activeOnly: true) {
     id
@@ -24,6 +44,43 @@ query CatalogPackages {
     description
     price
     imageUrl
+    store { id name }
+  }
+}
+
+query StorefrontContent($storeId: ID!) {
+  storefrontContent(storeId: $storeId) {
+    banners {
+      id
+      slot
+      imageUrl
+      imageAlt
+      actionLabel
+      productId
+      collectionId
+    }
+    portfolios {
+      id
+      name
+      description
+      imageUrl
+      collectionId
+      storeId
+    }
+  }
+}
+
+query CollectionProducts($collectionId: ID!, $storeId: ID!, $offset: Int!, $limit: Int!) {
+  collectionProducts(collectionId: $collectionId, storeId: $storeId, offset: $offset, limit: $limit) {
+    id
+    name
+    description
+    price
+    effectivePrice
+    activeDiscountPercent
+    stock
+    imageUrl
+    category { name }
     store { id name }
   }
 }

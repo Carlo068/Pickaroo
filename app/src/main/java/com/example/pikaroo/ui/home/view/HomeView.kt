@@ -1,6 +1,5 @@
 package com.example.pikaroo.ui.home.view
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import com.example.pikaroo.ui.products.model.ALL_CATEGORIES
 import com.example.pikaroo.ui.products.model.FAVORITES_CATEGORY
@@ -18,12 +17,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -32,14 +31,15 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.pikaroo.ui.cart.view.CartIconButton
 import com.example.pikaroo.ui.products.model.Product
+import com.example.pikaroo.ui.products.model.PortfolioDto
+import com.example.pikaroo.ui.products.model.HomeBannerDto
 import com.example.pikaroo.ui.products.viewmodel.ProductsViewModel
 import com.example.pikaroo.ui.products.view.formatMxn
 import com.example.pikaroo.ui.products.view.ProductImage
 import com.example.pikaroo.ui.products.view.ProductFavoriteButton
+import com.example.pikaroo.ui.products.view.CatalogStoreSelector
 import com.example.pikaroo.ui.theme.PikarooOrange
 import com.example.pikaroo.ui.theme.PikarooTextGray
-import java.text.Normalizer
-import java.util.Locale
 import androidx.compose.ui.res.stringResource
 import com.example.pikaroo.R
 import com.example.pikaroo.common.text.asString
@@ -48,6 +48,8 @@ import com.example.pikaroo.common.text.asString
 fun HomeView(
     viewModel: ProductsViewModel = viewModel(factory = ProductsViewModel.Factory),
     onOpenProducts: (String) -> Unit,
+    onOpenCollection: (PortfolioDto) -> Unit,
+    onOpenBanner: (HomeBannerDto) -> Unit,
     cartItemCount: Int = 0,
     onOpenCart: () -> Unit = {},
     onAddToCart: (Product) -> Unit = {},
@@ -59,13 +61,14 @@ fun HomeView(
 
     // Inicio usa el catálogo completo, sin heredar el filtro de Productos.
     val query = searchQuery.trim()
-    val visibleProducts = state.products.filter { product ->
+    val storeProducts = state.products.filter { state.selectedStoreId == null || it.storeId == state.selectedStoreId }
+    val visibleProducts = storeProducts.filter { product ->
         query.isEmpty() ||
                 product.name.contains(query, ignoreCase = true) ||
                 product.category.contains(query, ignoreCase = true)
     }
 
-    val categories = state.products
+    val categories = storeProducts
         .map { it.category }
         .distinct()
         .sorted()
@@ -138,6 +141,31 @@ fun HomeView(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
+                CatalogStoreSelector(
+                    stores = state.stores,
+                    selectedStoreId = state.selectedStoreId,
+                    onSelect = viewModel::selectStore
+                )
+            }
+
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                if (state.homeBanners.isNotEmpty()) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 8.dp)) {
+                        items(state.homeBanners, key = { it.id }) { banner ->
+                            Card(modifier = Modifier.width(340.dp), shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, Color(0xFFE6E6E6)), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                                Column {
+                                    ProductImage(imageUrl = banner.imageUrl, contentDescription = banner.imageAlt, modifier = Modifier.fillMaxWidth().aspectRatio(3.3f))
+                                    TextButton(onClick = { onOpenBanner(banner) }, modifier = Modifier.align(Alignment.End).padding(end = 8.dp)) {
+                                        Text(banner.actionLabel, color = PikarooOrange, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
                     text = stringResource(R.string.home_portfolios),
                     fontSize = 22.sp,
@@ -147,13 +175,21 @@ fun HomeView(
             }
 
             item(span = { GridItemSpan(maxLineSpan) }) {
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 8.dp)
-                ) {
-                    items(inicioPortafolios) { portfolio ->
-                        HomePortfolioCard(portfolio)
+                when {
+                    state.portfoliosLoading && state.portfolios.isEmpty() -> Text(stringResource(R.string.home_portfolios_loading), color = PikarooTextGray)
+                    state.portfoliosError != null && state.portfolios.isEmpty() -> Column {
+                        Text(stringResource(R.string.home_portfolios_error), color = MaterialTheme.colorScheme.error)
+                        TextButton(onClick = viewModel::retryPortfolios) { Text(stringResource(R.string.common_retry), color = PikarooOrange) }
+                    }
+                    state.portfolios.isEmpty() -> Text(stringResource(R.string.home_portfolios_empty), color = PikarooTextGray)
+                    else -> LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        contentPadding = PaddingValues(bottom = 8.dp)
+                    ) {
+                        items(state.portfolios, key = { it.id }) { portfolio ->
+                            HomePortfolioCard(portfolio) { onOpenCollection(portfolio) }
+                        }
                     }
                 }
             }
@@ -256,7 +292,7 @@ fun HomeView(
                 }
             }
 
-            val favoriteProducts = state.products.filter { it.id in state.favoriteProductIds }
+            val favoriteProducts = storeProducts.filter { it.id in state.favoriteProductIds }
             if (favoriteProducts.isNotEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     HomeSectionHeader(
@@ -335,10 +371,7 @@ private fun HomeCategoryCard(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = inicioCategoryEmoji(category),
-                    fontSize = 28.sp
-                )
+                Icon(Icons.Outlined.Category, contentDescription = null, tint = PikarooOrange)
             }
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -356,99 +389,35 @@ private fun HomeCategoryCard(
     }
 }
 
-private fun inicioCategoryEmoji(category: String): String {
-    val normalized = Normalizer
-        .normalize(category, Normalizer.Form.NFD)
-        .replace("\\p{M}+".toRegex(), "")
-        .lowercase(Locale.ROOT)
-
-    return when {
-        "fruta" in normalized -> "🍎"
-        "verdura" in normalized || "vegetal" in normalized -> "🥬"
-        "lacteo" in normalized || "leche" in normalized -> "🥛"
-        "carne" in normalized -> "🥩"
-        "pan" in normalized -> "🍞"
-        "bebida" in normalized -> "☕"
-        "limpieza" in normalized -> "🧼"
-        "snack" in normalized || "botana" in normalized -> "🍿"
-        "dulce" in normalized -> "🍬"
-        "congelado" in normalized -> "🧊"
-        "mascota" in normalized -> "🐾"
-        else -> "🛍️"
-    }
-}
-
-// Contenido de ejemplo: reemplaza estos textos por tus portafolios.
-private data class HomePortfolio(
-    @StringRes val title: Int,
-    @StringRes val description: Int,
-    val emoji: String,
-    val startColor: Color,
-    val endColor: Color
-)
-
-private val inicioPortafolios = listOf(
-    HomePortfolio(
-        title = R.string.home_portfolio_weekly_title,
-        description = R.string.home_portfolio_weekly_description,
-        emoji = "🛒",
-        startColor = Color(0xFFFF6200),
-        endColor = Color(0xFFFF9800)
-    ),
-    HomePortfolio(
-        title = R.string.home_portfolio_fresh_title,
-        description = R.string.home_portfolio_fresh_description,
-        emoji = "🥑",
-        startColor = Color(0xFF159957),
-        endColor = Color(0xFF41BB79)
-    ),
-    HomePortfolio(
-        title = R.string.home_portfolio_share_title,
-        description = R.string.home_portfolio_share_description,
-        emoji = "🥐",
-        startColor = Color(0xFF7953C3),
-        endColor = Color(0xFFA47BE0)
-    )
-)
-
 @Composable
-private fun HomePortfolioCard(portfolio: HomePortfolio) {
+private fun HomePortfolioCard(portfolio: PortfolioDto, onClick: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(24.dp),
-        modifier = Modifier.width(280.dp)
+        modifier = Modifier.width(280.dp).clickable(onClick = onClick),
+        border = BorderStroke(1.dp, Color(0xFFE6E6E6)),
+        color = Color.White
     ) {
         Column(
-            modifier = Modifier
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            portfolio.startColor,
-                            portfolio.endColor
-                        )
-                    )
-                )
-                .padding(24.dp)
+            modifier = Modifier.padding(12.dp)
         ) {
-            Text(
-                text = portfolio.emoji,
-                fontSize = 36.sp
+            ProductImage(
+                imageUrl = portfolio.imageUrl,
+                contentDescription = portfolio.name,
+                modifier = Modifier.fillMaxWidth().height(126.dp)
             )
-
-            Spacer(modifier = Modifier.height(18.dp))
-
             Text(
-                text = stringResource(portfolio.title),
-                color = Color.White,
+                text = portfolio.name,
+                color = Color.Black,
                 fontWeight = FontWeight.Bold,
-                fontSize = 23.sp
+                fontSize = 18.sp,
+                modifier = Modifier.padding(top = 12.dp)
             )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
             Text(
-                text = stringResource(portfolio.description),
-                color = Color.White,
-                fontSize = 15.sp
+                text = portfolio.description,
+                color = PikarooTextGray,
+                fontSize = 14.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

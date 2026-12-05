@@ -94,6 +94,11 @@
     <string name="home_title">Home screen</string>
     <string name="home_search_placeholder">Search products...</string>
     <string name="home_portfolios">Collections</string>
+    <string name="home_portfolios_loading">Loading collections…</string>
+    <string name="home_portfolios_error">Collections are unavailable right now.</string>
+    <string name="home_portfolios_empty">No collections are available for this store yet.</string>
+    <string name="home_store_label">Store</string>
+    <string name="home_store_choose">Choose a store</string>
     <string name="home_categories">Categories</string>
     <string name="home_categories_see_all">See all</string>
     <string name="home_products">Products</string>
