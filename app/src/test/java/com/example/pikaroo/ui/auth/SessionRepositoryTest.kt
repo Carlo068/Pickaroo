@@ -276,4 +276,18 @@ class SessionRepositoryTest {
         assertFalse(restored.isLoggedIn())
         assertTrue(storage.data.isEmpty())
     }
+
+    @Test
+    fun `disabling biometric protection restores the refresh token to the secure session`() = runTest {
+        login("customer1@pickaroo.test")
+        repository.protectCurrentRefreshToken()
+        assertTrue(repository.session()!!.biometricGated)
+        assertEquals("", repository.refreshToken())
+
+        repository.restoreRefreshTokenAfterBiometricDisable("rotated-refresh")
+
+        assertFalse(repository.session()!!.biometricGated)
+        assertEquals("rotated-refresh", repository.refreshToken())
+        assertEquals("rotated-refresh", newRepository().refreshToken())
+    }
 }

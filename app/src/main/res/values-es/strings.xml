@@ -44,6 +44,12 @@
     <string name="biometric_error_expired">El acceso biométrico venció. Inicia sesión con tu correo y contraseña.</string>
     <string name="biometric_error_attempts">Hubo demasiados intentos. Continúa con tu correo y contraseña.</string>
     <string name="biometric_error_fallback">Se canceló el acceso biométrico. Puedes usar tu correo y contraseña.</string>
+    <string name="biometric_error_invalidated">El acceso biométrico se restableció porque cambiaron las huellas o el rostro registrados. Inicia sesión con tu contraseña.</string>
+    <string name="user_biometric_title">Inicio de sesión biométrico</string>
+    <string name="user_biometric_subtitle">Solicita confirmar tu huella o rostro para iniciar sesión en este dispositivo.</string>
+    <string name="user_biometric_disable_title">Desactivar inicio biométrico</string>
+    <string name="user_biometric_disable_subtitle">Confirma con tu huella o rostro para conservar tu sesión protegida.</string>
+    <string name="user_biometric_disable_error">No pudimos desactivar el inicio biométrico. Inténtalo de nuevo.</string>
     <string name="login_error_invalid_credentials">Correo o contraseña incorrectos</string>
     <string name="login_error_bad_request">Revisa los datos ingresados</string>
     <string name="login_error_generic">No se pudo iniciar sesión (error %1$d)</string>

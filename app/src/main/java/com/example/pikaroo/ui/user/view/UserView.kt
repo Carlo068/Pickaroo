@@ -16,6 +16,16 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import com.example.pikaroo.common.locale.AppLanguage
 import androidx.compose.ui.Alignment
@@ -50,7 +60,14 @@ import com.example.pikaroo.common.ui.PickarooWordmark
 object UserTestTags {
     const val LANGUAGE_ROW = "user_language"
     const val LANGUAGE_DIALOG = "language_dialog"
+    const val BIOMETRIC_TOGGLE = "user_biometric_toggle"
     fun languageOption(language: AppLanguage) = "language_option_${language.name}"
+}
+
+private tailrec fun Context.findFragmentActivity(): FragmentActivity? = when (this) {
+    is FragmentActivity -> this
+    is ContextWrapper -> baseContext.findFragmentActivity()
+    else -> null
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -64,8 +81,46 @@ fun UserView(
     onOpenCart: () -> Unit = {},
     viewModel: UserViewModel = viewModel(factory = UserViewModel.Factory)
 ) {
+    val context = LocalContext.current
+    val activity = context.findFragmentActivity()
+    val biometricPrompt = remember(activity, viewModel) {
+        activity?.let { host ->
+            BiometricPrompt(
+                host,
+                ContextCompat.getMainExecutor(host),
+                object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                        viewModel.completeBiometricDisable(result.cryptoObject?.cipher)
+                    }
+
+                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                        viewModel.cancelBiometricDisable()
+                    }
+                }
+            )
+        }
+    }
+    LaunchedEffect(viewModel.state.biometricDisablePromptRequestId) {
+        if (!viewModel.state.biometricDisablePromptPending) return@LaunchedEffect
+        val prompt = biometricPrompt
+        val cipher = viewModel.prepareBiometricDisableCipher()
+        if (prompt == null || cipher == null) {
+            viewModel.cancelBiometricDisable()
+            return@LaunchedEffect
+        }
+        val promptInfo = BiometricPrompt.PromptInfo.Builder()
+            .setTitle(context.getString(R.string.user_biometric_disable_title))
+            .setSubtitle(context.getString(R.string.user_biometric_disable_subtitle))
+            .setNegativeButtonText(context.getString(R.string.common_cancel))
+            .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+            .build()
+        prompt.authenticate(promptInfo, BiometricPrompt.CryptoObject(cipher))
+    }
     LaunchedEffect(Unit) { viewModel.refreshLanguage() }
     LaunchedEffect(viewModel.state.passwordChanged) { if (viewModel.state.passwordChanged) onLogout() }
+    LaunchedEffect(viewModel.state.requiresPasswordSignIn) {
+        if (viewModel.state.requiresPasswordSignIn) onLogout()
+    }
     UserContent(
         state = viewModel.state,
         onRetry = viewModel::refresh,
@@ -85,6 +140,7 @@ fun UserView(
         onCurrentPasswordChange = viewModel::setCurrentPassword,
         onNewPasswordChange = viewModel::setNewPassword,
         onUpdatePassword = viewModel::updatePassword,
+        onDisableBiometric = viewModel::beginDisableBiometric,
         onLogout = onLogout,
         otherModes = otherModes,
         onSwitchMode = onSwitchMode,
@@ -109,6 +165,7 @@ fun UserContent(
     onOpenPasswordDialog: () -> Unit = {}, onDismissPasswordDialog: () -> Unit = {},
     onCurrentPasswordChange: (String) -> Unit = {}, onNewPasswordChange: (String) -> Unit = {},
     onUpdatePassword: () -> Unit = {},
+    onDisableBiometric: () -> Unit = {},
     onLogout: () -> Unit = {},
     otherModes: List<RoleMode> = emptyList(),
     onSwitchMode: (RoleMode) -> Unit = {},
@@ -116,6 +173,7 @@ fun UserContent(
     cartItemCount: Int = 0,
     onOpenCart: () -> Unit = {}
 ) {
+    val biometricLabel = stringResource(R.string.user_biometric_title)
     if (state.showLanguageDialog) {
         LanguageDialog(
             selected = state.language,
@@ -256,6 +314,39 @@ fun UserContent(
                 subtitle = stringResource(R.string.user_change_password_subtitle),
                 onClick = onOpenPasswordDialog
             )
+            if (state.biometricEnabled) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Card(
+                    modifier = Modifier.fillMaxWidth().testTag(UserTestTags.BIOMETRIC_TOGGLE),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.Fingerprint, contentDescription = null, tint = PikarooOrange)
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(stringResource(R.string.user_biometric_title), fontWeight = FontWeight.Medium)
+                            Text(stringResource(R.string.user_biometric_subtitle), color = Color.Gray, fontSize = 13.sp)
+                        }
+                        Switch(
+                            checked = state.biometricEnabled,
+                            onCheckedChange = { enabled -> if (!enabled) onDisableBiometric() },
+                            enabled = !state.isDisablingBiometric,
+                            modifier = Modifier
+                                .testTag("user_biometric_switch")
+                                .semantics { contentDescription = biometricLabel }
+                        )
+                    }
+                    if (state.isDisablingBiometric) LinearProgressIndicator(Modifier.fillMaxWidth())
+                }
+                state.biometricError?.let {
+                    Text(it.asString(), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("user_biometric_error"))
+                }
+            }
             Spacer(modifier = Modifier.height(8.dp))
             ProfileActionCard(
                 icon = Icons.Default.Email,

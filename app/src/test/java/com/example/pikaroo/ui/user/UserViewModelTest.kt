@@ -5,6 +5,9 @@ import com.example.pikaroo.common.text.UiText
 import com.example.pikaroo.MainDispatcherRule
 import com.example.pikaroo.common.locale.AppLanguage
 import com.example.pikaroo.common.locale.AppLanguageStore
+import com.example.pikaroo.common.mock.InMemoryStringStore
+import com.example.pikaroo.common.preferences.BiometricCredentialStore
+import com.example.pikaroo.ui.auth.data.SessionRepository
 import com.example.pikaroo.ui.auth.data.SessionExpiredException
 import com.example.pikaroo.ui.auth.model.*
 import com.example.pikaroo.ui.user.data.UserRepository
@@ -14,6 +17,7 @@ import kotlinx.coroutines.test.*
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
+import javax.crypto.Cipher
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class UserViewModelTest {
@@ -36,6 +40,21 @@ class UserViewModelTest {
             writes += language
             this.language = language
         }
+    }
+
+    private class FakeBiometricStore : BiometricCredentialStore {
+        var enabled = true
+        var failCipherCreation = false
+        override fun isAvailable() = true
+        override fun isEnabled() = enabled
+        override fun createEncryptionCipher() = Cipher.getInstance("AES/GCM/NoPadding")
+        override fun createDecryptionCipher(): Cipher {
+            check(!failCipherCreation) { "biometric key is unavailable" }
+            return Cipher.getInstance("AES/GCM/NoPadding")
+        }
+        override fun encryptAndStore(cipher: Cipher, refreshToken: String) = Unit
+        override fun decrypt(cipher: Cipher) = "rotated-refresh"
+        override fun clear() { enabled = false }
     }
 
     private fun viewModel(store: AppLanguageStore = FakeLanguageStore()) = UserViewModel(Repository(), store)
@@ -108,6 +127,42 @@ class UserViewModelTest {
         store.language = AppLanguage.ENGLISH
         vm.refreshLanguage()
         assertEquals(AppLanguage.ENGLISH, vm.state.language)
+    }
+
+    @Test fun `disabling biometrics migrates the refresh token before clearing its vault`() = runTest {
+        val store = FakeBiometricStore()
+        val session = SessionRepository(InMemoryStringStore())
+        session.save(LoginResponse("access", "old-refresh", profile.user, profile.roles, emptyList()))
+        session.protectCurrentRefreshToken()
+        val vm = UserViewModel(Repository(), FakeLanguageStore(), store, session)
+        runCurrent()
+
+        vm.beginDisableBiometric()
+        vm.completeBiometricDisable(vm.prepareBiometricDisableCipher())
+        runCurrent()
+
+        assertFalse(vm.state.biometricEnabled)
+        assertFalse(vm.state.isDisablingBiometric)
+        assertFalse(session.session()!!.biometricGated)
+        assertEquals("rotated-refresh", session.refreshToken())
+        assertFalse(store.enabled)
+    }
+
+    @Test fun `invalid biometric key clears local session and requires password sign in`() = runTest {
+        val store = FakeBiometricStore().apply { failCipherCreation = true }
+        val session = SessionRepository(InMemoryStringStore())
+        session.save(LoginResponse("access", "refresh", profile.user, profile.roles, emptyList()))
+        session.protectCurrentRefreshToken()
+        val vm = UserViewModel(Repository(), FakeLanguageStore(), store, session)
+        runCurrent()
+
+        vm.beginDisableBiometric()
+        assertNull(vm.prepareBiometricDisableCipher())
+
+        assertFalse(vm.state.biometricEnabled)
+        assertTrue(vm.state.requiresPasswordSignIn)
+        assertNull(session.session())
+        assertFalse(store.enabled)
     }
 
     @Test fun `dismissing the dialog keeps the language`() = runTest {

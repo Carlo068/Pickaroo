@@ -233,14 +233,31 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Prepare the exact Keystore operation that Android's prompt will authorize. */
-    fun prepareBiometricPromptCipher(): Cipher? = runCatching {
-        when (_uiState.value.biometricPromptAction) {
-            BiometricPromptAction.ENROLL, BiometricPromptAction.SAVE_ROTATED_TOKEN ->
-                biometricStore?.createEncryptionCipher()
-            BiometricPromptAction.SIGN_IN -> biometricStore?.createDecryptionCipher()
-            null -> null
+    fun prepareBiometricPromptCipher(): Cipher? {
+        val action = _uiState.value.biometricPromptAction
+        return try {
+            when (action) {
+                BiometricPromptAction.ENROLL, BiometricPromptAction.SAVE_ROTATED_TOKEN ->
+                    biometricStore?.createEncryptionCipher()
+                BiometricPromptAction.SIGN_IN -> biometricStore?.createDecryptionCipher()
+                null -> null
+            }
+        } catch (_: Exception) {
+            if (action == BiometricPromptAction.SIGN_IN) {
+                // Keystore keys are invalidated when the enrolled biometric set changes.
+                clearBiometricCredential()
+                _uiState.update {
+                    it.copy(
+                        biometricPromptAction = null,
+                        biometricEnabled = false,
+                        biometricFallbackRequired = true,
+                        error = UiText.Res(R.string.biometric_error_invalidated)
+                    )
+                }
+            }
+            null
         }
-    }.getOrNull()
+    }
 
     /** The successful CryptoObject carries the Keystore-authorized operation. */
     fun completeBiometricPrompt(authenticatedCipher: Cipher?) {

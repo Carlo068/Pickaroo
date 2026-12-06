@@ -44,6 +44,12 @@
     <string name="biometric_error_expired">Biometric sign-in expired. Sign in with your email and password.</string>
     <string name="biometric_error_attempts">Too many attempts. Continue with your email and password.</string>
     <string name="biometric_error_fallback">Biometric sign-in was canceled. You can use your email and password.</string>
+    <string name="biometric_error_invalidated">Biometric sign-in was reset after your enrolled biometrics changed. Sign in with your password.</string>
+    <string name="user_biometric_title">Biometric sign-in</string>
+    <string name="user_biometric_subtitle">Require fingerprint or face confirmation to sign in on this device.</string>
+    <string name="user_biometric_disable_title">Turn off biometric sign-in</string>
+    <string name="user_biometric_disable_subtitle">Confirm with your fingerprint or face to keep your session protected.</string>
+    <string name="user_biometric_disable_error">We couldn’t turn off biometric sign-in. Try again.</string>
     <string name="login_error_invalid_credentials">Wrong email or password</string>
     <string name="login_error_bad_request">Check the details you entered</string>
     <string name="login_error_generic">Couldn\'t sign in (error %1$d)</string>
