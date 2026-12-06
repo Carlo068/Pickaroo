@@ -45,6 +45,29 @@ query CatalogPackages($storeId: ID) {
     price
     imageUrl
     store { id name }
+    availableStock
+    alaCarteTotal
+    savings
+  }
+}
+
+query PackageById($id: ID!) {
+  package(id: $id) {
+    id
+    name
+    description
+    price
+    imageUrl
+    isActive
+    availableStock
+    alaCarteTotal
+    savings
+    store { id name }
+    items {
+      productId
+      quantity
+      product { id name imageUrl }
+    }
   }
 }
 

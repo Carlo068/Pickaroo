@@ -15,6 +15,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -25,11 +26,18 @@ import com.example.pikaroo.ui.home.view.HomeView
 import com.example.pikaroo.ui.offers.view.OffersView
 import com.example.pikaroo.ui.products.viewmodel.ProductsViewModel
 import com.example.pikaroo.ui.products.view.ProductsView
+import com.example.pikaroo.ui.products.view.ProductDetailView
 
 @Composable
 fun GuestCatalogView(onRequireLogin: () -> Unit) {
     var selectedTab by remember { mutableIntStateOf(0) }
+    var productDetailId by remember { mutableStateOf<String?>(null) }
+    var bundleDetailId by remember { mutableStateOf<String?>(null) }
     val productsViewModel: ProductsViewModel = viewModel(factory = ProductsViewModel.Factory)
+    BackHandler(enabled = productDetailId != null || bundleDetailId != null) {
+        productDetailId = null
+        bundleDetailId = null
+    }
 
     Scaffold(
         topBar = {
@@ -62,7 +70,15 @@ fun GuestCatalogView(onRequireLogin: () -> Unit) {
         }
     ) { padding ->
         androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
-            when (selectedTab) {
+            if (productDetailId != null || bundleDetailId != null) {
+                ProductDetailView(
+                    productId = productDetailId,
+                    bundleId = bundleDetailId,
+                    onBack = { productDetailId = null; bundleDetailId = null },
+                    onAddProduct = { _, _ -> onRequireLogin() },
+                    onAddBundle = { _, _ -> onRequireLogin() },
+                )
+            } else when (selectedTab) {
                 0 -> HomeView(
                     viewModel = productsViewModel,
                     onOpenProducts = { category ->
@@ -79,9 +95,10 @@ fun GuestCatalogView(onRequireLogin: () -> Unit) {
                     },
                     onOpenBanner = { banner ->
                         banner.collectionId?.let { productsViewModel.openCollection(it) }
-                            ?: banner.productId?.let(productsViewModel::openProduct)
-                        selectedTab = 2
+                            ?.also { selectedTab = 2 }
+                            ?: banner.productId?.let { productDetailId = it }
                     },
+                    onOpenProduct = { productDetailId = it.id },
                     onOpenCart = onRequireLogin,
                     onAddToCart = { onRequireLogin() },
                     onToggleFavorite = { product ->
@@ -94,14 +111,17 @@ fun GuestCatalogView(onRequireLogin: () -> Unit) {
                     onAddToCart = { onRequireLogin() },
                     onToggleFavorite = { product ->
                         if (!productsViewModel.toggleFavorite(product.id)) onRequireLogin()
-                    }
+                    },
+                    onOpenProduct = { productDetailId = it }
                 )
                 else -> ProductsView(
                     viewModel = productsViewModel,
                     onAddToCart = { onRequireLogin() },
                     onToggleFavorite = { product ->
                         if (!productsViewModel.toggleFavorite(product.id)) onRequireLogin()
-                    }
+                    },
+                    onOpenProduct = { productDetailId = it },
+                    onOpenBundle = { bundleDetailId = it }
                 )
             }
         }

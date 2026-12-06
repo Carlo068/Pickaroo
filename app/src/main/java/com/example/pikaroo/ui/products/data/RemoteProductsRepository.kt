@@ -14,6 +14,7 @@ import com.example.pikaroo.graphql.generated.CatalogCategoriesQuery
 import com.example.pikaroo.graphql.generated.CatalogStoresQuery
 import com.example.pikaroo.graphql.generated.CatalogProductsQuery
 import com.example.pikaroo.graphql.generated.ProductByIdQuery
+import com.example.pikaroo.graphql.generated.PackageByIdQuery
 import com.example.pikaroo.graphql.generated.CatalogPackagesQuery
 import com.example.pikaroo.graphql.generated.StorefrontContentQuery
 import com.example.pikaroo.graphql.generated.CollectionProductsQuery
@@ -72,6 +73,9 @@ class RemoteProductsRepository(private val apollo: ApolloClient) : ProductsRepos
                     imageUrl = item.imageUrl.orEmpty(),
                     shopId = item.store.id,
                     shopName = item.store.name,
+                    availableStock = item.availableStock,
+                    alaCarteTotal = Money.fromMajorUnits(item.alaCarteTotal),
+                    savings = Money.fromMajorUnits(item.savings),
                     items = item.items.map { line -> ComboItemDto(
                         productId = line.productId,
                         productName = line.product.name,
@@ -112,6 +116,28 @@ class RemoteProductsRepository(private val apollo: ApolloClient) : ProductsRepos
             if (!item.isActive) null else Product(item.id, item.name, item.description.orEmpty(), item.effectivePrice, item.imageUrl.orEmpty(), item.category.name, item.store.id, item.activeDiscountPercent, item.price, item.stock, item.store.name)
         }
 
+    override suspend fun getPackage(id: String): ComboDto? = apollo.query(PackageByIdQuery(id)).execute()
+        .dataOrThrow().`package`?.let { item ->
+            if (!item.isActive) null else ComboDto(
+                id = item.id,
+                name = item.name,
+                description = item.description.orEmpty(),
+                price = Money.fromMajorUnits(item.price),
+                imageUrl = item.imageUrl.orEmpty(),
+                shopId = item.store.id,
+                shopName = item.store.name,
+                availableStock = item.availableStock,
+                alaCarteTotal = Money.fromMajorUnits(item.alaCarteTotal),
+                savings = Money.fromMajorUnits(item.savings),
+                items = item.items.map { line -> ComboItemDto(
+                    productId = line.productId,
+                    productName = line.product.name,
+                    quantity = line.quantity,
+                    imageUrl = line.product.imageUrl.orEmpty(),
+                ) },
+            )
+        }
+
     override suspend fun getCategories(): List<String> = apollo.query(CatalogCategoriesQuery()).execute()
         .dataOrThrow().categories.map { it.name }
 
@@ -124,10 +150,13 @@ class RemoteProductsRepository(private val apollo: ApolloClient) : ProductsRepos
                 id = item.id,
                 name = item.name,
                 description = item.description.orEmpty(),
-                price = item.price,
+                price = Money.fromMajorUnits(item.price),
                 imageUrl = item.imageUrl.orEmpty(),
                 shopId = item.store.id,
                 shopName = item.store.name,
+                availableStock = item.availableStock,
+                alaCarteTotal = Money.fromMajorUnits(item.alaCarteTotal),
+                savings = Money.fromMajorUnits(item.savings),
             )
         }
 

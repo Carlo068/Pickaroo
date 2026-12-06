@@ -33,6 +33,7 @@ import coil.compose.AsyncImagePainter
 import coil.compose.SubcomposeAsyncImage
 import coil.compose.SubcomposeAsyncImageContent
 import com.example.pikaroo.ui.products.model.Product
+import com.example.pikaroo.ui.cart.model.ComboDto
 import com.example.pikaroo.ui.products.model.ALL_CATEGORIES
 import com.example.pikaroo.ui.products.model.FAVORITES_CATEGORY
 import com.example.pikaroo.ui.products.viewmodel.ProductsViewModel
@@ -53,7 +54,9 @@ import kotlinx.coroutines.flow.collect
 fun ProductsView(
     viewModel: ProductsViewModel = viewModel(factory = ProductsViewModel.Factory),
     onAddToCart: (Product) -> Unit = {},
-    onToggleFavorite: (Product) -> Unit = {}
+    onToggleFavorite: (Product) -> Unit = {},
+    onOpenProduct: (String) -> Unit = {},
+    onOpenBundle: (String) -> Unit = {},
 ) {
     val state = viewModel.state
     val categories = if (state.favoriteProductIds.isEmpty()) state.categories else {
@@ -136,6 +139,19 @@ fun ProductsView(
             }
         }
 
+        if (state.packages.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.product_detail_store_bundles),
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(8.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(state.packages, key = { "bundle-${it.id}" }) { bundle ->
+                    BundleCatalogCard(bundle = bundle, onClick = { onOpenBundle(bundle.id) })
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+
         Spacer(modifier = Modifier.height(16.dp))
 
         // Product Counter
@@ -177,7 +193,8 @@ fun ProductsView(
                         product = product,
                         isFavorite = product.id in state.favoriteProductIds,
                         onToggleFavorite = { onToggleFavorite(product) },
-                        onAdd = { onAddToCart(product) }
+                        onAdd = { onAddToCart(product) },
+                        onOpen = { onOpenProduct(product.id) },
                     )
                 }
                 if (state.isLoadingMoreProducts) {
@@ -205,13 +222,15 @@ fun ProductCard(
     product: Product,
     isFavorite: Boolean = false,
     onToggleFavorite: () -> Unit = {},
-    onAdd: () -> Unit = {}
+    onAdd: () -> Unit = {},
+    onOpen: () -> Unit = {},
 ) {
     val outOfStock = product.stock == 0
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .height(310.dp),
+            .height(310.dp)
+            .clickable(onClick = onOpen),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -310,6 +329,31 @@ fun ProductCard(
                     tint = Color.White,
                     modifier = Modifier.size(20.dp)
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BundleCatalogCard(bundle: ComboDto, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier.width(230.dp).height(106.dp).clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        Row(Modifier.fillMaxSize().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            ProductImage(bundle.imageUrl, bundle.name, Modifier.size(76.dp).clip(RoundedCornerShape(12.dp)))
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text(bundle.name, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                Text(formatMxn(bundle.price), color = PikarooOrange, fontWeight = FontWeight.Bold)
+                bundle.availableStock?.let { stock ->
+                    Text(
+                        text = if (stock == 0) stringResource(R.string.product_out_of_stock)
+                        else stringResource(R.string.product_stock_count, stock),
+                        color = PikarooTextGray, style = MaterialTheme.typography.bodySmall,
+                    )
+                }
             }
         }
     }
