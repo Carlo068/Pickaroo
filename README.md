@@ -39,7 +39,12 @@ lets the emulator choose a compatible GPU renderer and disables its interactive 
 prompt so unattended cold boots cannot wait for a dialog. If a test run is interrupted, the
 launcher force-stops only the app and instrumentation packages; it does not clear their local
 app data or intentionally shut down the emulator.
-Override these with `ANDROID_EMULATOR_MEMORY_MB`, `ANDROID_EMULATOR_CORES`,
+The runner requires 2 GiB of free disk by default and fails before booting the emulator if the
+workspace is below that threshold; set `ANDROID_MIN_FREE_DISK_KB` to change the threshold. Each
+test run uses a single-use Gradle daemon so an interrupted run cannot leave a daemon holding this
+worktree's cache lock.
+
+Override the emulator resources with `ANDROID_EMULATOR_MEMORY_MB`, `ANDROID_EMULATOR_CORES`,
 `ANDROID_EMULATOR_GPU_MODE`, and `ANDROID_GRADLE_MAX_WORKERS` when needed. The script starts an
 emulator for the test run when none is connected; whether it remains open afterward depends on
 how the script was launched. To keep one open for interactive use, start it from Android Studio.
