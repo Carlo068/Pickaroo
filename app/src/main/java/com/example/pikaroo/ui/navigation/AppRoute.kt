@@ -22,6 +22,7 @@ sealed class AppRoute(val route: String) {
         fun create(bundleId: String) = "bundle_detail/${android.net.Uri.encode(bundleId)}"
     }
     object User : AppRoute("user")
+    object AddressBook : AppRoute("address_book")
     object Cart : AppRoute("cart")
     object OrderLookup : AppRoute("order_lookup")
     object Receipt : AppRoute("receipt/{orderId}") {

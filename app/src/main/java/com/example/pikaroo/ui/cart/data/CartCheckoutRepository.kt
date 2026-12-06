@@ -187,11 +187,12 @@ class GraphQlCartCheckoutRepository(
         pickupSlotStart: String?,
     ): CheckoutCartInput {
         val storeId = items.mapNotNull { it.storeId }.distinct().singleOrNull()
-        val address = if (mode == OrderMode.DELIVERY) delivery.address.toLocationInput() else null
+        val address = if (mode == OrderMode.DELIVERY && delivery.addressId.isNullOrBlank()) delivery.address.toLocationInput() else null
         return CheckoutCartInput(
             mode = mode,
             storeId = Optional.present(storeId),
             address = Optional.present(address),
+            addressId = Optional.present(delivery.addressId.takeIf { mode == OrderMode.DELIVERY }),
             idempotencyKey = Optional.present(idempotencyKey.ifBlank { UUID.randomUUID().toString() }),
             quoteId = Optional.present(quoteId),
             pickupSlotStart = Optional.present(pickupSlotStart),

@@ -341,6 +341,14 @@ input DiscountInput {
 }
 
 """
+Resumen de entregas completadas del repartidor autenticado, en centavos enteros.
+"""
+type DriverEarnings {
+  deliveredCount: Int!
+  totalCents: Int!
+}
+
+"""
 Última posición conocida del repartidor de una orden en camino: solo coordenadas y tiempos, nunca quién es ni su recorrido.
 """
 type DriverLocation {
@@ -497,6 +505,11 @@ type Mutation {
   removeStoreStaff(userId: ID!, storeId: ID!): Access!
   createUser(input: CreateUserInput!): User!
   addUserAddress(userId: ID!, address: AddressInput!): User!
+
+  """
+  Replaces a saved address belonging to the supplied user. Only the owner or users:manage may call it.
+  """
+  updateUserAddress(userId: ID!, addressId: ID!, address: AddressInput!): User!
   setDefaultAddress(userId: ID!, addressId: ID!): User!
   removeUserAddress(userId: ID!, addressId: ID!): User!
   createCategory(input: CategoryInput!): Category!
@@ -654,11 +667,6 @@ type OrderNotification {
 type OrderNotificationPage {
   items: [OrderNotification!]!
   nextCursor: String
-}
-
-type DriverEarnings {
-  deliveredCount: Int!
-  totalCents: Int!
 }
 
 """Previsualización de precios de un carrito antes de confirmar la orden."""
@@ -1017,6 +1025,10 @@ type Query {
   Entregas del repartidor autenticado (orders:deliver). active: true, la activa (READY o IN_DELIVERY asignada a él); false, las entregadas y canceladas, la más reciente primero.
   """
   myDeliveries(active: Boolean = false, limit: Int = 20, offset: Int = 0): [Order!]!
+
+  """
+  Resumen global de ganancias de entregas completadas del repartidor autenticado; no incluye cancelaciones ni acepta userId.
+  """
   myDeliveryEarnings: DriverEarnings!
 
   """La entrega activa del repartidor autenticado, o null (orders:deliver)."""
