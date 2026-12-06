@@ -1,0 +1,67 @@
+name: Android GraphQL contract
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "app/src/main/graphql/**"
+      - "app/src/main/java/**"
+      - "app/build.gradle.kts"
+      - "gradle/**"
+      - "gradlew"
+      - "scripts/check-graphql-contract.sh"
+      - ".github/workflows/android-graphql-contract.yml"
+  push:
+    branches: [main]
+    paths:
+      - "app/src/main/graphql/**"
+      - "app/src/main/java/**"
+      - "app/build.gradle.kts"
+      - "gradle/**"
+      - "gradlew"
+      - "scripts/check-graphql-contract.sh"
+      - ".github/workflows/android-graphql-contract.yml"
+  schedule:
+    - cron: "23 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out Android app
+        uses: actions/checkout@v4
+        with:
+          path: Pikaroo
+
+      - name: Check out shared API schema
+        uses: actions/checkout@v4
+        with:
+          repository: Carlo068/PickarooAPI
+          ref: main
+          path: PickarooAPI
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Verify shared schema
+        working-directory: Pikaroo
+        run: ./scripts/check-graphql-contract.sh ../PickarooAPI/schema/api.graphql
+
+      - name: Compile generated GraphQL operations and run unit tests
+        working-directory: Pikaroo
+        run: ./gradlew :app:testQaUnitTest
