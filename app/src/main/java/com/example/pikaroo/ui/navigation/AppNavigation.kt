@@ -29,10 +29,12 @@ import kotlinx.coroutines.withContext
 fun AppNavigation() {
     val rootNavController = rememberNavController()
     val context = LocalContext.current
-    val session = remember { context.appContainer().sessionRepository }
+    val container = remember { context.appContainer() }
+    val session = container.sessionRepository
 
     val startDestination = remember {
         when {
+            container.biometricCredentialStore?.isEnabled() == true -> AppRoute.Login.route
             session.isLoggedIn() && session.activeMode() != null -> homeRouteFor(session.activeMode())
             OnboardingPreferences(context).hasCompletedOnboarding() -> AppRoute.Catalog.route
             else -> "onboarding"
@@ -59,7 +61,7 @@ fun AppNavigation() {
 
     // Si la sesión ya no se puede renovar, todo vuelve al login.
     LaunchedEffect(Unit) {
-        context.appContainer().authorizedCalls.sessionExpired.collect {
+        container.authorizedCalls.sessionExpired.collect {
             withContext(Dispatchers.Main.immediate) {
                 rootNavController.navigate(AppRoute.Login.route) {
                     popUpTo(rootNavController.graph.id) { inclusive = true }

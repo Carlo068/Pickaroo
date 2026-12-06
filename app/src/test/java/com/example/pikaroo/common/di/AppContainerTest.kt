@@ -4,6 +4,7 @@ import com.example.pikaroo.common.mock.FileSeedSource
 import com.example.pikaroo.common.mock.InMemoryStringStore
 import com.example.pikaroo.common.mock.MockPickarooApi
 import com.example.pikaroo.common.mock.MockStore
+import com.example.pikaroo.ui.auth.data.SessionRepository
 import com.example.pikaroo.ui.auth.network.MockAuthService
 import com.example.pikaroo.ui.auth.network.RemoteAuthApi
 import com.example.pikaroo.ui.products.data.MockProductsRepository
@@ -39,6 +40,19 @@ class AppContainerTest {
         val container = container(useMockApi = true)
 
         assertSame(container.productsRepository, container.productsRepository)
+    }
+
+    @Test
+    fun `uses the secure session repository when one is supplied`() {
+        val secureSession = SessionRepository(InMemoryStringStore())
+        val container = AppContainer(
+            useMockApi = true,
+            sessionStore = InMemoryStringStore(),
+            mockApiFactory = { MockPickarooApi(MockStore(FileSeedSource(), InMemoryStringStore())) },
+            secureSessionRepository = secureSession
+        )
+
+        assertSame(secureSession, container.sessionRepository)
     }
 
     @Test

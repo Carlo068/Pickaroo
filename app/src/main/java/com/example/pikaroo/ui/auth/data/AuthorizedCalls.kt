@@ -31,13 +31,16 @@ class AuthorizedCalls(
             _sessionExpired.tryEmit(Unit)
             throw SessionExpiredException()
         }
-        if (session.isAccessTokenExpired(nowSeconds())) refresh(session.refreshToken())
+        if (session.isAccessTokenExpired(nowSeconds())) {
+            refresh(session.refreshToken())
+        }
 
         val usedRefreshToken = session.refreshToken()
         return try {
             block("Bearer ${session.accessToken()}")
         } catch (e: HttpException) {
             if (e.code() != 401) throw e
+            if (usedRefreshToken.isBlank()) expireSession()
             refresh(usedRefreshToken)
             block("Bearer ${session.accessToken()}")
         }
@@ -46,9 +49,9 @@ class AuthorizedCalls(
     // Los refresh tokens rotan y nunca se repiten, así que sirven para saber si alguien ya renovó.
     private suspend fun refresh(staleRefreshToken: String) = refreshLock.withLock {
         if (!session.isLoggedIn()) {
-            _sessionExpired.tryEmit(Unit)
-            throw SessionExpiredException()
+            expireSession()
         }
+        if (staleRefreshToken.isBlank()) expireSession()
         if (session.refreshToken() != staleRefreshToken) return@withLock
 
         try {
@@ -56,9 +59,13 @@ class AuthorizedCalls(
             session.updateTokens(tokens.access, tokens.refresh)
         } catch (e: HttpException) {
             if (e.code() !in 400..499) throw e
-            session.clear()
-            _sessionExpired.tryEmit(Unit)
-            throw SessionExpiredException()
+            expireSession()
         }
+    }
+
+    private fun expireSession(): Nothing {
+        session.clear()
+        _sessionExpired.tryEmit(Unit)
+        throw SessionExpiredException()
     }
 }

@@ -12,8 +12,10 @@ import com.example.pikaroo.BuildConfig
 import com.example.pikaroo.common.mock.MockPickarooApi
 import com.example.pikaroo.common.network.PickarooApolloClient
 import com.example.pikaroo.common.preferences.StringStore
-import com.example.pikaroo.ui.auth.data.AuthorizedCalls
+import com.example.pikaroo.common.preferences.BiometricCredentialStore
 import com.example.pikaroo.ui.auth.data.SessionRepository
+import com.example.pikaroo.ui.auth.data.AuthorizedCalls
+import com.example.pikaroo.ui.auth.data.BiometricSignInCoordinator
 import com.example.pikaroo.ui.auth.network.AuthApi
 import com.example.pikaroo.ui.auth.network.MockAuthService
 import com.example.pikaroo.ui.auth.network.MockAuthenticator
@@ -48,10 +50,14 @@ import com.example.pikaroo.ui.user.data.ApiUserRepository
 class AppContainer(
     private val useMockApi: Boolean = BuildConfig.USE_MOCK_API,
     private val sessionStore: StringStore,
-    mockApiFactory: () -> MockPickarooApi
+    mockApiFactory: () -> MockPickarooApi,
+    val biometricCredentialStore: BiometricCredentialStore? = null,
+    private val secureSessionRepository: SessionRepository? = null
 ) {
 
-    val sessionRepository: SessionRepository by lazy { SessionRepository(sessionStore) }
+    val sessionRepository: SessionRepository by lazy {
+        secureSessionRepository ?: SessionRepository(sessionStore)
+    }
 
     val productFavoritesRepository: ProductFavoritesRepository by lazy {
         ProductFavoritesRepository(sessionRepository, sessionStore)
@@ -62,6 +68,10 @@ class AppContainer(
     val mockApi: MockPickarooApi by lazy(mockApiFactory)
 
     val authorizedCalls: AuthorizedCalls by lazy { AuthorizedCalls(sessionRepository, authApi) }
+
+    val biometricSignInCoordinator: BiometricSignInCoordinator? by lazy {
+        biometricCredentialStore?.let { BiometricSignInCoordinator(authApi, sessionRepository, it) }
+    }
 
     val ordersApi: OrdersApi by lazy {
         if (useMockApi) MockOrdersService(mockApi, MockAuthenticator { System.currentTimeMillis() / 1000 }) else RemoteOrdersApi()

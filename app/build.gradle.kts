@@ -6,7 +6,11 @@ plugins {
 
 android {
     namespace = "com.example.pikaroo"
-    compileSdk = 35
+    compileSdk {
+        version = release(36) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "com.example.pikaroo"
@@ -64,6 +68,7 @@ android {
 }
 
 dependencies {
+    implementation("androidx.biometric:biometric:1.4.0")
     implementation(libs.apollo.runtime)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
