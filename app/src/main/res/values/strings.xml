@@ -163,6 +163,8 @@
     <!-- Offers -->
     <string name="offers_title">Offers</string>
     <string name="offers_empty">There are no active offers right now.</string>
+    <string name="offers_groups_title">Offer collections</string>
+    <string name="offers_all_groups">All offers</string>
     <string name="offer_discount_badge">%1$d%% OFF</string>
 
     <!-- User -->
