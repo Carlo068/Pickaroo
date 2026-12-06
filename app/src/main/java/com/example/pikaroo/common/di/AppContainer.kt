@@ -48,11 +48,11 @@ import com.example.pikaroo.ui.user.data.ApiUserRepository
  */
 class AppContainer(
     private val useMockApi: Boolean = BuildConfig.USE_MOCK_API,
-    private val useRemoteAuth: Boolean = BuildConfig.USE_REMOTE_AUTH,
     private val sessionStore: StringStore,
     mockApiFactory: () -> MockPickarooApi,
     val biometricCredentialStore: BiometricCredentialStore? = null,
-    private val secureSessionRepository: SessionRepository? = null
+    private val secureSessionRepository: SessionRepository? = null,
+    private val useRemoteAuth: Boolean = BuildConfig.USE_REMOTE_AUTH
 ) {
 
     val sessionRepository: SessionRepository by lazy {
