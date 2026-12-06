@@ -65,3 +65,7 @@ mutation RequestCustomerEmailChange($email: String!) {
 mutation ChangeCustomerPassword($currentPassword: String!, $newPassword: String!) {
   changeCustomerPassword(currentPassword: $currentPassword, newPassword: $newPassword)
 }
+
+mutation RequestPasswordRecovery($email: String!) {
+  requestPasswordRecovery(email: $email) { accepted }
+}

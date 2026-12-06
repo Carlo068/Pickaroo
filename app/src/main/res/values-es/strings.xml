@@ -19,6 +19,9 @@
     <string name="login_password">Contraseña</string>
     <string name="login_confirm_password">Confirmar contraseña</string>
     <string name="login_forgot_password">¿Olvidaste tu contraseña?</string>
+    <string name="login_recovery_email_required">Escribe primero un correo electrónico válido.</string>
+    <string name="login_recovery_email_sent">Si una cuenta Pickaroo puede recibir un enlace en esta dirección, lo enviaremos en breve. Revisa tu bandeja y el correo no deseado.</string>
+    <string name="login_recovery_error">No pudimos completar la solicitud. Revisa tu conexión e inténtalo de nuevo.</string>
     <string name="login_submit">Iniciar Sesión</string>
     <string name="register_submit">Crear Cuenta</string>
     <string name="login_tab_register">Registrarse</string>
