@@ -26,6 +26,14 @@ class CartJsonTest {
     }
 
     @Test
+    fun `discount details and stock limits survive local cart persistence`() {
+        val item = CartItem("sale", "Carne", 8.49, "image", 2,
+            storeId = "store-1", availableQuantity = 4, originalPrice = 9.99, discountPercent = 15.0)
+
+        assertEquals(listOf(item), CartJson.decode(CartJson.encode(listOf(item))))
+    }
+
+    @Test
     fun `cart persists cents and still reads legacy major unit values`() {
         val encoded = CartJson.encode(listOf(CartItem("1", "Manzana", 0.10, "img", 1)))
         assertTrue(encoded.contains("\"priceCents\":10"))

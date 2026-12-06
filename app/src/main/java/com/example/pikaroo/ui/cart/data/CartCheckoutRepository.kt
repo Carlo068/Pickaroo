@@ -84,13 +84,47 @@ class GraphQlCartCheckoutRepository(
     private suspend fun fetchCart(mode: DeliveryMethod): CartUiState {
         val apiMode = if (mode == DeliveryMethod.DELIVERY) OrderMode.DELIVERY else OrderMode.PICKUP
         val cart = apollo.query(CartQuoteQuery(apiMode)).execute().requireData().cart
+        val quoteItems = cart.quote?.items.orEmpty().associateBy { item ->
+            item.product?.id ?: item.`package`?.id.orEmpty()
+        }
         return CartUiState(
             items = cart.items.mapNotNull { line ->
                 val product = line.product
                 val pkg = line.`package`
                 when {
-                    product != null -> CartItem(product.id, product.name, product.effectivePrice, product.imageUrl.orEmpty(), line.quantity, storeId = product.store.id, availableQuantity = product.stock)
-                    pkg != null -> CartItem(pkg.id, pkg.name, pkg.price, pkg.imageUrl.orEmpty(), line.quantity, packageId = pkg.id, storeId = pkg.store.id, availableQuantity = pkg.availableStock)
+                    product != null -> {
+                        val quoteItem = quoteItems[product.id]
+                        CartItem(
+                            productId = product.id,
+                            name = product.name,
+                            price = Money.fromMajorUnits(product.effectivePrice),
+                            imageUrl = product.imageUrl.orEmpty(),
+                            quantity = line.quantity,
+                            storeId = product.store.id,
+                            availableQuantity = product.stock,
+                            originalPrice = Money.fromMajorUnits(quoteItem?.unitPrice ?: product.price),
+                            discountPercent = quoteItem?.discountPercent ?: product.activeDiscountPercent,
+                            quotedLineDiscount = quoteItem?.lineDiscount?.let(Money::fromMajorUnits),
+                            quotedLineTotal = quoteItem?.lineTotal?.let(Money::fromMajorUnits),
+                        )
+                    }
+                    pkg != null -> {
+                        val quoteItem = quoteItems[pkg.id]
+                        CartItem(
+                            productId = pkg.id,
+                            name = pkg.name,
+                            price = Money.fromMajorUnits(pkg.price),
+                            imageUrl = pkg.imageUrl.orEmpty(),
+                            quantity = line.quantity,
+                            packageId = pkg.id,
+                            storeId = pkg.store.id,
+                            availableQuantity = pkg.availableStock,
+                            originalPrice = quoteItem?.unitPrice?.let(Money::fromMajorUnits),
+                            discountPercent = quoteItem?.discountPercent ?: 0.0,
+                            quotedLineDiscount = quoteItem?.lineDiscount?.let(Money::fromMajorUnits),
+                            quotedLineTotal = quoteItem?.lineTotal?.let(Money::fromMajorUnits),
+                        )
+                    }
                     else -> null
                 }
             },
@@ -98,6 +132,7 @@ class GraphQlCartCheckoutRepository(
             serverItemCount = cart.itemCount, storeId = cart.store?.id, storeName = cart.store?.name,
             quoteId = cart.quote?.quoteId,
             quoteSubtotal = cart.quote?.subtotal?.let(Money::fromMajorUnits),
+            quoteDiscountTotal = cart.quote?.discountTotal?.let(Money::fromMajorUnits),
             quoteDeliveryFee = cart.quote?.deliveryFee?.let(Money::fromMajorUnits),
             quoteTotal = cart.quote?.total?.let(Money::fromMajorUnits),
             quoteMode = mode, quoteError = cart.quoteError, isServerBacked = true,

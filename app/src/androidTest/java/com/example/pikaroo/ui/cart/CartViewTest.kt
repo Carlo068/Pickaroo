@@ -1,6 +1,7 @@
 package com.example.pikaroo.ui.cart
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -54,6 +55,17 @@ class CartViewTest {
         composeRule.onNodeWithTag(CartTestTags.SUBTOTAL).assertTextEquals("$8.00")
         composeRule.onNodeWithTag(CartTestTags.DELIVERY_FEE).assertTextEquals("$2.99")
         composeRule.onNodeWithTag(CartTestTags.TOTAL).assertTextEquals("$10.99")
+    }
+
+    @Test
+    fun showsDiscountSavingsAndDisablesQuantityAboveStock() {
+        setCart(CartItem("sale", "Carne", 8.49, "", 2,
+            availableQuantity = 2, originalPrice = 9.99, discountPercent = 15.0))
+
+        composeRule.onNodeWithTag(CartTestTags.SUBTOTAL).assertTextEquals("$19.98")
+        composeRule.onNodeWithTag(CartTestTags.DISCOUNT_TOTAL).assertTextEquals("−$3.00")
+        composeRule.onNodeWithTag(CartTestTags.TOTAL).assertTextEquals("$19.97")
+        composeRule.onNodeWithTag(CartTestTags.increment("sale")).assertIsNotEnabled()
     }
 
     @Test

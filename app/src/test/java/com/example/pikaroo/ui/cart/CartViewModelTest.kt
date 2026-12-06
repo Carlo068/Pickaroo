@@ -53,6 +53,25 @@ class CartViewModelTest {
     }
 
     @Test
+    fun `local cart never adds or increments beyond known stock`() {
+        val limited = Product("limited", "Carne", "", 5.0, "", "Carnes", stock = 2)
+
+        viewModel.add(limited, quantity = 5)
+        assertEquals(2, quantityOf("limited"))
+
+        viewModel.increment("limited")
+        assertEquals(2, quantityOf("limited"))
+    }
+
+    @Test
+    fun `zero stock product cannot enter local cart`() {
+        viewModel.add(Product("sold-out", "Agotado", "", 5.0, "", "Carnes", stock = 0))
+
+        assertEquals(null, quantityOf("sold-out"))
+        assertTrue(viewModel.uiState.value.isEmpty)
+    }
+
+    @Test
     fun `different products are separate lines`() {
         viewModel.add(apple)
         viewModel.add(bread)
