@@ -46,19 +46,36 @@ import com.example.pikaroo.ui.cart.viewmodel.CartViewModel
 import androidx.compose.ui.res.stringResource
 import com.example.pikaroo.R
 import com.example.pikaroo.appContainer
+import com.example.pikaroo.common.notifications.CustomerOrderNotificationScheduler
+import kotlinx.coroutines.flow.first
 
 @Composable
 fun TabsScaffold(
+    initialOrderId: String? = null,
+    notificationRequestId: Long = 0L,
     onLogout: () -> Unit = {},
     otherModes: List<RoleMode> = emptyList(),
     onSwitchMode: (RoleMode) -> Unit = {}
 ) {
     val nestedNavController = rememberNavController()
+    val context = LocalContext.current
+
+    LaunchedEffect(initialOrderId, notificationRequestId) {
+        initialOrderId?.let { orderId ->
+            nestedNavController.currentBackStackEntryFlow.first()
+            val session = context.appContainer().sessionRepository
+            if (RoleMode.CUSTOMER in session.availableModes()) session.setActiveMode(RoleMode.CUSTOMER)
+            nestedNavController.navigate(AppRoute.Tracking.create(orderId)) { launchSingleTop = true }
+        }
+    }
 
     // Compartido para enviar el filtro de Inicio a Productos.
     val productosViewModel: ProductsViewModel = viewModel(factory = ProductsViewModel.Factory)
 
-    val context = LocalContext.current
+    LaunchedEffect(Unit) {
+        CustomerOrderNotificationScheduler.schedule(context)
+        CustomerOrderNotificationScheduler.syncNow(context)
+    }
     val cartViewModel: CartViewModel = viewModel(factory = CartViewModel.factory(context, context.appContainer().shopperCartRepository))
     val cartState by cartViewModel.uiState.collectAsState()
     val placeOrderViewModel: PlaceOrderViewModel = viewModel(factory = PlaceOrderViewModel.Factory)

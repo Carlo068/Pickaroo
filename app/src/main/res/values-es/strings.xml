@@ -339,6 +339,15 @@
     <string name="order_fulfilment_pickup">Recoger en tienda</string>
     <string name="order_fulfilment_delivery">Entrega a domicilio</string>
     <string name="orders_empty">Todavía no tienes pedidos</string>
+    <string name="order_notification_channel">Actualizaciones de pedidos</string>
+    <string name="order_notification_ready_title">¡Tu pedido está listo!</string>
+    <string name="order_notification_ready_body">El pedido %1$s está listo para recoger o recibir.</string>
+    <string name="order_notification_delivery_title">Tu repartidor va en camino</string>
+    <string name="order_notification_delivery_body">El pedido %1$s va en camino.</string>
+    <string name="order_notifications_permission_title">Recibe novedades de tus pedidos</string>
+    <string name="order_notifications_permission_body">Permite notificaciones para saber cuándo un pedido está listo o tu repartidor va en camino.</string>
+    <string name="order_notifications_permission_action">Activar notificaciones</string>
+    <string name="order_notifications_manage_action">Administrar notificaciones</string>
     <string name="order_time_slot">Horario: %1$s</string>
     <string name="order_status_placed">Pedido recibido</string>
     <string name="order_status_accepted">Pedido aceptado</string>

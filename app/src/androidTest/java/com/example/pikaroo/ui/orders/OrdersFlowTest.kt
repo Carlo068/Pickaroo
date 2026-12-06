@@ -129,6 +129,18 @@ class OrdersFlowTest {
     }
 
     @Test
+    fun notificationOrderIdOpensOnlyThatOrderAfterSessionValidation() {
+        runBlocking {
+            container.sessionRepository.save(container.authApi.login(LoginRequest("owner1@pickaroo.test", "demo1234")))
+        }
+        container.sessionRepository.setActiveMode(RoleMode.SHOP)
+        composeRule.setContent { AppNavigation(initialOrderId = "order_1009", notificationRequestId = 42L) }
+
+        waitForTag(TrackingTestTags.step(OrderStatus.OUT_FOR_DELIVERY, StepState.CURRENT))
+        composeRule.onNodeWithTag(TrackingTestTags.TITLE).assertTextEquals("Pedido #1009")
+    }
+
+    @Test
     fun switchingTabsAfterOpeningAnOrderDoesNotBringTheOrderScreenBack() {
         openMyOrdersAs("customer1@pickaroo.test")
         waitForTag(OrdersTestTags.row("order_1004"))

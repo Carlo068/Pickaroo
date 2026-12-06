@@ -13,6 +13,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.pikaroo.appContainer
+import com.example.pikaroo.common.notifications.CustomerOrderNotificationScheduler
 import com.example.pikaroo.ui.auth.model.Permission
 import com.example.pikaroo.ui.auth.model.RoleMode
 import com.example.pikaroo.ui.auth.view.LoginView
@@ -26,7 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun AppNavigation() {
+fun AppNavigation(initialOrderId: String? = null, notificationRequestId: Long = 0L) {
     val rootNavController = rememberNavController()
     val context = LocalContext.current
     val container = remember { context.appContainer() }
@@ -35,6 +36,7 @@ fun AppNavigation() {
     val startDestination = remember {
         when {
             container.biometricCredentialStore?.isEnabled() == true -> AppRoute.Login.route
+            initialOrderId != null && RoleMode.CUSTOMER in session.availableModes() -> AppRoute.Tabs.route
             session.isLoggedIn() && session.activeMode() != null -> homeRouteFor(session.activeMode())
             OnboardingPreferences(context).hasCompletedOnboarding() -> AppRoute.Catalog.route
             else -> "onboarding"
@@ -58,6 +60,16 @@ fun AppNavigation() {
     }
 
     fun otherModes(current: RoleMode) = session.availableModes().filter { it != current }
+
+    fun openNotificationOrHome(leaving: String) {
+        if (initialOrderId != null && RoleMode.CUSTOMER in session.availableModes()) {
+            session.setActiveMode(RoleMode.CUSTOMER)
+            rootNavController.navigate(AppRoute.Tabs.route) {
+                popUpTo(leaving) { inclusive = true }
+                launchSingleTop = true
+            }
+        } else goHome(leaving)
+    }
 
     // Si la sesión ya no se puede renovar, todo vuelve al login.
     LaunchedEffect(Unit) {
@@ -99,7 +111,7 @@ fun AppNavigation() {
 
         composable(AppRoute.Login.route) {
             LoginView(
-                onLoginSuccess = { goHome(AppRoute.Login.route) },
+                onLoginSuccess = { openNotificationOrHome(AppRoute.Login.route) },
                 onBrowseCatalog = {
                     rootNavController.navigate(AppRoute.Catalog.route) {
                         popUpTo(AppRoute.Login.route) { inclusive = true }
@@ -120,7 +132,10 @@ fun AppNavigation() {
             RequireRoleMode(session, RoleMode.CUSTOMER, onDenied = { goHome(AppRoute.Tabs.route) }) {
                 Box(Modifier.fillMaxSize().testTag(NavTestTags.CUSTOMER_HOME)) {
                     TabsScaffold(
+                        initialOrderId = initialOrderId,
+                        notificationRequestId = notificationRequestId,
                         onLogout = {
+                            CustomerOrderNotificationScheduler.cancel(context)
                             logoutViewModel.logout {
                                 rootNavController.navigate(AppRoute.Login.route) {
                                     popUpTo(AppRoute.Tabs.route) { inclusive = true }
@@ -143,6 +158,7 @@ fun AppNavigation() {
                         otherModes = otherModes(RoleMode.SHOP),
                         onSwitchMode = { switchMode(AppRoute.ShopHome.route, it) },
                         onLogout = {
+                            CustomerOrderNotificationScheduler.cancel(context)
                             logoutViewModel.logout {
                                 rootNavController.navigate(AppRoute.Login.route) {
                                     popUpTo(AppRoute.ShopHome.route) { inclusive = true }
@@ -163,6 +179,7 @@ fun AppNavigation() {
                         otherModes = otherModes(RoleMode.DRIVER),
                         onSwitchMode = { switchMode(AppRoute.DriverHome.route, it) },
                         onLogout = {
+                            CustomerOrderNotificationScheduler.cancel(context)
                             logoutViewModel.logout {
                                 rootNavController.navigate(AppRoute.Login.route) {
                                     popUpTo(AppRoute.DriverHome.route) { inclusive = true }
