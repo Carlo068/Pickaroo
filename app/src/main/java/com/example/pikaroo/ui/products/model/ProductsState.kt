@@ -1,5 +1,6 @@
 package com.example.pikaroo.ui.products.model
 
+import com.example.pikaroo.ui.cart.model.ComboDto
 import com.google.gson.annotations.SerializedName
 import com.example.pikaroo.common.text.UiText
 import com.example.pikaroo.common.money.Money
@@ -52,6 +53,11 @@ data class ProductsState(
     val error: UiText? = null,
     val selectedStoreId: String? = null,
     val portfolios: List<PortfolioDto> = emptyList(),
+    val catalogGroups: List<CatalogGroupDto> = emptyList(),
+    val packages: List<ComboDto> = emptyList(),
+    val hasMoreProducts: Boolean = false,
+    val isLoadingMoreProducts: Boolean = false,
+    val paginationError: UiText? = null,
     val portfoliosLoading: Boolean = false,
     val portfoliosError: UiText? = null,
     val selectedCollectionId: String? = null,

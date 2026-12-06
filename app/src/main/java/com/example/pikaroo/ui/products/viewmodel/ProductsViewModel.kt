@@ -31,7 +31,7 @@ class ProductsViewModel(
         private set
 
     init {
-        Log.d("ProductsViewModel", "Iniciando fetchProducts con Retrofit...")
+        Log.d("ProductsViewModel", "Loading the selected store catalog from the repository")
         fetchProducts()
     }
 
@@ -47,13 +47,14 @@ class ProductsViewModel(
                 if (selectedStoreId != null && selectedStoreId != shopRepository?.selectedShopId()) {
                     shopRepository?.selectShop(selectedStoreId)
                 }
-                val products = repository.getProducts(selectedStoreId)
+                val catalog = repository.getStoreCatalog(selectedStoreId, limit = 48)
+                val products = catalog.products
                 
                 Log.d("ProductsViewModel", "Productos recibidos: ${products.size}")
                 
                 val resolvedStoreId = selectedStoreId ?: products.firstNotNullOfOrNull { it.storeId }
                 val storeProducts = products.filter { resolvedStoreId == null || it.storeId == resolvedStoreId }
-                val categoryNames = storeProducts.map { it.category }.distinct().sorted()
+                val categoryNames = catalog.categories.ifEmpty { storeProducts.map { it.category }.distinct().sorted() }
                 val categories = listOf(ALL_CATEGORIES) + categoryNames
                 
                 state = state.copy(
@@ -62,15 +63,23 @@ class ProductsViewModel(
                     filteredProducts = storeProducts,
                     categories = categories,
                     selectedStoreId = resolvedStoreId,
+                    catalogGroups = catalog.groups,
+                    packages = catalog.packages,
+                    portfolios = catalog.portfolios,
+                    homeBanners = catalog.banners.sortedBy { it.slot },
+                    portfoliosLoading = false,
+                    portfoliosError = null,
+                    hasMoreProducts = catalog.hasMoreProducts,
+                    isLoadingMoreProducts = false,
                     isLoading = false,
                     error = null
                 )
-                loadPortfolios(resolvedStoreId)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Log.e("ProductsViewModel", "Error cargando productos", e)
                 state = state.copy(
                     isLoading = false,
+                    isLoadingMoreProducts = false,
                     error = ApiErrorMessageMapper.fromThrowable(e)
                 )
             }
@@ -96,21 +105,29 @@ class ProductsViewModel(
             selectedProductId = null,
             filteredProducts = filtered
         )
+        if (filtered.isEmpty() && state.hasMoreProducts) loadMoreProducts()
     }
 
     fun selectStore(storeId: String) {
         if (storeId == state.selectedStoreId) return
         shopRepository?.selectShop(storeId)
-        val storeProducts = state.products.filter { it.storeId == storeId }
         state = state.copy(
             selectedStoreId = storeId,
             selectedCategory = ALL_CATEGORIES,
             selectedCollectionId = null,
             selectedProductId = null,
+            products = emptyList(),
+            filteredProducts = emptyList(),
+            categories = listOf(ALL_CATEGORIES),
             homeBanners = emptyList(),
+            catalogGroups = emptyList(),
+            packages = emptyList(),
+            hasMoreProducts = false,
+            isLoading = true,
+            isLoadingMoreProducts = false,
+            paginationError = null,
+            error = null,
             portfolios = emptyList(),
-            filteredProducts = storeProducts,
-            categories = listOf(ALL_CATEGORIES) + storeProducts.map { it.category }.distinct().sorted(),
         )
         fetchProducts(storeId)
     }
@@ -166,6 +183,36 @@ class ProductsViewModel(
     }
 
     fun retryPortfolios() = loadPortfolios(state.selectedStoreId)
+
+    fun loadMoreProducts() {
+        val storeId = state.selectedStoreId ?: return
+        if (!state.hasMoreProducts || state.isLoading || state.isLoadingMoreProducts || state.selectedCollectionId != null) return
+        val currentCount = state.products.size
+        state = state.copy(isLoadingMoreProducts = true, paginationError = null)
+        viewModelScope.launch {
+            try {
+                val nextPage = repository.getStoreCatalog(storeId, limit = 48, offset = currentCount)
+                if (state.selectedStoreId != storeId) return@launch
+                val products = (state.products + nextPage.products).distinctBy { it.id }
+                val filtered = when (state.selectedCategory) {
+                    FAVORITES_CATEGORY -> products.filter { it.id in state.favoriteProductIds }
+                    ALL_CATEGORIES -> products
+                    else -> products.filter { it.category == state.selectedCategory }
+                }
+                state = state.copy(
+                    products = products,
+                    filteredProducts = filtered,
+                    hasMoreProducts = nextPage.hasMoreProducts,
+                    isLoadingMoreProducts = false,
+                    paginationError = null,
+                )
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                if (state.selectedStoreId != storeId) return@launch
+                state = state.copy(isLoadingMoreProducts = false, paginationError = ApiErrorMessageMapper.fromThrowable(e))
+            }
+        }
+    }
 
     /** Returns false for guests, whose favorite action should route to sign-in. */
     fun toggleFavorite(productId: String): Boolean {

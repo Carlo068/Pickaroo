@@ -10,7 +10,15 @@ data class ComboDto(
     val imageUrl: String,
     val shopId: String,
     val shopName: String,
+    val items: List<ComboItemDto> = emptyList(),
 ) {
     constructor(id: String, name: String, description: String, price: Double, imageUrl: String, shopId: String, shopName: String) :
         this(id, name, description, Money.fromMajorUnits(price), imageUrl, shopId, shopName)
 }
+
+data class ComboItemDto(
+    val productId: String,
+    val productName: String,
+    val quantity: Int,
+    val imageUrl: String,
+)

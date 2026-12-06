@@ -10,6 +10,7 @@ import com.example.pikaroo.ui.products.model.Product
 import com.example.pikaroo.ui.products.model.CatalogStoreDto
 import com.example.pikaroo.ui.products.model.HomeBannerDto
 import com.example.pikaroo.ui.products.model.PortfolioDto
+import com.example.pikaroo.ui.products.model.StoreCatalogDto
 import com.example.pikaroo.ui.products.model.StorefrontContentDto
 import com.example.pikaroo.ui.products.viewmodel.ProductsViewModel
 import com.example.pikaroo.ui.shop.data.ShopRepository
@@ -20,6 +21,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import kotlinx.coroutines.CompletableDeferred
 
 class ProductsViewModelTest {
 
@@ -35,7 +37,9 @@ class ProductsViewModelTest {
         private val failure: Exception? = null,
         private val stores: List<CatalogStoreDto> = emptyList(),
         private val content: StorefrontContentDto = StorefrontContentDto(emptyList(), emptyList()),
-        private val destinationProduct: Product? = null
+        private val destinationProduct: Product? = null,
+        private val catalogOverrides: Map<Pair<String?, Int>, StoreCatalogDto> = emptyMap(),
+        private val delayedCatalogs: Map<Pair<String?, Int>, CompletableDeferred<StoreCatalogDto>> = emptyMap(),
     ) : ProductsRepository {
         var calls = 0
             private set
@@ -45,10 +49,14 @@ class ProductsViewModelTest {
             calls++
             requestedShopIds += storeId
             failure?.let { throw it }
-            return products
+            return if (storeId == null) products else products.filter { it.storeId == storeId }
         }
 
         override suspend fun getStores() = stores
+        override suspend fun getStoreCatalog(storeId: String?, limit: Int, offset: Int): StoreCatalogDto =
+            delayedCatalogs[storeId to offset]?.await()
+                ?: catalogOverrides[storeId to offset]
+                ?: super<ProductsRepository>.getStoreCatalog(storeId, limit, offset)
         override suspend fun getStorefrontContent(storeId: String) = content
         override suspend fun getProduct(id: String) = destinationProduct?.takeIf { it.id == id }
     }
@@ -140,6 +148,95 @@ class ProductsViewModelTest {
         assertEquals(listOf(norteBread), viewModel.state.filteredProducts)
         assertEquals(northContent.portfolios, viewModel.state.portfolios)
         assertEquals(northContent.banners, viewModel.state.homeBanners)
+    }
+
+    @Test
+    fun `changing stores clears the prior catalog until the selected store response arrives`() {
+        val centerApple = apple.copy(storeId = "centro", storeName = "Centro")
+        val northBread = bread.copy(storeId = "norte", storeName = "Norte")
+        val northCatalog = CompletableDeferred<StoreCatalogDto>()
+        val repository = FakeProductsRepository(
+            products = listOf(centerApple, northBread),
+            stores = listOf(CatalogStoreDto("centro", "Centro"), CatalogStoreDto("norte", "Norte")),
+            delayedCatalogs = mapOf(("norte" to 0) to northCatalog),
+        )
+        val viewModel = ProductsViewModel(repository)
+
+        viewModel.selectStore("norte")
+
+        assertEquals("norte", viewModel.state.selectedStoreId)
+        assertTrue(viewModel.state.isLoading)
+        assertTrue(viewModel.state.products.isEmpty())
+        assertTrue(viewModel.state.filteredProducts.isEmpty())
+
+        northCatalog.complete(
+            StoreCatalogDto(
+                store = CatalogStoreDto("norte", "Norte"),
+                categories = listOf("Panadería"),
+                groups = emptyList(),
+                products = listOf(northBread),
+                packages = emptyList(),
+                portfolios = emptyList(),
+                banners = emptyList(),
+                hasMoreProducts = false,
+            ),
+        )
+
+        assertEquals(listOf(northBread), viewModel.state.products)
+        assertEquals(listOf(northBread), viewModel.state.filteredProducts)
+    }
+
+    @Test
+    fun `a failed page from the previous store cannot overwrite the current catalog state`() {
+        val centerApple = apple.copy(storeId = "centro", storeName = "Centro")
+        val northBread = bread.copy(storeId = "norte", storeName = "Norte")
+        val stalePage = CompletableDeferred<StoreCatalogDto>()
+        val centerFirstPage = StoreCatalogDto(
+            store = CatalogStoreDto("centro", "Centro"),
+            categories = listOf("Frutas"),
+            groups = emptyList(),
+            products = listOf(centerApple),
+            packages = emptyList(),
+            portfolios = emptyList(),
+            banners = emptyList(),
+            hasMoreProducts = true,
+        )
+        val repository = FakeProductsRepository(
+            products = listOf(centerApple, northBread),
+            stores = listOf(CatalogStoreDto("centro", "Centro"), CatalogStoreDto("norte", "Norte")),
+            catalogOverrides = mapOf(("centro" to 0) to centerFirstPage),
+            delayedCatalogs = mapOf(("centro" to 1) to stalePage),
+        )
+        val viewModel = ProductsViewModel(repository)
+
+        viewModel.loadMoreProducts()
+        viewModel.selectStore("norte")
+        stalePage.completeExceptionally(IllegalStateException("old store page failed"))
+
+        assertEquals(listOf(northBread), viewModel.state.products)
+        assertEquals(listOf(northBread), viewModel.state.filteredProducts)
+        assertFalse(viewModel.state.isLoadingMoreProducts)
+        assertNull(viewModel.state.paginationError)
+    }
+
+    @Test
+    fun `loading more products appends the next API page without duplicates`() {
+        val products = (1..49).map { index -> apple.copy(id = "p-$index", name = "Apple $index", storeId = "centro") }
+        val viewModel = ProductsViewModel(
+            FakeProductsRepository(
+                products = products,
+                stores = listOf(CatalogStoreDto("centro", "Centro")),
+            ),
+        )
+
+        assertEquals(48, viewModel.state.products.size)
+        assertTrue(viewModel.state.hasMoreProducts)
+
+        viewModel.loadMoreProducts()
+
+        assertEquals(49, viewModel.state.products.size)
+        assertEquals(49, viewModel.state.products.map { it.id }.distinct().size)
+        assertFalse(viewModel.state.hasMoreProducts)
     }
 
     @Test
