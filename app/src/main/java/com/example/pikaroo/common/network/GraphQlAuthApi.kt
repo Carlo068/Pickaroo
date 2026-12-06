@@ -104,6 +104,7 @@ class GraphQlAuthApi(private val apollo: ApolloClient) : com.example.pikaroo.ui.
                 com.example.pikaroo.graphql.generated.type.UserRole.STAFF -> "staff"
                 com.example.pikaroo.graphql.generated.type.UserRole.DELIVERY -> "driver"
                 com.example.pikaroo.graphql.generated.type.UserRole.MANAGER -> "owner"
+                com.example.pikaroo.graphql.generated.type.UserRole.OWNER -> "owner"
                 com.example.pikaroo.graphql.generated.type.UserRole.ADMIN -> "admin"
                 com.example.pikaroo.graphql.generated.type.UserRole.UNKNOWN__ -> "customer"
             },

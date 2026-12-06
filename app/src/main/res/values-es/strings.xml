@@ -216,6 +216,12 @@
     <string name="user_role_driver">Repartidor</string>
     <string name="user_search_lists_placeholder">Buscar en listas...</string>
     <string name="user_orders_title">Mis pedidos</string>
+    <string name="user_notifications_title">Actualizaciones de pedidos</string>
+    <string name="user_notifications_empty_title">Aún no hay actualizaciones</string>
+    <string name="user_notifications_empty_body">Los cambios de tus pedidos aparecerán aquí.</string>
+    <string name="user_notifications_error">No se pudieron cargar las actualizaciones. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="user_notifications_load_more">Cargar más</string>
+    <string name="user_notification_order">Pedido n.º %1$s</string>
     <string name="user_orders_subtitle">Sigue el estado de tus pedidos</string>
     <string name="user_edit_profile_title">Editar Perfil</string>
     <string name="user_edit_profile_subtitle">Actualiza tu información</string>

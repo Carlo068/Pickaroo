@@ -173,6 +173,9 @@ fun TabsScaffold(
                     otherModes = otherModes,
                     onSwitchMode = onSwitchMode,
                     onOpenOrders = { nestedNavController.navigate(AppRoute.Orders.route) { launchSingleTop = true } },
+                    onOpenNotification = { _, orderId ->
+                        nestedNavController.navigate(AppRoute.Tracking.create(orderId)) { launchSingleTop = true }
+                    },
                     cartItemCount = cartState.itemCount,
                     onOpenCart = openCart
                 )

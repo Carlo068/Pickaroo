@@ -169,17 +169,6 @@ type CartLine {
   available: Boolean!
 }
 
-"""Categoría global, compartida por todas las sucursales."""
-type Category {
-  id: ID!
-  name: String!
-  icon: String
-  sortOrder: Int!
-
-  """Productos activos de la categoría en todas las sucursales activas."""
-  products: [Product!]!
-}
-
 """Grupo publicado del catálogo, respaldado por una colección comercial."""
 type CatalogGroup {
   id: ID!
@@ -196,6 +185,17 @@ type CatalogGroup {
   position: Int!
   startsAt: DateTime
   endsAt: DateTime
+}
+
+"""Categoría global, compartida por todas las sucursales."""
+type Category {
+  id: ID!
+  name: String!
+  icon: String
+  sortOrder: Int!
+
+  """Productos activos de la categoría en todas las sucursales activas."""
+  products: [Product!]!
 }
 
 input CategoryInput {
@@ -327,9 +327,7 @@ input CreateUserInput {
 }
 
 type CustomerRegistrationResult {
-  """
-  Siempre true para no revelar si el correo ya estaba registrado.
-  """
+  """Siempre true para no revelar si el correo ya estaba registrado."""
   accepted: Boolean!
 }
 
@@ -468,10 +466,35 @@ type Mutation {
   assignRole(userId: ID!, role: UserRole!): Access!
 
   """
+  Desactiva o reactiva una cuenta sin borrar sus pedidos ni su historial (users:manage). Al desactivar, revoca todas sus sesiones y sus refresh tokens.
+  """
+  setUserActive(userId: ID!, active: Boolean!): User!
+
+  """
   Asigna una sucursal al personal (WORKS_AT) y revoca sus sesiones y refresh tokens (users:manage).
   """
   assignUserToStore(userId: ID!, storeId: ID!): Access!
   removeUserFromStore(userId: ID!, storeId: ID!): Access!
+
+  """
+  Asigna el propietario de una sucursal (stores:manage y users:manage); reemplaza al anterior y revoca las sesiones afectadas.
+  """
+  assignStoreOwner(storeId: ID!, userId: ID!): Access!
+
+  """
+  Asigna un rol de personal en una sucursal propia; el rol es global para la cuenta y revoca sus sesiones.
+  """
+  assignStoreStaffRole(userId: ID!, storeId: ID!, role: UserRole!): Access!
+
+  """
+  Asigna a una cuenta activa y verificada al personal de una sucursal propia. No requiere enumerar usuarios globalmente.
+  """
+  assignStoreStaffByEmail(email: String!, storeId: ID!, role: UserRole!): Access!
+
+  """
+  Retira a un miembro del personal de una sucursal propia y revoca sus sesiones.
+  """
+  removeStoreStaff(userId: ID!, storeId: ID!): Access!
   createUser(input: CreateUserInput!): User!
   addUserAddress(userId: ID!, address: AddressInput!): User!
   setDefaultAddress(userId: ID!, addressId: ID!): User!
@@ -534,6 +557,8 @@ type Order {
   number: String!
   user: User!
   mode: OrderMode!
+
+  """Inicio UTC del turno de recogida, si mode=PICKUP."""
   pickupSlotStart: DateTime
   store: Store!
   deliveryAddress: Location
@@ -610,6 +635,25 @@ type OrderItem {
 enum OrderMode {
   PICKUP
   DELIVERY
+}
+
+"""
+A customer-visible order status change. Read markers are kept by each client.
+"""
+type OrderNotification {
+  id: ID!
+  orderId: ID!
+  orderNumber: String!
+  storeName: String
+  mode: OrderMode!
+  status: OrderStatus!
+  occurredAt: DateTime!
+}
+
+"""A page of the signed-in user's order status changes, newest first."""
+type OrderNotificationPage {
+  items: [OrderNotification!]!
+  nextCursor: String
 }
 
 """Previsualización de precios de un carrito antes de confirmar la orden."""
@@ -727,6 +771,50 @@ input PackageUpdateInput {
   imageUrl: String
   isActive: Boolean
   items: [PackageItemInput!]
+}
+
+type PickupAvailability {
+  configured: Boolean!
+  timeZone: String!
+  slots: [PickupSlot!]!
+}
+
+type PickupConfig {
+  enabled: Boolean!
+  timeZone: String!
+  slotMinutes: Int!
+  capacityPerSlot: Int!
+  leadMinutes: Int!
+  hours: [PickupHours!]!
+}
+
+input PickupConfigInput {
+  enabled: Boolean!
+  timeZone: String!
+  slotMinutes: Int!
+  capacityPerSlot: Int!
+  leadMinutes: Int!
+  hours: [PickupHoursInput!]!
+}
+
+type PickupHours {
+  dayOfWeek: Int!
+  open: String!
+  close: String!
+}
+
+input PickupHoursInput {
+  dayOfWeek: Int!
+  open: String!
+  close: String!
+}
+
+type PickupSlot {
+  startsAt: DateTime!
+  endsAt: DateTime!
+  capacity: Int!
+  remaining: Int!
+  available: Boolean!
 }
 
 type Portfolio {
@@ -862,6 +950,11 @@ type Query {
 
   """Acceso de cualquier usuario según Neo4j (users:manage)."""
   userAccess(userId: ID!): Access
+
+  """
+  Personal de una sucursal dentro del alcance del usuario; requiere staff:manage.
+  """
+  storeStaff(storeId: ID!, limit: Int = 20, offset: Int = 0): [User!]!
   categories: [Category!]!
   category(id: ID!): Category
 
@@ -876,13 +969,20 @@ type Query {
   package(id: ID!): Package
   stores(activeOnly: Boolean = true): [Store!]!
   store(id: ID!): Store
+
+  """
+  Próximos turnos de recogida de una sucursal activa; devuelve máximo 3 días y cupo vigente.
+  """
   pickupSlots(storeId: ID!, days: Int = 3): PickupAvailability!
 
   """
   Contenido publicado de una sucursal, limitado a cinco banners elegibles.
   """
   storefrontContent(storeId: ID!): StorefrontContent!
-  """Catálogo de una sucursal activa con grupos vigentes y productos paginados."""
+
+  """
+  Catálogo de una sucursal activa con grupos vigentes y productos paginados.
+  """
   storeCatalog(storeId: ID!, limit: Int = 48, offset: Int = 0): StoreCatalog!
   commercialCollections(storeId: ID, activeOnly: Boolean = true): [CommercialCollection!]!
   portfolios(storeId: ID, activeOnly: Boolean = true): [Portfolio!]!
@@ -895,6 +995,11 @@ type Query {
   Cliente: las suyas. Personal: las de sus sucursales (repartidor: las disponibles para aceptar más las asignadas a él). ADMIN: todas.
   """
   orders(userId: ID, storeId: ID, status: OrderStatus, limit: Int = 20, offset: Int = 0): [Order!]!
+
+  """
+  Status changes for the authenticated account's own orders; no user ID is accepted.
+  """
+  myOrderNotifications(after: String, since: DateTime, limit: Int = 20): OrderNotificationPage!
   order(id: ID!): Order
   orderByNumber(number: String!): Order
 
@@ -1015,6 +1120,8 @@ type Store {
 
   """Subtotal a partir del cual el reparto es gratis (null = nunca gratis)."""
   freeDeliveryThreshold: Float
+
+  """Configuración de turnos de recogida por sucursal."""
   pickupConfig: PickupConfig!
 
   """
@@ -1027,42 +1134,9 @@ type Store {
   categories: [Category!]!
 }
 
-type PickupHours {
-  dayOfWeek: Int!
-  open: String!
-  close: String!
-}
-
-type PickupConfig {
-  enabled: Boolean!
-  timeZone: String!
-  slotMinutes: Int!
-  capacityPerSlot: Int!
-  leadMinutes: Int!
-  hours: [PickupHours!]!
-}
-
-type PickupSlot {
-  startsAt: DateTime!
-  endsAt: DateTime!
-  capacity: Int!
-  remaining: Int!
-  available: Boolean!
-}
-
-type PickupAvailability {
-  configured: Boolean!
-  timeZone: String!
-  slots: [PickupSlot!]!
-}
-
-type StorefrontContent {
-  banners: [HomeBanner!]!
-  collections: [CommercialCollection!]!
-  portfolios: [Portfolio!]!
-}
-
-"""Catálogo publicado de una sucursal; los productos se entregan en páginas."""
+"""
+Catálogo publicado de una sucursal; los productos se entregan en páginas.
+"""
 type StoreCatalog {
   store: Store!
   categories: [Category!]!
@@ -1072,6 +1146,12 @@ type StoreCatalog {
   portfolios: [Portfolio!]!
   banners: [HomeBanner!]!
   hasMoreProducts: Boolean!
+}
+
+type StorefrontContent {
+  banners: [HomeBanner!]!
+  collections: [CommercialCollection!]!
+  portfolios: [Portfolio!]!
 }
 
 input StoreInput {
@@ -1093,21 +1173,6 @@ input StoreUpdateInput {
   deliveryFee: Float
   freeDeliveryThreshold: Float
   pickupConfig: PickupConfigInput
-}
-
-input PickupHoursInput {
-  dayOfWeek: Int!
-  open: String!
-  close: String!
-}
-
-input PickupConfigInput {
-  enabled: Boolean!
-  timeZone: String!
-  slotMinutes: Int!
-  capacityPerSlot: Int!
-  leadMinutes: Int!
-  hours: [PickupHoursInput!]!
 }
 
 type UnavailableCartLine {
@@ -1161,12 +1226,13 @@ type User {
 }
 
 """
-Roles del grafo RBAC (Neo4j). Jerarquía: ADMIN → MANAGER → STAFF → CUSTOMER; DELIVERY → CUSTOMER.
+Roles del grafo RBAC (Neo4j). Jerarquía: ADMIN → OWNER → MANAGER → STAFF → CUSTOMER; DELIVERY → CUSTOMER.
 """
 enum UserRole {
   CUSTOMER
   STAFF
   DELIVERY
   MANAGER
+  OWNER
   ADMIN
 }

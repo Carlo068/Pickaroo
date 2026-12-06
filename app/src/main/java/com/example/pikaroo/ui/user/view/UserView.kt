@@ -49,6 +49,11 @@ import com.example.pikaroo.ui.user.model.UserState
 import com.example.pikaroo.ui.auth.model.MeResponse
 import com.example.pikaroo.ui.auth.model.UserDto
 import com.example.pikaroo.ui.auth.model.RoleAssignment
+import com.example.pikaroo.ui.orders.model.OrderNotificationDto
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import androidx.compose.ui.res.stringResource
 import com.example.pikaroo.R
 import androidx.compose.ui.res.pluralStringResource
@@ -61,6 +66,9 @@ object UserTestTags {
     const val LANGUAGE_ROW = "user_language"
     const val LANGUAGE_DIALOG = "language_dialog"
     const val BIOMETRIC_TOGGLE = "user_biometric_toggle"
+    const val NOTIFICATIONS_SECTION = "user_order_notifications"
+    const val NOTIFICATIONS_EMPTY = "user_order_notifications_empty"
+    const val NOTIFICATIONS_UNREAD = "user_order_notification_unread"
     fun languageOption(language: AppLanguage) = "language_option_${language.name}"
 }
 
@@ -77,6 +85,7 @@ fun UserView(
     otherModes: List<RoleMode> = emptyList(),
     onSwitchMode: (RoleMode) -> Unit = {},
     onOpenOrders: () -> Unit = {},
+    onOpenNotification: (String, String) -> Unit = { _, _ -> },
     cartItemCount: Int = 0,
     onOpenCart: () -> Unit = {},
     viewModel: UserViewModel = viewModel(factory = UserViewModel.Factory)
@@ -145,6 +154,12 @@ fun UserView(
         otherModes = otherModes,
         onSwitchMode = onSwitchMode,
         onOpenOrders = onOpenOrders,
+        onOpenNotification = { notificationId, orderId ->
+            viewModel.markNotificationRead(notificationId)
+            onOpenNotification(notificationId, orderId)
+        },
+        onRefreshNotifications = viewModel::refreshNotifications,
+        onLoadMoreNotifications = viewModel::loadMoreNotifications,
         cartItemCount = cartItemCount,
         onOpenCart = onOpenCart
     )
@@ -170,6 +185,9 @@ fun UserContent(
     otherModes: List<RoleMode> = emptyList(),
     onSwitchMode: (RoleMode) -> Unit = {},
     onOpenOrders: () -> Unit = {},
+    onOpenNotification: (String, String) -> Unit = { _, _ -> },
+    onRefreshNotifications: () -> Unit = {},
+    onLoadMoreNotifications: () -> Unit = {},
     cartItemCount: Int = 0,
     onOpenCart: () -> Unit = {}
 ) {
@@ -298,6 +316,15 @@ fun UserContent(
                 onClick = onOpenOrders,
                 modifier = Modifier.testTag("user_orders")
             )
+            if (state.profile != null) {
+                Spacer(modifier = Modifier.height(16.dp))
+                OrderNotificationsSection(
+                    state = state,
+                    onOpenNotification = onOpenNotification,
+                    onRetry = onRefreshNotifications,
+                    onLoadMore = onLoadMoreNotifications
+                )
+            }
             Spacer(modifier = Modifier.height(8.dp))
             ProfileActionCard(
                 icon = Icons.Default.Person,
@@ -605,6 +632,116 @@ fun ProfileActionCard(
         }
     }
 }
+
+@Composable
+private fun OrderNotificationsSection(
+    state: UserState,
+    onOpenNotification: (String, String) -> Unit,
+    onRetry: () -> Unit,
+    onLoadMore: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().testTag(UserTestTags.NOTIFICATIONS_SECTION),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(stringResource(R.string.user_notifications_title), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        if (state.orderNotificationsLoading && state.orderNotifications.isEmpty()) {
+            LinearProgressIndicator(Modifier.fillMaxWidth().testTag("user_notifications_loading"))
+        } else if (state.orderNotificationsError != null && state.orderNotifications.isEmpty()) {
+            Text(state.orderNotificationsError.asString(), color = MaterialTheme.colorScheme.error)
+            TextButton(onClick = onRetry) { Text(stringResource(R.string.user_profile_retry)) }
+        } else if (state.orderNotifications.isEmpty()) {
+            Card(
+                modifier = Modifier.fillMaxWidth().testTag(UserTestTags.NOTIFICATIONS_EMPTY),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(Icons.Default.NotificationsNone, contentDescription = null, tint = PikarooOrange, modifier = Modifier.size(28.dp))
+                    Text(stringResource(R.string.user_notifications_empty_title), fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.user_notifications_empty_body), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        } else {
+            state.orderNotifications.forEach { notification ->
+                val unread = notification.id !in state.readOrderNotificationIds
+                Card(
+                    modifier = Modifier.fillMaxWidth().clickable {
+                        onOpenNotification(notification.id, notification.orderId)
+                    }.testTag(if (unread) UserTestTags.NOTIFICATIONS_UNREAD else "user_order_notification_read"),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (unread) PikarooOrange.copy(alpha = 0.09f) else MaterialTheme.colorScheme.surface
+                    ),
+                    shape = RoundedCornerShape(14.dp),
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.dp,
+                        if (unread) PikarooOrange.copy(alpha = 0.35f) else MaterialTheme.colorScheme.outlineVariant
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            if (unread) Icons.Default.CircleNotifications else Icons.Default.NotificationsNone,
+                            contentDescription = null,
+                            tint = PikarooOrange
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(notificationStatusLabel(notification), fontWeight = if (unread) FontWeight.Bold else FontWeight.Medium)
+                            Text(
+                                stringResource(R.string.user_notification_order, notification.orderNumber),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 13.sp
+                            )
+                            notification.storeName?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
+                            Text(
+                                formatNotificationTime(notification.occurredAt),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 12.sp
+                            )
+                        }
+                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            if (state.orderNotificationsError != null) {
+                Text(state.orderNotificationsError.asString(), color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = onRetry) { Text(stringResource(R.string.user_profile_retry)) }
+            }
+            if (state.orderNotificationsNextCursor != null) {
+                TextButton(onClick = onLoadMore, enabled = !state.orderNotificationsLoadingMore) {
+                    if (state.orderNotificationsLoadingMore) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                    else Text(stringResource(R.string.user_notifications_load_more))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun notificationStatusLabel(notification: OrderNotificationDto): String {
+    val label = when (notification.status) {
+        "CONFIRMED" -> R.string.order_status_accepted
+        "PREPARING" -> R.string.order_status_preparing
+        "READY" -> if (notification.mode == "PICKUP") R.string.order_status_ready_pickup else R.string.order_status_ready_delivery
+        "IN_DELIVERY" -> R.string.order_status_out_for_delivery
+        "DELIVERED" -> if (notification.mode == "PICKUP") R.string.order_status_picked_up else R.string.order_status_delivered
+        "CANCELLED" -> R.string.order_status_cancelled
+        else -> R.string.user_notifications_title
+    }
+    return stringResource(label)
+}
+
+private fun formatNotificationTime(value: String): String = runCatching {
+    Instant.parse(value).atZone(ZoneId.systemDefault())
+        .format(DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.getDefault()))
+}.getOrDefault(value)
 
 @Composable
 fun ShoppingListItem(name: String, category: String, price: String) {

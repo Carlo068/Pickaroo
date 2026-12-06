@@ -4,6 +4,7 @@ import com.example.pikaroo.common.mock.InMemoryStringStore
 import com.example.pikaroo.ui.orders.data.OrderNotificationRepository
 import com.example.pikaroo.ui.orders.model.Fulfilment
 import com.example.pikaroo.ui.orders.model.OrderDto
+import com.example.pikaroo.ui.orders.model.OrderNotificationPageDto
 import com.example.pikaroo.ui.orders.model.OrderStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -53,6 +54,7 @@ class OrderNotificationPolicyTest {
         checkpoint.write("account-a", saved)
         val repository = object : OrderNotificationRepository {
             override suspend fun eligibleOrders(): List<OrderDto> = error("API unavailable")
+            override suspend fun listNotifications(after: String?, since: String?, limit: Int) = OrderNotificationPageDto(emptyList(), null)
         }
 
         runCatching {
@@ -61,6 +63,14 @@ class OrderNotificationPolicyTest {
             }
         }
         assertEquals(saved, checkpoint.read("account-a"))
+    }
+
+    @Test fun `read markers persist independently for each account`() {
+        val store = OrderNotificationReadStore(InMemoryStringStore())
+        assertTrue(store.read("account-a").isEmpty())
+        assertEquals(setOf("notice-1"), store.markRead("account-a", "notice-1"))
+        assertEquals(setOf("notice-1"), store.read("account-a"))
+        assertTrue(store.read("account-b").isEmpty())
     }
 
     private fun order(id: String, customerId: String, fulfilment: Fulfilment, status: OrderStatus) = OrderDto(
