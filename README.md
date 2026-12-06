@@ -23,8 +23,12 @@ Run the instrumentation suite with `scripts/android/run-emulator-tests.sh`. It s
 `Medium_Phone_API_36.1` AVD, starts a cold boot when no emulator is already running, waits for
 Android to finish booting, and targets that device explicitly. The emulator stays open after the
 run so it can be inspected or reused. Set `ANDROID_AVD_NAME` if the AVD has a different name, or
-`ANDROID_SERIAL` when more than one emulator is connected. Debug builds use local fixtures; only
-release builds point at the deployed API, so local UI tests cannot accidentally mutate production.
+`ANDROID_SERIAL` when more than one emulator is connected. Debug builds use the deployed API for
+sign-in and catalog reads so they share identity and products with the web app; other services may
+still use local fixtures. Registration and sign-in therefore contact production. Automated UI tests
+run with the isolated `qa` build type and local fixtures. A production order is allowed only for
+an explicitly approved, clearly tagged test and remains in order and audit history. Do not change
+branch configuration for a test.
 Set `ANDROID_EMULATOR_TEST_DRY_RUN=1` before the script to check the SDK, AVD name, and boot state
 without starting Gradle tests. The script cold-boots the named AVD before each run to clear stale
 ADB/test-runner state while preserving its app data; use `ANDROID_EMULATOR_COLD_BOOT=0` and

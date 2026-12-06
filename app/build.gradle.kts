@@ -11,6 +11,7 @@ android {
             minorApiLevel = 1
         }
     }
+    testBuildType = "qa"
 
     defaultConfig {
         applicationId = "com.example.pikaroo"
@@ -27,14 +28,24 @@ android {
     }
 
     buildTypes {
-        // Debug and instrumentation use local fixtures, never production data.
+        // Manual debug uses the shared identity and live catalog, with other APIs mocked.
         debug {
             buildConfigField("boolean", "USE_MOCK_API", "true")
+            buildConfigField("boolean", "USE_REMOTE_AUTH", "true")
+        }
+
+        // Instrumentation tests use isolated local fixtures, never production accounts.
+        create("qa") {
+            initWith(getByName("debug"))
+            buildConfigField("boolean", "USE_MOCK_API", "true")
+            buildConfigField("boolean", "USE_REMOTE_AUTH", "false")
+            matchingFallbacks += listOf("debug")
         }
 
         // Only explicitly installed release builds use the deployed API.
         release {
             buildConfigField("boolean", "USE_MOCK_API", "false")
+            buildConfigField("boolean", "USE_REMOTE_AUTH", "true")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -62,7 +73,10 @@ android {
 
     sourceSets {
         getByName("debug") {
-            assets.srcDir("../docs/mock")
+            assets.directories.add(file("../docs/mock").path)
+        }
+        getByName("qa") {
+            assets.directories.add(file("../docs/mock").path)
         }
     }
 }
@@ -101,6 +115,7 @@ dependencies {
 
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+    add("qaImplementation", libs.androidx.compose.ui.test.manifest)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
@@ -109,6 +124,7 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.compose.ui.test.manifest)
 
     implementation(libs.androidx.lifecycle.viewmodel.compose)
 }

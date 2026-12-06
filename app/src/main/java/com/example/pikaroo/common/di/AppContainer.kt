@@ -34,7 +34,6 @@ import com.example.pikaroo.ui.orders.data.GraphQlOrdersRepository
 import com.example.pikaroo.ui.orders.network.MockOrdersService
 import com.example.pikaroo.ui.orders.network.OrdersApi
 import com.example.pikaroo.ui.orders.network.RemoteOrdersApi
-import com.example.pikaroo.ui.products.data.MockProductsRepository
 import com.example.pikaroo.ui.products.data.ProductsRepository
 import com.example.pikaroo.ui.products.data.RemoteProductsRepository
 import com.example.pikaroo.ui.products.data.ProductFavoritesRepository
@@ -52,7 +51,8 @@ class AppContainer(
     private val sessionStore: StringStore,
     mockApiFactory: () -> MockPickarooApi,
     val biometricCredentialStore: BiometricCredentialStore? = null,
-    private val secureSessionRepository: SessionRepository? = null
+    private val secureSessionRepository: SessionRepository? = null,
+    private val useRemoteAuth: Boolean = BuildConfig.USE_REMOTE_AUTH
 ) {
 
     val sessionRepository: SessionRepository by lazy {
@@ -107,11 +107,16 @@ class AppContainer(
     }
 
     val authApi: AuthApi by lazy {
-        if (useMockApi) MockAuthService(mockApi) else RemoteAuthApi(apolloClient)
+        if (useRemoteAuth) {
+            // Customer identity and sessions are shared between Android and web.
+            RemoteAuthApi(apolloClient)
+        } else {
+            MockAuthService(mockApi)
+        }
     }
 
     val productsRepository: ProductsRepository by lazy {
-        if (useMockApi) MockProductsRepository() else RemoteProductsRepository(apolloClient)
+        RemoteProductsRepository(apolloClient)
     }
 
     val shopRepository: ShopRepository by lazy {

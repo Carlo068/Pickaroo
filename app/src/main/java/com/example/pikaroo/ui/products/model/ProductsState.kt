@@ -35,10 +35,6 @@ data class Product(
         activeDiscountPercent, originalPrice?.let(Money::fromMajorUnits), stock, storeName)
 }
 
-data class ProductResponse(
-    @SerializedName("products") val products: List<Product>
-)
-
 /** Stands for "every category" in the filter; the screen shows it as text from resources. */
 const val ALL_CATEGORIES = "__all__"
 const val FAVORITES_CATEGORY = "__favorites__"
