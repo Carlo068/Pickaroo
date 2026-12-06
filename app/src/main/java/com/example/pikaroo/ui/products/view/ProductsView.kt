@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -17,6 +18,8 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +45,9 @@ import androidx.compose.ui.res.pluralStringResource
 import com.example.pikaroo.common.ui.EmptyState
 import com.example.pikaroo.common.ui.ErrorState
 import com.example.pikaroo.common.ui.LoadingState
+import com.example.pikaroo.common.text.asString
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.collect
 
 @Composable
 fun ProductsView(
@@ -52,6 +58,18 @@ fun ProductsView(
     val state = viewModel.state
     val categories = if (state.favoriteProductIds.isEmpty()) state.categories else {
         listOf(ALL_CATEGORIES, FAVORITES_CATEGORY) + state.categories.drop(1)
+    }
+    val productGridState = rememberLazyGridState()
+
+    LaunchedEffect(productGridState, state.filteredProducts.size, state.products.size, state.hasMoreProducts, state.selectedCategory) {
+        snapshotFlow { productGridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
+            .distinctUntilChanged()
+            .collect { lastVisibleIndex ->
+                val remainingItems = state.filteredProducts.size - (lastVisibleIndex ?: -1) - 1
+                if (state.hasMoreProducts && (state.filteredProducts.isEmpty() || remainingItems <= 4)) {
+                    viewModel.loadMoreProducts()
+                }
+            }
     }
 
     Column(
@@ -147,6 +165,7 @@ fun ProductsView(
             )
         } else {
             LazyVerticalGrid(
+                state = productGridState,
                 columns = GridCells.Fixed(2),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -159,6 +178,21 @@ fun ProductsView(
                         onToggleFavorite = { onToggleFavorite(product) },
                         onAdd = { onAddToCart(product) }
                     )
+                }
+                if (state.isLoadingMoreProducts) {
+                    item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                        CircularProgressIndicator(modifier = Modifier.padding(12.dp).size(24.dp))
+                    }
+                }
+                state.paginationError?.let { error ->
+                    item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(error.asString(), color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
+                            TextButton(onClick = viewModel::loadMoreProducts) {
+                                Text(stringResource(R.string.common_retry))
+                            }
+                        }
+                    }
                 }
             }
         }
