@@ -152,6 +152,7 @@ fun TabsScaffold(
                         }
                     },
                     onDeliveryMethodSelected = cartViewModel::refresh,
+                    onManageAddresses = { nestedNavController.navigate(AppRoute.AddressBook.route) { launchSingleTop = true } },
                     cartItemCount = cartState.itemCount,
                     onOpenCart = openCart
                 )
@@ -173,11 +174,18 @@ fun TabsScaffold(
                     otherModes = otherModes,
                     onSwitchMode = onSwitchMode,
                     onOpenOrders = { nestedNavController.navigate(AppRoute.Orders.route) { launchSingleTop = true } },
+                    onOpenAddresses = { nestedNavController.navigate(AppRoute.AddressBook.route) { launchSingleTop = true } },
                     onOpenNotification = { _, orderId ->
                         nestedNavController.navigate(AppRoute.Tracking.create(orderId)) { launchSingleTop = true }
                     },
                     cartItemCount = cartState.itemCount,
                     onOpenCart = openCart
+                )
+            }
+
+            composable(AppRoute.AddressBook.route) {
+                com.example.pikaroo.ui.user.view.AddressBookView(
+                    onBack = { nestedNavController.popBackStack() }
                 )
             }
 

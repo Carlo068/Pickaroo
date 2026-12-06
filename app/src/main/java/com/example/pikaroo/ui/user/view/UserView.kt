@@ -85,6 +85,7 @@ fun UserView(
     otherModes: List<RoleMode> = emptyList(),
     onSwitchMode: (RoleMode) -> Unit = {},
     onOpenOrders: () -> Unit = {},
+    onOpenAddresses: () -> Unit = {},
     onOpenNotification: (String, String) -> Unit = { _, _ -> },
     cartItemCount: Int = 0,
     onOpenCart: () -> Unit = {},
@@ -154,6 +155,7 @@ fun UserView(
         otherModes = otherModes,
         onSwitchMode = onSwitchMode,
         onOpenOrders = onOpenOrders,
+        onOpenAddresses = onOpenAddresses,
         onOpenNotification = { notificationId, orderId ->
             viewModel.markNotificationRead(notificationId)
             onOpenNotification(notificationId, orderId)
@@ -185,6 +187,7 @@ fun UserContent(
     otherModes: List<RoleMode> = emptyList(),
     onSwitchMode: (RoleMode) -> Unit = {},
     onOpenOrders: () -> Unit = {},
+    onOpenAddresses: () -> Unit = {},
     onOpenNotification: (String, String) -> Unit = { _, _ -> },
     onRefreshNotifications: () -> Unit = {},
     onLoadMoreNotifications: () -> Unit = {},
@@ -332,6 +335,15 @@ fun UserContent(
                 title = stringResource(R.string.user_edit_profile_title),
                 subtitle = stringResource(R.string.user_edit_profile_subtitle),
                 onClick = onOpenProfileDialog
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            ProfileActionCard(
+                icon = Icons.Default.LocationOn,
+                iconTint = Color(0xFFF15A24),
+                title = stringResource(R.string.address_book_title),
+                subtitle = stringResource(R.string.address_book_description),
+                onClick = onOpenAddresses,
+                modifier = Modifier.testTag("user_saved_addresses")
             )
             Spacer(modifier = Modifier.height(8.dp))
             ProfileActionCard(

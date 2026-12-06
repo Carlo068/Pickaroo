@@ -57,6 +57,7 @@ fun OrderView(
     onConfirmOrder: ((OrderState) -> Unit)? = null,
     onDeliveryMethodSelected: (DeliveryMethod) -> Unit = {},
     onOpenCart: () -> Unit = {},
+    onManageAddresses: () -> Unit = {},
     viewModel: OrderViewModel = viewModel(factory = OrderViewModel.Factory)
 ) {
     val state = viewModel.state
@@ -234,24 +235,50 @@ fun OrderView(
                 } else if (state.method == DeliveryMethod.DELIVERY) {
                     Text(stringResource(R.string.checkout_delivery_payment))
                     Spacer(Modifier.height(12.dp))
-                    OutlinedTextField(
-                        value = state.address,
-                        enabled = !isSaving,
-                        onValueChange = viewModel::updateAddress,
-                        label = { Text(stringResource(R.string.checkout_address_label)) },
-                        placeholder = { Text(stringResource(R.string.checkout_address_placeholder)) },
-                        supportingText = {
-                            Text(if (state.address.isBlank()) {
-                                stringResource(R.string.checkout_address_required)
-                            } else {
-                                stringResource(R.string.checkout_address_hint)
-                            })
-                        },
-                        isError = state.address.isNotEmpty() && state.address.isBlank(),
-                        minLines = 2,
-                        maxLines = 4,
-                        modifier = Modifier.fillMaxWidth().testTag("checkout_address")
-                    )
+                    if (cart.isServerBacked) {
+                        Text(stringResource(R.string.address_checkout_title), style = MaterialTheme.typography.titleMedium)
+                        when {
+                            viewModel.isLoadingSavedAddresses && viewModel.savedAddresses.isEmpty() -> LinearProgressIndicator(Modifier.fillMaxWidth().testTag("checkout_addresses_loading"))
+                            viewModel.savedAddressesFailed -> {
+                                Text(stringResource(R.string.address_error_load), color = MaterialTheme.colorScheme.error)
+                                TextButton(onClick = viewModel::refreshSavedAddresses) { Text(stringResource(R.string.common_retry)) }
+                            }
+                            viewModel.savedAddresses.isEmpty() -> {
+                                Text(stringResource(R.string.address_checkout_empty), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("checkout_addresses_empty"))
+                                TextButton(onClick = onManageAddresses) { Text(stringResource(R.string.address_add_title)) }
+                            }
+                            else -> {
+                                viewModel.savedAddresses.forEach { address ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().testTag("checkout_address_${address.id}").clickable(enabled = !isSaving) { viewModel.selectSavedAddress(address) }.padding(vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        RadioButton(selected = state.addressId == address.id, enabled = !isSaving, onClick = { viewModel.selectSavedAddress(address) })
+                                        Column {
+                                            Text(address.label, fontWeight = FontWeight.SemiBold)
+                                            Text(address.displayAddress, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                                        }
+                                    }
+                                }
+                                TextButton(onClick = onManageAddresses, enabled = !isSaving) { Text(stringResource(R.string.address_book_title)) }
+                            }
+                        }
+                    } else {
+                        OutlinedTextField(
+                            value = state.address,
+                            enabled = !isSaving,
+                            onValueChange = viewModel::updateAddress,
+                            label = { Text(stringResource(R.string.checkout_address_label)) },
+                            placeholder = { Text(stringResource(R.string.checkout_address_placeholder)) },
+                            supportingText = {
+                                Text(if (state.address.isBlank()) stringResource(R.string.checkout_address_required) else stringResource(R.string.checkout_address_hint))
+                            },
+                            isError = state.address.isNotEmpty() && state.address.isBlank(),
+                            minLines = 2,
+                            maxLines = 4,
+                            modifier = Modifier.fillMaxWidth().testTag("checkout_address")
+                        )
+                    }
                 }
                 Spacer(Modifier.height(20.dp))
                 Text(stringResource(R.string.checkout_summary_title), style = MaterialTheme.typography.titleLarge)

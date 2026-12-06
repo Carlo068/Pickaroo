@@ -13,10 +13,15 @@ import com.example.pikaroo.ui.order.model.DeliveryMethod
 import com.example.pikaroo.ui.shop.data.ShopRepository
 import com.example.pikaroo.ui.shop.model.PickupAvailability
 import com.example.pikaroo.ui.shop.model.PickupSlot
+import com.example.pikaroo.ui.user.data.SavedAddressRepository
+import com.example.pikaroo.ui.user.model.SavedAddress
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-class OrderViewModel(private val shopRepository: ShopRepository? = null) : ViewModel() {
+class OrderViewModel(
+    private val shopRepository: ShopRepository? = null,
+    private val savedAddressRepository: SavedAddressRepository? = null,
+) : ViewModel() {
     var state by mutableStateOf(OrderState())
         private set
     var pickupAvailability by mutableStateOf(PickupAvailability())
@@ -24,6 +29,12 @@ class OrderViewModel(private val shopRepository: ShopRepository? = null) : ViewM
     var isLoadingPickupSlots by mutableStateOf(false)
         private set
     var pickupSlotsFailed by mutableStateOf(false)
+        private set
+    var savedAddresses by mutableStateOf<List<SavedAddress>>(emptyList())
+        private set
+    var isLoadingSavedAddresses by mutableStateOf(false)
+        private set
+    var savedAddressesFailed by mutableStateOf(false)
         private set
 
     fun selectMethod(method: DeliveryMethod) {
@@ -34,6 +45,38 @@ class OrderViewModel(private val shopRepository: ShopRepository? = null) : ViewM
             pickupSlotRequired = needsPickupSlot,
         )
         if (method == DeliveryMethod.PICKUP) refreshPickupSlots(clearSelection = true)
+        if (method == DeliveryMethod.DELIVERY) refreshSavedAddresses()
+    }
+
+    fun refreshSavedAddresses() {
+        val repository = savedAddressRepository ?: return
+        if (isLoadingSavedAddresses) return
+        isLoadingSavedAddresses = true
+        savedAddressesFailed = false
+        viewModelScope.launch {
+            try {
+                val addresses = repository.list()
+                savedAddresses = addresses
+                val selected = addresses.firstOrNull { it.id == state.addressId }
+                    ?: addresses.firstOrNull { it.isDefault }
+                    ?: addresses.firstOrNull()
+                state = state.copy(
+                    addressId = selected?.id,
+                    address = selected?.displayAddress.orEmpty(),
+                )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                savedAddressesFailed = true
+            } finally {
+                isLoadingSavedAddresses = false
+            }
+        }
+    }
+
+    fun selectSavedAddress(address: SavedAddress) {
+        if (savedAddresses.none { it.id == address.id }) return
+        state = state.copy(addressId = address.id, address = address.displayAddress)
     }
 
     fun selectPickupSlot(slot: PickupSlot) {
@@ -78,7 +121,7 @@ class OrderViewModel(private val shopRepository: ShopRepository? = null) : ViewM
 
     companion object {
         val Factory = viewModelFactory {
-            initializer { OrderViewModel(appContainer().shopRepository) }
+            initializer { OrderViewModel(appContainer().shopRepository, appContainer().savedAddressRepository) }
         }
     }
 }
