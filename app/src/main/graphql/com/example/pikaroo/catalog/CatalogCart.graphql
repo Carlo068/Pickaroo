@@ -143,12 +143,19 @@ query CartQuote($mode: OrderMode!) {
       type
       available
       quantity
-      product { id name effectivePrice imageUrl stock store { id } }
+      product { id name price effectivePrice activeDiscountPercent imageUrl stock store { id } }
       package { id name price imageUrl availableStock store { id } }
     }
     unavailable { type productId packageId name quantity reason availableQuantity }
     quoteError
-    quote { quoteId subtotal deliveryFee total mode }
+    quote {
+      quoteId subtotal discountTotal deliveryFee total mode
+      items {
+        name quantity unitPrice discountPercent lineDiscount lineTotal
+        product { id }
+        package { id }
+      }
+    }
   }
 }
 

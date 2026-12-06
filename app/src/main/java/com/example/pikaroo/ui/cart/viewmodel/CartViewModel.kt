@@ -42,14 +42,26 @@ class CartViewModel(private val storage: CartStorage, private val remote: Shoppe
     }
 
     fun add(product: Product, quantity: Int) {
-        val amount = quantity.coerceAtLeast(1)
-        if (remote != null) { mutate { remote.add(CartItem.from(product, amount), amount) }; return }
+        val requested = quantity.coerceAtLeast(1)
+        if (remote != null) {
+            val currentQuantity = _uiState.value.items.firstOrNull { it.cartKey == product.id }?.quantity
+                ?: _uiState.value.unavailable.firstOrNull { it.cartKey == product.id }?.quantity
+                ?: 0
+            val remaining = product.stock?.minus(currentQuantity) ?: 0
+            val amount = requested.coerceAtMost(remaining)
+            if (amount <= 0) return
+            mutate { remote.add(CartItem.from(product, amount), amount) }
+            return
+        }
         val items = _uiState.value.items
         val existing = items.find { it.cartKey == product.id }
+        val remaining = product.stock?.minus(existing?.quantity ?: 0)
+        val amount = remaining?.let { requested.coerceAtMost(it) } ?: requested
+        if (amount <= 0) return
         val updated = if (existing == null) {
             items + CartItem.from(product, amount)
         } else {
-            items.map { if (it.cartKey == product.id) it.copy(quantity = it.quantity + amount) else it }
+            items.map { if (it.cartKey == product.id) CartItem.from(product, it.quantity + amount) else it }
         }
         commit(updated)
     }
@@ -59,18 +71,33 @@ class CartViewModel(private val storage: CartStorage, private val remote: Shoppe
     }
 
     fun add(combo: ComboDto, quantity: Int) {
-        val amount = quantity.coerceAtLeast(1)
-        if (remote != null) { mutate { remote.add(CartItem.from(combo, amount), amount) }; return }
+        val requested = quantity.coerceAtLeast(1)
+        if (remote != null) {
+            val cartKey = "package:${combo.id}"
+            val currentQuantity = _uiState.value.items.firstOrNull { it.cartKey == cartKey }?.quantity
+                ?: _uiState.value.unavailable.firstOrNull { it.cartKey == cartKey }?.quantity
+                ?: 0
+            val remaining = combo.availableStock?.minus(currentQuantity) ?: 0
+            val amount = requested.coerceAtMost(remaining)
+            if (amount <= 0) return
+            mutate { remote.add(CartItem.from(combo, amount), amount) }
+            return
+        }
         val existing = _uiState.value.items.find { it.cartKey == "package:${combo.id}" }
+        val remaining = combo.availableStock?.minus(existing?.quantity ?: 0)
+        val amount = remaining?.let { requested.coerceAtMost(it) } ?: requested
+        if (amount <= 0) return
         val updated = if (existing == null) {
             _uiState.value.items + CartItem.from(combo, amount)
         } else {
-            _uiState.value.items.map { if (it.cartKey == "package:${combo.id}") it.copy(quantity = it.quantity + amount) else it }
+            _uiState.value.items.map { if (it.cartKey == "package:${combo.id}") CartItem.from(combo, it.quantity + amount) else it }
         }
         commit(updated)
     }
 
     fun increment(productId: String) {
+        val item = _uiState.value.items.find { it.cartKey == productId } ?: return
+        if (!item.canIncrease) return
         if (remote != null) { changeQuantity(productId, 1); return }
         commit(_uiState.value.items.map {
             if (it.cartKey == productId) it.copy(quantity = it.quantity + 1) else it
@@ -120,6 +147,7 @@ class CartViewModel(private val storage: CartStorage, private val remote: Shoppe
     private fun changeQuantity(key: String, delta: Int) {
         val item = _uiState.value.items.find { it.cartKey == key } ?: return
         val quantity = (item.quantity + delta).coerceAtLeast(0)
+        if (delta > 0 && (item.availableQuantity == null || quantity > item.availableQuantity)) return
         mutate { remote!!.setQuantity(item, quantity, _uiState.value.quoteMode ?: DeliveryMethod.PICKUP) }
     }
 

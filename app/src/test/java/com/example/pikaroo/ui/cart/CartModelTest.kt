@@ -43,6 +43,56 @@ class CartModelTest {
     }
 
     @Test
+    fun `discounted cart totals use exact cents and expose total savings`() {
+        val product = Product(
+            id = "sale",
+            name = "Carne",
+            description = "",
+            price = 8.49,
+            imageUrl = "",
+            category = "Carnes",
+            activeDiscountPercent = 15.0,
+            originalPrice = 9.99,
+            stock = 3,
+        )
+        val item = CartItem.from(product, quantity = 3)
+        val state = CartUiState(listOf(item))
+
+        assertEquals(Money.fromCents(2_547), item.lineTotal)
+        assertEquals(Money.fromCents(450), item.lineDiscount)
+        assertEquals(Money.fromCents(2_997), state.subtotal)
+        assertEquals(Money.fromCents(450), state.discountTotal)
+        assertEquals(Money.fromCents(2_547), state.payableSubtotal)
+        assertEquals(Money.fromCents(2_846), state.total)
+    }
+
+    @Test
+    fun `server quote discount and line totals remain authoritative`() {
+        val item = CartItem(
+            productId = "sale",
+            name = "Carne",
+            price = Money.fromCents(849),
+            imageUrl = "",
+            quantity = 3,
+            originalPrice = Money.fromCents(999),
+            discountPercent = 15.0,
+            quotedLineDiscount = Money.fromCents(450),
+            quotedLineTotal = Money.fromCents(2_547),
+        )
+        val state = CartUiState(
+            items = listOf(item),
+            quoteSubtotal = Money.fromCents(2_997),
+            quoteDiscountTotal = Money.fromCents(450),
+            quoteTotal = Money.fromCents(2_846),
+            isServerBacked = true,
+        )
+
+        assertEquals(Money.fromCents(2_547), item.lineTotal)
+        assertEquals(Money.fromCents(450), state.discountTotal)
+        assertEquals(Money.fromCents(2_846), state.total)
+    }
+
+    @Test
     fun `cart subtotal adds decimal prices and many lines exactly`() {
         val smallLines = CartUiState(listOf(
             CartItem("a", "A", 0.10, "", 1),
