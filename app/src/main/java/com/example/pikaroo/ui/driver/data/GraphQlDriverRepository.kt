@@ -7,6 +7,8 @@ import com.apollographql.apollo.api.Operation
 import com.example.pikaroo.graphql.generated.AcceptDeliveryMutation
 import com.example.pikaroo.graphql.generated.AvailableDeliveriesQuery
 import com.example.pikaroo.graphql.generated.CurrentDeliveryQuery
+import com.example.pikaroo.graphql.generated.MyDeliveryEarningsQuery
+import com.example.pikaroo.graphql.generated.MyDeliveryHistoryQuery
 import com.example.pikaroo.graphql.generated.OrderDriverLocationQuery
 import com.example.pikaroo.graphql.generated.ReportDriverLocationMutation
 import com.example.pikaroo.graphql.generated.UpdateDeliveryStatusMutation
@@ -59,6 +61,17 @@ class GraphQlDriverRepository(
 
     override suspend fun current(): OrderDto? = authorized.call {
         apollo.query(CurrentDeliveryQuery()).execute().requireData().currentDelivery?.orderDetails?.toOrderDto()
+    }
+
+    override suspend fun history(offset: Int, limit: Int): List<OrderDto> = authorized.call {
+        apollo.query(MyDeliveryHistoryQuery(limit, offset)).execute().requireData()
+            .myDeliveries.map { it.orderDetails.toOrderDto() }
+    }
+
+    override suspend fun earnings(): DriverEarningsDto = authorized.call {
+        apollo.query(MyDeliveryEarningsQuery()).execute().requireData().myDeliveryEarnings.let {
+            DriverEarningsDto(it.deliveredCount, it.totalCents)
+        }
     }
 
     override suspend fun accept(orderId: String): OrderDto = authorized.call {

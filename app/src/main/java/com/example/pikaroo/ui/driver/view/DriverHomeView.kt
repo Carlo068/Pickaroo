@@ -70,6 +70,7 @@ import com.example.pikaroo.ui.orders.model.OrderDto
 import com.example.pikaroo.ui.orders.model.OrderStatus
 import com.example.pikaroo.ui.orders.model.labelRes
 import com.example.pikaroo.ui.orders.view.OsmMapView
+import com.example.pikaroo.ui.orders.view.formatTime
 import com.example.pikaroo.ui.theme.PikarooBackground
 import com.example.pikaroo.ui.theme.PikarooLightOrange
 import com.example.pikaroo.ui.theme.PikarooOrange
@@ -87,6 +88,8 @@ object DriverTestTags {
     const val OFFLINE = "driver_offline"
     const val MESSAGE = "driver_message"
     const val MESSAGE_DISMISS = "driver_message_dismiss"
+    const val EARNINGS = "driver_earnings_summary"
+    const val HISTORY = "driver_history"
     const val ERROR = "driver_error"
     const val PICKUP_BUTTON = "driver_pickup_button"
     const val DELIVER_BUTTON = "driver_deliver_button"
@@ -176,6 +179,7 @@ fun DriverHomeView(
         onPickup = viewModel::pickUp,
         onDeliver = viewModel::deliver,
         onDismissMessage = viewModel::dismissMessage,
+        onLoadMoreHistory = viewModel::loadMoreHistory,
         tracking = tracking,
         onRequestPermission = { permissionLauncher.launch(requestedPermissions()) },
         onSimulateChange = { container.driverLocationPreferences.setMode(if (it) LocationMode.SIMULATED else LocationMode.GPS) }
@@ -194,6 +198,7 @@ fun DriverHomeContent(
     onPickup: () -> Unit,
     onDeliver: () -> Unit,
     onDismissMessage: () -> Unit,
+    onLoadMoreHistory: () -> Unit = {},
     tracking: DriverTrackingUi = DriverTrackingUi(),
     onRequestPermission: () -> Unit = {},
     onSimulateChange: (Boolean) -> Unit = {}
@@ -250,6 +255,54 @@ fun DriverHomeContent(
                     onAccept = { onAccept(order.id) }
                 )
             }
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth().testTag(DriverTestTags.EARNINGS),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.driver_history_title), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Text(stringResource(R.string.driver_history_total, formatPrice(state.earningsCents / 100.0)), color = PikarooOrange, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.driver_history_count, state.deliveredCount), color = PikarooTextGray, fontSize = 13.sp)
+                }
+            }
+        }
+        if (state.history.isEmpty() && !state.historyLoading) {
+            item { Text(stringResource(R.string.driver_history_empty), color = PikarooTextGray, modifier = Modifier.testTag(DriverTestTags.HISTORY)) }
+        } else {
+            items(state.history, key = { "history_${it.id}" }) { order ->
+                Card(
+                    modifier = Modifier.fillMaxWidth().testTag(DriverTestTags.HISTORY),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column {
+                            Text("#${order.number}", fontWeight = FontWeight.Bold)
+                            Text(stringResource(order.status.labelRes(order.fulfilment)), color = PikarooTextGray, fontSize = 13.sp)
+                            Text(formatTime(order.createdAt).orEmpty(), color = PikarooTextGray, fontSize = 12.sp)
+                        }
+                        Text(formatPrice(if (order.status == OrderStatus.DELIVERED) order.deliveryFee else 0.0), color = PikarooOrange, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+        if (state.historyLoading) item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { CircularProgressIndicator(color = PikarooOrange) }
+        }
+        state.historyError?.let { error ->
+            item {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                    Text(error.asString(), color = PikarooTextGray)
+                    TextButton(onClick = onLoadMoreHistory) { Text(stringResource(R.string.driver_history_retry), color = PikarooOrange) }
+                }
+            }
+        }
+        if (state.historyHasMore && state.history.isNotEmpty() && !state.historyLoading) item {
+            TextButton(onClick = onLoadMoreHistory, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.driver_history_load_more), color = PikarooOrange) }
         }
 
         item {

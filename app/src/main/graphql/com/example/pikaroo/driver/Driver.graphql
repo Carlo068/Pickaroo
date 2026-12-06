@@ -6,6 +6,14 @@ query CurrentDelivery {
   currentDelivery { ...OrderDetails }
 }
 
+query MyDeliveryHistory($limit: Int!, $offset: Int!) {
+  myDeliveries(active: false, limit: $limit, offset: $offset) { ...OrderDetails }
+}
+
+query MyDeliveryEarnings {
+  myDeliveryEarnings { deliveredCount totalCents }
+}
+
 mutation AcceptDelivery($orderId: ID!) {
   acceptDelivery(orderId: $orderId) { ...OrderDetails }
 }

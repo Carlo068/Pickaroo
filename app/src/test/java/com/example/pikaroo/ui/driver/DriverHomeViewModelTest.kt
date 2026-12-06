@@ -6,6 +6,7 @@ import com.example.pikaroo.MainDispatcherRule
 import com.example.pikaroo.common.mock.MockErrors
 import com.example.pikaroo.ui.auth.data.SessionExpiredException
 import com.example.pikaroo.ui.driver.data.DriverRepository
+import com.example.pikaroo.ui.driver.data.DriverEarningsDto
 import com.example.pikaroo.ui.driver.model.AvailableOrderDto
 import com.example.pikaroo.ui.driver.viewmodel.DriverHomeViewModel
 import com.example.pikaroo.ui.orders.model.DeliveryDto
@@ -53,6 +54,9 @@ private class FakeDriverRepository : DriverRepository {
     var deliveries = 0
     var availableCalls = 0
     var currentCalls = 0
+    var historyRows: List<OrderDto> = emptyList()
+    var earningsSummary = DriverEarningsDto(0, 0)
+    var historyCalls = 0
     val accepted = mutableListOf<String>()
 
     override suspend fun available(): List<AvailableOrderDto> {
@@ -66,6 +70,13 @@ private class FakeDriverRepository : DriverRepository {
         failure?.let { throw it }
         return currentOrder
     }
+
+    override suspend fun history(offset: Int, limit: Int): List<OrderDto> {
+        historyCalls++
+        return historyRows.drop(offset).take(limit)
+    }
+
+    override suspend fun earnings() = earningsSummary
 
     override suspend fun pickup(orderId: String): OrderDto {
         if (actionDelayMillis > 0) delay(actionDelayMillis)
@@ -120,6 +131,19 @@ class DriverHomeViewModelTest {
         assertEquals(listOf("order_1", "order_2"), viewModel.state.value.available.map { it.id })
         assertTrue(!viewModel.state.value.isLoading)
         assertNull(viewModel.state.value.error)
+    }
+
+    @Test
+    fun `loads delivery history and the server total in cents`() = runTest {
+        repository.historyRows = listOf(carrying("done").copy(status = OrderStatus.DELIVERED))
+        repository.earningsSummary = DriverEarningsDto(deliveredCount = 1, totalCents = 235)
+        val job = launch { viewModel.poll() }
+        runCurrent()
+        job.cancel()
+
+        assertEquals(listOf("done"), viewModel.state.value.history.map { it.id })
+        assertEquals(235, viewModel.state.value.earningsCents)
+        assertEquals(1, viewModel.state.value.deliveredCount)
     }
 
     @Test

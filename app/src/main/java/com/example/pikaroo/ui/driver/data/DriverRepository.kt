@@ -10,6 +10,8 @@ import retrofit2.HttpException
 
 interface DriverRepository {
     suspend fun available(): List<AvailableOrderDto>
+    suspend fun history(offset: Int, limit: Int): List<OrderDto> = emptyList()
+    suspend fun earnings(): DriverEarningsDto = DriverEarningsDto(0, 0)
 
     /** La entrega en curso del repartidor; null si no tiene ninguna. */
     suspend fun current(): OrderDto?
@@ -25,6 +27,8 @@ interface DriverRepository {
     /** Última ubicación reportada para una entrega que está en reparto. */
     suspend fun location(orderId: String): DriverLocationDto? = null
 }
+
+data class DriverEarningsDto(val deliveredCount: Int, val totalCents: Int)
 
 class ApiDriverRepository(
     private val api: DriverApi,

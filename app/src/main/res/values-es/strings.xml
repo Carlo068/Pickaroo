@@ -431,6 +431,13 @@
     <string name="driver_no_orders">No hay pedidos disponibles por ahora</string>
     <string name="driver_message_dismiss">Entendido</string>
     <string name="driver_earnings">Ganas %1$s</string>
+    <string name="driver_history_title">Historial de entregas</string>
+    <string name="driver_history_total">Total ganado: %1$s</string>
+    <string name="driver_history_count">%1$d entregas completadas</string>
+    <string name="driver_history_empty">Las entregas completadas aparecerán aquí.</string>
+    <string name="driver_history_load_more">Cargar más</string>
+    <string name="driver_history_retry">Reintentar</string>
+    <string name="driver_error_history">No se pudo cargar el historial. Inténtalo de nuevo.</string>
     <string name="driver_pickup_at">Recoger en</string>
     <string name="driver_deliver_to">Entregar en</string>
     <string name="driver_accepting">Aceptando…</string>

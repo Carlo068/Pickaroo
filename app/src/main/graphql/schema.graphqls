@@ -656,6 +656,11 @@ type OrderNotificationPage {
   nextCursor: String
 }
 
+type DriverEarnings {
+  deliveredCount: Int!
+  totalCents: Int!
+}
+
 """Previsualización de precios de un carrito antes de confirmar la orden."""
 type OrderQuote {
   mode: OrderMode!
@@ -1012,6 +1017,7 @@ type Query {
   Entregas del repartidor autenticado (orders:deliver). active: true, la activa (READY o IN_DELIVERY asignada a él); false, las entregadas y canceladas, la más reciente primero.
   """
   myDeliveries(active: Boolean = false, limit: Int = 20, offset: Int = 0): [Order!]!
+  myDeliveryEarnings: DriverEarnings!
 
   """La entrega activa del repartidor autenticado, o null (orders:deliver)."""
   currentDelivery: Order

@@ -431,6 +431,13 @@
     <string name="driver_no_orders">No orders available right now</string>
     <string name="driver_message_dismiss">Got it</string>
     <string name="driver_earnings">You earn %1$s</string>
+    <string name="driver_history_title">Delivery history</string>
+    <string name="driver_history_total">Total earned: %1$s</string>
+    <string name="driver_history_count">%1$d completed deliveries</string>
+    <string name="driver_history_empty">Completed deliveries will appear here.</string>
+    <string name="driver_history_load_more">Load more</string>
+    <string name="driver_history_retry">Try again</string>
+    <string name="driver_error_history">Couldn’t load delivery history. Try again.</string>
     <string name="driver_pickup_at">Pick up at</string>
     <string name="driver_deliver_to">Deliver to</string>
     <string name="driver_accepting">Accepting…</string>
