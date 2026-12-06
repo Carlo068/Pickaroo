@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@android:color/white" />
+    <item>
+        <bitmap
+            android:src="@drawable/pickaroo_kangaroo"
+            android:gravity="center"
+            android:width="144dp"
+            android:height="144dp" />
+    </item>
+</layer-list>

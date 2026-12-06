@@ -23,6 +23,7 @@ import com.example.pikaroo.ui.theme.PikarooOrange
 import com.example.pikaroo.ui.theme.PikarooTextGray
 import androidx.compose.ui.res.stringResource
 import com.example.pikaroo.R
+import com.example.pikaroo.common.ui.PickarooWordmark
 
 @Composable
 fun ModeHomeScreen(
@@ -41,6 +42,8 @@ fun ModeHomeScreen(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        PickarooWordmark()
+        Spacer(modifier = Modifier.height(20.dp))
         Text(text = title, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color.Black)
         Spacer(modifier = Modifier.height(8.dp))
         Text(text = displayName, fontSize = 16.sp, color = PikarooTextGray)

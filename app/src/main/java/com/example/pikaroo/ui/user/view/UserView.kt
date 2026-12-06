@@ -45,6 +45,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.annotation.StringRes
 import com.example.pikaroo.common.text.asString
+import com.example.pikaroo.common.ui.PickarooWordmark
 
 object UserTestTags {
     const val LANGUAGE_ROW = "user_language"
@@ -133,6 +134,8 @@ fun UserContent(
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                PickarooWordmark()
+                Spacer(modifier = Modifier.width(8.dp))
                 OutlinedTextField(
                     value = "",
                     onValueChange = {},

@@ -49,6 +49,7 @@ import com.example.pikaroo.R
 import com.example.pikaroo.common.ui.EmptyState
 import com.example.pikaroo.common.ui.ErrorState
 import com.example.pikaroo.common.ui.LoadingState
+import com.example.pikaroo.common.ui.PickarooWordmark
 
 @Composable
 fun HomeView(
@@ -104,6 +105,8 @@ fun HomeView(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            PickarooWordmark()
+            Spacer(modifier = Modifier.width(8.dp))
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it; viewModel.searchProducts(it) },

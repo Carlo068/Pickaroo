@@ -40,6 +40,7 @@ import com.example.pikaroo.ui.theme.*
 import androidx.compose.ui.res.stringResource
 import com.example.pikaroo.R
 import com.example.pikaroo.common.text.asString
+import com.example.pikaroo.common.ui.PickarooKangaroo
 
 /**
  * Pantalla de inicio de sesión. Solo dibuja: el estado (carga, error, sesión
@@ -162,12 +163,7 @@ fun LoginView(
                     shape = RoundedCornerShape(12.dp),
                     color = Color.White
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.ShoppingBag,
-                        contentDescription = null,
-                        tint = PikarooOrange,
-                        modifier = Modifier.padding(12.dp)
-                    )
+                    PickarooKangaroo(modifier = Modifier.padding(6.dp))
                 }
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
