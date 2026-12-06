@@ -20,6 +20,11 @@ import org.junit.Test
 import retrofit2.HttpException
 
 class BiometricSignInCoordinatorTest {
+    private class FakeBiometricAuthenticator(private val accepts: Boolean) {
+        fun authenticate(): Cipher? =
+            if (accepts) Cipher.getInstance("AES/GCM/NoPadding") else null
+    }
+
     private class FakeCredentialStore(var refreshToken: String) : BiometricCredentialStore {
         var cleared = false
         override fun isAvailable() = true
@@ -46,9 +51,10 @@ class BiometricSignInCoordinatorTest {
         val session = SessionRepository(InMemoryStringStore())
 
         val coordinator = BiometricSignInCoordinator(backend, session, credential)
-        val pending = coordinator.refreshAfterBiometric(Cipher.getInstance("AES/GCM/NoPadding"))
+        val authenticatedCipher = checkNotNull(FakeBiometricAuthenticator(accepts = true).authenticate())
+        val pending = coordinator.refreshAfterBiometric(authenticatedCipher)
         assertEquals(initial.refresh, credential.refreshToken)
-        coordinator.finishSignIn(pending, Cipher.getInstance("AES/GCM/NoPadding"))
+        coordinator.finishSignIn(pending, checkNotNull(FakeBiometricAuthenticator(accepts = true).authenticate()))
 
         assertTrue(session.isLoggedIn())
         assertEquals(initial.user, session.session()!!.user)
@@ -130,5 +136,29 @@ class BiometricSignInCoordinatorTest {
         assertFalse(session.isLoggedIn())
         assertTrue(credential.cleared)
         assertEquals("", credential.refreshToken)
+    }
+
+    @Test
+    fun `canceling biometric authentication does not call refresh or discard the credential`() = runTest {
+        val backend = api()
+        val initial = backend.login(LoginRequest("customer1@pickaroo.test", "demo1234"))
+        val credential = FakeCredentialStore(initial.refresh)
+        var refreshCalls = 0
+        val countingApi = object : AuthApi by backend {
+            override suspend fun refresh(body: RefreshRequest): com.example.pikaroo.ui.auth.model.RefreshResponse {
+                refreshCalls++
+                return backend.refresh(body)
+            }
+        }
+        val session = SessionRepository(InMemoryStringStore())
+        val coordinator = BiometricSignInCoordinator(countingApi, session, credential)
+
+        val authenticatedCipher = FakeBiometricAuthenticator(accepts = false).authenticate()
+        if (authenticatedCipher != null) coordinator.refreshAfterBiometric(authenticatedCipher)
+
+        assertEquals(0, refreshCalls)
+        assertEquals(initial.refresh, credential.refreshToken)
+        assertFalse(credential.cleared)
+        assertFalse(session.isLoggedIn())
     }
 }
