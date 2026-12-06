@@ -14,13 +14,25 @@ data class CartItem(
     val packageId: String? = null,
     val storeId: String? = null,
     val availableQuantity: Int? = null,
+    val originalPrice: Money? = null,
+    val discountPercent: Double = 0.0,
+    val quotedLineDiscount: Money? = null,
+    val quotedLineTotal: Money? = null,
 ) {
     val cartKey: String get() = packageId?.let { "package:$it" } ?: productId
-    val lineTotal: Money get() = price * quantity
+    val lineTotal: Money get() = quotedLineTotal ?: price * quantity
+    val lineDiscount: Money get() = quotedLineDiscount ?: originalPrice?.takeIf { discountPercent > 0.0 }?.let { listPrice ->
+        val originalLineTotal = listPrice * quantity
+        if (originalLineTotal > lineTotal) originalLineTotal - lineTotal else Money.ZERO
+    } ?: Money.ZERO
+    val hasDiscount: Boolean get() = discountPercent > 0.0 && lineDiscount > Money.ZERO
+    val canIncrease: Boolean get() = availableQuantity?.let { quantity < it } ?: true
 
     constructor(productId: String, name: String, price: Double, imageUrl: String, quantity: Int,
-                packageId: String? = null, storeId: String? = null, availableQuantity: Int? = null) :
-        this(productId, name, Money.fromMajorUnits(price), imageUrl, quantity, packageId, storeId, availableQuantity)
+                packageId: String? = null, storeId: String? = null, availableQuantity: Int? = null,
+                originalPrice: Double? = null, discountPercent: Double = 0.0) :
+        this(productId, name, Money.fromMajorUnits(price), imageUrl, quantity, packageId, storeId,
+            availableQuantity, originalPrice?.let(Money::fromMajorUnits), discountPercent)
 
     companion object {
         fun from(product: Product, quantity: Int = 1) = CartItem(
@@ -29,6 +41,9 @@ data class CartItem(
             price = product.price,
             imageUrl = product.imageUrl,
             quantity = quantity,
+            availableQuantity = product.stock,
+            originalPrice = product.originalPrice,
+            discountPercent = product.activeDiscountPercent,
             storeId = product.storeId,
         )
 
@@ -40,6 +55,7 @@ data class CartItem(
             quantity = quantity,
             packageId = combo.id,
             storeId = combo.shopId,
+            availableQuantity = combo.availableStock,
         )
     }
 }
@@ -52,6 +68,7 @@ data class CartUiState(
     val storeName: String? = null,
     val quoteId: String? = null,
     val quoteSubtotal: Money? = null,
+    val quoteDiscountTotal: Money? = null,
     val quoteDeliveryFee: Money? = null,
     val quoteTotal: Money? = null,
     val quoteMode: DeliveryMethod? = null,
@@ -61,9 +78,13 @@ data class CartUiState(
     val error: String? = null,
 ) {
     val itemCount: Int get() = serverItemCount ?: (items.sumOf { it.quantity } + unavailable.sumOf { it.quantity })
-    val subtotal: Money get() = quoteSubtotal ?: items.fold(Money.ZERO) { sum, item -> sum + item.lineTotal }
+    val subtotal: Money get() = quoteSubtotal ?: items.fold(Money.ZERO) { sum, item ->
+        sum + ((item.originalPrice ?: item.price) * item.quantity)
+    }
+    val discountTotal: Money get() = quoteDiscountTotal ?: items.fold(Money.ZERO) { sum, item -> sum + item.lineDiscount }
+    val payableSubtotal: Money get() = subtotal - discountTotal
     val deliveryFee: Money get() = quoteDeliveryFee ?: if (items.isEmpty()) Money.ZERO else DELIVERY_FEE
-    val total: Money get() = quoteTotal ?: subtotal + deliveryFee
+    val total: Money get() = quoteTotal ?: payableSubtotal + deliveryFee
     val isEmpty: Boolean get() = itemCount == 0
     val quoteReady: Boolean get() = !isServerBacked || (quoteId != null && unavailable.isEmpty() && quoteError == null)
 

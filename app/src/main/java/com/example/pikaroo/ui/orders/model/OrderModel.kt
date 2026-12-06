@@ -24,7 +24,7 @@ data class OrderLineDto(
 
 data class PickupDto(
     @SerializedName("slot_start") val slotStart: String,
-    val code: String
+    val code: String? = null,
 )
 
 data class DeliveryDto(
@@ -89,5 +89,6 @@ data class CreateOrderRequest(
     @SerializedName("shop_id") val shopId: String,
     val fulfilment: Fulfilment,
     val items: List<OrderLineDto>,
-    val address: String? = null
+    val address: String? = null,
+    @SerializedName("pickup_slot_start") val pickupSlotStart: String? = null,
 )

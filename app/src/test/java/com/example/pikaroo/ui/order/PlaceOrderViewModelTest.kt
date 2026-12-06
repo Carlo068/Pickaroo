@@ -1,6 +1,9 @@
 package com.example.pikaroo.ui.order
 
 import com.example.pikaroo.MainDispatcherRule
+import com.example.pikaroo.R
+import com.example.pikaroo.common.mock.MockErrors
+import com.example.pikaroo.common.text.UiText
 import com.example.pikaroo.ui.cart.FakeCartStorage
 import com.example.pikaroo.ui.cart.data.CartCheckoutRepository
 import com.example.pikaroo.ui.cart.data.CartPriceChangedException
@@ -37,6 +40,7 @@ private class ReconfirmingCheckout(private val order: OrderDto) : CartCheckoutRe
         delivery: OrderState,
         idempotencyKey: String,
         acceptedQuoteId: String?,
+        pickupSlotStart: String?,
     ): OrderDto {
         acceptedQuoteIds += acceptedQuoteId
         if (acceptedQuoteId == null) throw CartPriceChangedException("quote-new", com.example.pikaroo.common.money.Money.fromMajorUnits(9.5))
@@ -116,6 +120,31 @@ class PlaceOrderViewModelTest {
         runCurrent()
         assertEquals(listOf(null, "quote-new"), checkout.acceptedQuoteIds)
         assertEquals(1, successes)
+    }
+
+    @Test fun `SLOT_FULL conflict is mapped to a safe pickup message and can be retried with another slot`() = runTest {
+        val checkout = object : CartCheckoutRepository {
+            val attemptedSlots = mutableListOf<String?>()
+            override suspend fun checkout(
+                items: List<CartItem>, delivery: OrderState, idempotencyKey: String,
+                acceptedQuoteId: String?, pickupSlotStart: String?,
+            ): OrderDto {
+                attemptedSlots += pickupSlotStart
+                if (attemptedSlots.size == 1) throw MockErrors.conflict("SLOT_FULL")
+                return order()
+            }
+        }
+        val vm = PlaceOrderViewModel(CreationRepository(), checkout, shops)
+        val first = delivery.copy(pickupSlotRequired = true, pickupSlotStart = "2026-12-06T17:00:00Z")
+        vm.place(cart, first) { }
+        runCurrent()
+
+        assertTrue(vm.state.value.pickupSlotConflict)
+        assertEquals(UiText.Res(R.string.checkout_pickup_slot_full), vm.state.value.error)
+
+        vm.place(cart, first.copy(pickupSlotStart = "2026-12-06T18:00:00Z")) { }
+        runCurrent()
+        assertEquals(listOf("2026-12-06T17:00:00Z", "2026-12-06T18:00:00Z"), checkout.attemptedSlots)
     }
 
     @Test fun `order uses the currently selected shop`() = runTest {

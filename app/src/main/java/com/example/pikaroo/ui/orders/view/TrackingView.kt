@@ -301,15 +301,17 @@ private fun PickupCodeCard(order: OrderDto) {
         colors = CardDefaults.cardColors(containerColor = PikarooLightOrange)
     ) {
         Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(stringResource(R.string.tracking_pickup_code), fontSize = 14.sp, color = PikarooTextGray)
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = pickup.code,
-                fontSize = 32.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = PikarooOrange,
-                modifier = Modifier.testTag(TrackingTestTags.PICKUP_CODE)
-            )
+            pickup.code?.takeIf(String::isNotBlank)?.let { code ->
+                Text(stringResource(R.string.tracking_pickup_code), fontSize = 14.sp, color = PikarooTextGray)
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = code,
+                    fontSize = 32.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = PikarooOrange,
+                    modifier = Modifier.testTag(TrackingTestTags.PICKUP_CODE)
+                )
+            }
             val slot = formatTime(pickup.slotStart)
             if (slot != null) {
                 Text(stringResource(R.string.order_time_slot, slot), fontSize = 13.sp, color = PikarooTextGray)

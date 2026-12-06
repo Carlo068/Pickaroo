@@ -4,6 +4,7 @@ import com.example.pikaroo.common.mock.FileSeedSource
 import com.example.pikaroo.common.mock.InMemoryStringStore
 import com.example.pikaroo.common.mock.MockPickarooApi
 import com.example.pikaroo.common.mock.MockStore
+import com.example.pikaroo.ui.auth.data.SessionRepository
 import com.example.pikaroo.ui.auth.network.MockAuthService
 import com.example.pikaroo.ui.auth.network.RemoteAuthApi
 import com.example.pikaroo.ui.products.data.RemoteProductsRepository
@@ -15,9 +16,9 @@ class AppContainerTest {
 
     private fun container(useMockApi: Boolean, useRemoteAuth: Boolean = true) = AppContainer(
         useMockApi = useMockApi,
-        useRemoteAuth = useRemoteAuth,
         sessionStore = InMemoryStringStore(),
-        mockApiFactory = { MockPickarooApi(MockStore(FileSeedSource(), InMemoryStringStore())) }
+        mockApiFactory = { MockPickarooApi(MockStore(FileSeedSource(), InMemoryStringStore())) },
+        useRemoteAuth = useRemoteAuth
     )
 
     @Test
@@ -48,7 +49,22 @@ class AppContainerTest {
     }
 
     @Test
-    fun `isolated test configuration uses mock authentication`() {
+    fun `uses the secure session repository when one is supplied`() {
+        val secureSession = SessionRepository(InMemoryStringStore())
+        val container = AppContainer(
+            useMockApi = true,
+            sessionStore = InMemoryStringStore(),
+            mockApiFactory = { MockPickarooApi(MockStore(FileSeedSource(), InMemoryStringStore())) },
+            secureSessionRepository = secureSession,
+            useRemoteAuth = false
+        )
+
+        assertSame(secureSession, container.sessionRepository)
+    }
+
+    @Test
+    fun `auth api uses local fixtures when remote auth is disabled`() {
         assertTrue(container(useMockApi = true, useRemoteAuth = false).authApi is MockAuthService)
+        assertTrue(container(useMockApi = false, useRemoteAuth = false).authApi is MockAuthService)
     }
 }

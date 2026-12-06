@@ -26,6 +26,7 @@ import com.example.pikaroo.ui.orders.model.DeliveryDto
 import com.example.pikaroo.ui.orders.model.Fulfilment
 import com.example.pikaroo.ui.orders.model.OrderDto
 import com.example.pikaroo.ui.orders.model.OrderLineDto
+import com.example.pikaroo.ui.orders.model.PickupDto
 import com.example.pikaroo.ui.orders.model.ShopSummaryDto
 import com.example.pikaroo.graphql.generated.type.OrderMode as ApiOrderMode
 import okhttp3.MediaType.Companion.toMediaType
@@ -40,6 +41,7 @@ interface CartCheckoutRepository {
         delivery: OrderState,
         idempotencyKey: String,
         acceptedQuoteId: String? = null,
+        pickupSlotStart: String? = null,
     ): OrderDto
 }
 
@@ -84,13 +86,47 @@ class GraphQlCartCheckoutRepository(
     private suspend fun fetchCart(mode: DeliveryMethod): CartUiState {
         val apiMode = if (mode == DeliveryMethod.DELIVERY) OrderMode.DELIVERY else OrderMode.PICKUP
         val cart = apollo.query(CartQuoteQuery(apiMode)).execute().requireData().cart
+        val quoteItems = cart.quote?.items.orEmpty().associateBy { item ->
+            item.product?.id ?: item.`package`?.id.orEmpty()
+        }
         return CartUiState(
             items = cart.items.mapNotNull { line ->
                 val product = line.product
                 val pkg = line.`package`
                 when {
-                    product != null -> CartItem(product.id, product.name, product.effectivePrice, product.imageUrl.orEmpty(), line.quantity, storeId = product.store.id, availableQuantity = product.stock)
-                    pkg != null -> CartItem(pkg.id, pkg.name, pkg.price, pkg.imageUrl.orEmpty(), line.quantity, packageId = pkg.id, storeId = pkg.store.id, availableQuantity = pkg.availableStock)
+                    product != null -> {
+                        val quoteItem = quoteItems[product.id]
+                        CartItem(
+                            productId = product.id,
+                            name = product.name,
+                            price = Money.fromMajorUnits(product.effectivePrice),
+                            imageUrl = product.imageUrl.orEmpty(),
+                            quantity = line.quantity,
+                            storeId = product.store.id,
+                            availableQuantity = product.stock,
+                            originalPrice = Money.fromMajorUnits(quoteItem?.unitPrice ?: product.price),
+                            discountPercent = quoteItem?.discountPercent ?: product.activeDiscountPercent,
+                            quotedLineDiscount = quoteItem?.lineDiscount?.let(Money::fromMajorUnits),
+                            quotedLineTotal = quoteItem?.lineTotal?.let(Money::fromMajorUnits),
+                        )
+                    }
+                    pkg != null -> {
+                        val quoteItem = quoteItems[pkg.id]
+                        CartItem(
+                            productId = pkg.id,
+                            name = pkg.name,
+                            price = Money.fromMajorUnits(pkg.price),
+                            imageUrl = pkg.imageUrl.orEmpty(),
+                            quantity = line.quantity,
+                            packageId = pkg.id,
+                            storeId = pkg.store.id,
+                            availableQuantity = pkg.availableStock,
+                            originalPrice = quoteItem?.unitPrice?.let(Money::fromMajorUnits),
+                            discountPercent = quoteItem?.discountPercent ?: 0.0,
+                            quotedLineDiscount = quoteItem?.lineDiscount?.let(Money::fromMajorUnits),
+                            quotedLineTotal = quoteItem?.lineTotal?.let(Money::fromMajorUnits),
+                        )
+                    }
                     else -> null
                 }
             },
@@ -98,6 +134,7 @@ class GraphQlCartCheckoutRepository(
             serverItemCount = cart.itemCount, storeId = cart.store?.id, storeName = cart.store?.name,
             quoteId = cart.quote?.quoteId,
             quoteSubtotal = cart.quote?.subtotal?.let(Money::fromMajorUnits),
+            quoteDiscountTotal = cart.quote?.discountTotal?.let(Money::fromMajorUnits),
             quoteDeliveryFee = cart.quote?.deliveryFee?.let(Money::fromMajorUnits),
             quoteTotal = cart.quote?.total?.let(Money::fromMajorUnits),
             quoteMode = mode, quoteError = cart.quoteError, isServerBacked = true,
@@ -109,6 +146,7 @@ class GraphQlCartCheckoutRepository(
         delivery: OrderState,
         idempotencyKey: String,
         acceptedQuoteId: String?,
+        pickupSlotStart: String?,
     ): OrderDto =
         authorized.call {
             require(items.isNotEmpty()) { "The cart is empty" }
@@ -124,7 +162,7 @@ class GraphQlCartCheckoutRepository(
                     ?: throw IllegalStateException("The API could not issue a checkout quote ID")
                 freshQuoteId
             }
-            val input = checkoutInput(items, delivery, mode, idempotencyKey, quoteId)
+            val input = checkoutInput(items, delivery, mode, idempotencyKey, quoteId, pickupSlotStart)
             val order = try {
                 apollo.mutation(CheckoutCartMutation(input)).execute().requireData().checkoutCart
             } catch (reconfirm: CartQuoteReconfirmationException) {
@@ -146,6 +184,7 @@ class GraphQlCartCheckoutRepository(
         mode: OrderMode,
         idempotencyKey: String,
         quoteId: String,
+        pickupSlotStart: String?,
     ): CheckoutCartInput {
         val storeId = items.mapNotNull { it.storeId }.distinct().singleOrNull()
         val address = if (mode == OrderMode.DELIVERY) delivery.address.toLocationInput() else null
@@ -155,6 +194,7 @@ class GraphQlCartCheckoutRepository(
             address = Optional.present(address),
             idempotencyKey = Optional.present(idempotencyKey.ifBlank { UUID.randomUUID().toString() }),
             quoteId = Optional.present(quoteId),
+            pickupSlotStart = Optional.present(pickupSlotStart),
         )
     }
 
@@ -186,7 +226,7 @@ class GraphQlCartCheckoutRepository(
             subtotal = subtotal,
             deliveryFee = deliveryFee,
             total = total,
-            pickup = null,
+            pickup = pickupSlotStart?.toString()?.let(::PickupDto),
             delivery = address?.let {
                 DeliveryDto(
                     address = listOf(it.street, it.city).filter(String::isNotBlank).joinToString(", "),
@@ -229,6 +269,7 @@ class GraphQlCartCheckoutRepository(
             "UNAUTHENTICATED", "INVALID_REFRESH_TOKEN", "REFRESH_TOKEN_REUSED" -> 401
             "FORBIDDEN", "PERMISSION_REQUIRED" -> 403
             "NOT_FOUND" -> 404
+            "SLOT_FULL" -> 409
             "SERVICE_UNAVAILABLE" -> 503
             else -> 400
         }

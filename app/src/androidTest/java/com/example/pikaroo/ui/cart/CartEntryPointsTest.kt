@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -51,12 +52,28 @@ class CartEntryPointsTest {
 
     @Test
     fun productCardAddButtonAddsThatProduct() {
-        val product = Product("7", "Queso", "Fresco", 4.25, "", "Lácteos")
+        val product = Product("7", "Queso", "Fresco", 4.25, "", "Lácteos", stock = 4)
         val added = mutableListOf<Product>()
         composeRule.setContent { ProductCard(product = product, onAdd = { added += product }) }
 
         composeRule.onNodeWithContentDescription("Añadir Queso").performClick()
 
         assertEquals(listOf(product), added)
+    }
+
+    @Test
+    fun productCardDisablesAddWhenStockIsZero() {
+        val soldOut = Product("8", "Queso agotado", "", 4.25, "", "Lácteos", stock = 0)
+        composeRule.setContent { ProductCard(product = soldOut) }
+
+        composeRule.onNodeWithTag("product-add-8").assertIsNotEnabled()
+    }
+
+    @Test
+    fun productCardFailsClosedWhenInventoryIsUnknown() {
+        val unknown = Product("9", "Inventario pendiente", "", 4.25, "", "Lácteos", stock = null)
+        composeRule.setContent { ProductCard(product = unknown) }
+
+        composeRule.onNodeWithTag("product-add-9").assertIsNotEnabled()
     }
 }

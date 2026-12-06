@@ -1,0 +1,68 @@
+query StoreCatalog($storeId: ID!, $limit: Int!, $offset: Int!) {
+  storeCatalog(storeId: $storeId, limit: $limit, offset: $offset) {
+    store { id name }
+    categories { id name sortOrder }
+    groups {
+      id
+      name
+      slug
+      description
+      storeId
+      rule
+      categoryId
+      productIds
+      imageUrl
+      imageAlt
+      priority
+      position
+      startsAt
+      endsAt
+    }
+    products {
+      id
+      name
+      description
+      price
+      effectivePrice
+      activeDiscountPercent
+      stock
+      imageUrl
+      category { name }
+      store { id name }
+    }
+    packages {
+      id
+      name
+      description
+      price
+      imageUrl
+      availableStock
+      alaCarteTotal
+      savings
+      store { id name }
+      items {
+        productId
+        quantity
+        product { id name imageUrl }
+      }
+    }
+    portfolios {
+      id
+      name
+      description
+      imageUrl
+      collectionId
+      storeId
+    }
+    banners {
+      id
+      slot
+      imageUrl
+      imageAlt
+      actionLabel
+      productId
+      collectionId
+    }
+    hasMoreProducts
+  }
+}

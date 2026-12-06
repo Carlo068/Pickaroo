@@ -22,6 +22,7 @@ data class ReceiptUiState(
     val error: UiText? = null,
     val isCancelling: Boolean = false,
     val cancelError: UiText? = null,
+    val cancelBlocked: Boolean = false,
 )
 
 class ReceiptViewModel(private val orderId: String?, private val repository: OrdersRepository) : ViewModel() {
@@ -34,7 +35,7 @@ class ReceiptViewModel(private val orderId: String?, private val repository: Ord
 
     fun cancel() {
         val order = _state.value.order ?: return
-        if (!canCancel || order.status != com.example.pikaroo.ui.orders.model.OrderStatus.PLACED || _state.value.isCancelling) return
+        if (!canCancel || order.status != com.example.pikaroo.ui.orders.model.OrderStatus.PLACED || _state.value.isCancelling || _state.value.cancelBlocked) return
         _state.value = _state.value.copy(isCancelling = true, cancelError = null)
         viewModelScope.launch {
             try {
@@ -44,9 +45,16 @@ class ReceiptViewModel(private val orderId: String?, private val repository: Ord
                 _state.value = _state.value.copy(isCancelling = false)
                 throw e
             } catch (e: HttpException) {
+                val latest = if (e.code() == 409) runCatching { repository.get(order.id) }.getOrNull() else null
                 _state.value = _state.value.copy(
+                    order = latest ?: _state.value.order,
                     isCancelling = false,
-                    cancelError = UiText.Res(if (e.code() == 403) R.string.order_error_forbidden else R.string.order_cancel_error),
+                    cancelBlocked = e.code() == 409,
+                    cancelError = UiText.Res(when (e.code()) {
+                        403 -> R.string.order_error_forbidden
+                        409 -> R.string.order_cancel_too_late
+                        else -> R.string.order_cancel_error
+                    }),
                 )
             } catch (_: Exception) {
                 _state.value = _state.value.copy(isCancelling = false, cancelError = UiText.Res(R.string.order_cancel_error))

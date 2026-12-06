@@ -29,6 +29,20 @@
     <string name="login_error_empty">Ingresa tu correo y contraseña</string>
     <string name="login_error_server_starting">El servidor está iniciando. Vuelve a intentar.</string>
     <string name="login_error_offline">Sin conexión. Revisa tu internet e intenta de nuevo.</string>
+    <string name="biometric_opt_in_title">Usar inicio de sesión biométrico</string>
+    <string name="biometric_opt_in_subtitle">Confirma tu huella o rostro para proteger el acceso</string>
+    <string name="biometric_opt_in_message">Usa tu huella o rostro la próxima vez. Pickaroo protege el token de sesión en este dispositivo; nunca guarda tu contraseña.</string>
+    <string name="biometric_opt_in_action">Activar</string>
+    <string name="biometric_opt_in_skip">Ahora no</string>
+    <string name="biometric_login_title">Inicia sesión en Pickaroo</string>
+    <string name="biometric_login_subtitle">Confirma tu huella o rostro</string>
+    <string name="biometric_save_title">Confirma el acceso seguro</string>
+    <string name="biometric_save_subtitle">Confirma de nuevo para guardar tu acceso seguro actualizado.</string>
+    <string name="biometric_login_button">Continuar con biometría</string>
+    <string name="biometric_use_password">Usar contraseña</string>
+    <string name="biometric_error_expired">El acceso biométrico venció. Inicia sesión con tu correo y contraseña.</string>
+    <string name="biometric_error_attempts">Hubo demasiados intentos. Continúa con tu correo y contraseña.</string>
+    <string name="biometric_error_fallback">Se canceló el acceso biométrico. Puedes usar tu correo y contraseña.</string>
     <string name="login_error_invalid_credentials">Correo o contraseña incorrectos</string>
     <string name="login_error_bad_request">Revisa los datos ingresados</string>
     <string name="login_error_generic">No se pudo iniciar sesión (error %1$d)</string>
@@ -103,10 +117,15 @@
     <!-- Home -->
     <string name="home_title">Pantalla de Inicio</string>
     <string name="home_search_placeholder">Buscar productos...</string>
-    <string name="home_portfolios">Colecciones</string>
-    <string name="home_portfolios_loading">Cargando colecciones…</string>
-    <string name="home_portfolios_error">No se pudieron cargar las colecciones.</string>
-    <string name="home_portfolios_empty">Esta sucursal todavía no tiene colecciones.</string>
+    <string name="home_catalog_groups">Colecciones</string>
+    <string name="home_catalog_groups_loading">Cargando colecciones…</string>
+    <string name="home_catalog_groups_empty_title">Aún no hay colecciones activas</string>
+    <string name="home_catalog_groups_empty_message">Esta sucursal no tiene colecciones disponibles ahora.</string>
+    <string name="home_catalog_group_open">Explorar colección</string>
+    <string name="home_portfolios">Portafolios</string>
+    <string name="home_portfolios_loading">Cargando portafolios…</string>
+    <string name="home_portfolios_empty_title">Aún no hay portafolios</string>
+    <string name="home_portfolios_empty">Esta sucursal no tiene portafolios disponibles ahora.</string>
     <string name="home_store_label">Sucursal</string>
     <string name="home_store_choose">Elegir sucursal</string>
     <string name="shop_selection_back">Volver a la introducción</string>
@@ -122,7 +141,11 @@
     <string name="checkout_select_shop_first">Elige una tienda antes de realizar tu pedido.</string>
     <string name="home_categories">Categorías</string>
     <string name="home_categories_see_all">Ver todas</string>
+    <string name="home_categories_loading">Cargando categorías…</string>
+    <string name="home_categories_empty_title">No hay categorías disponibles</string>
+    <string name="home_categories_empty_message">Las categorías aparecerán cuando esta sucursal tenga productos.</string>
     <string name="home_products">Productos</string>
+    <string name="home_products_loading">Cargando productos…</string>
     <string name="home_products_see_all">Ver todos</string>
     <string name="home_favorites">Favoritos</string>
     <string name="home_favorites_see_all">Ver favoritos</string>
@@ -130,7 +153,6 @@
     <string name="home_products_no_results">No se encontraron productos</string>
     <string name="home_products_empty_hint">Aquí aparecerán los productos nuevos de esta sucursal.</string>
     <string name="home_products_no_results_hint">Prueba otra categoría o elige otra sucursal.</string>
-    <string name="home_products_error">No se pudieron cargar los productos: %1$s</string>
     <string name="home_portfolio_weekly_title">Compra semanal</string>
     <string name="home_portfolio_weekly_description">Ideas para llenar tu despensa</string>
     <string name="home_portfolio_fresh_title">Frescos del día</string>
@@ -141,6 +163,8 @@
     <!-- Offers -->
     <string name="offers_title">Ofertas</string>
     <string name="offers_empty">No hay ofertas vigentes por ahora.</string>
+    <string name="offers_groups_title">Colecciones en oferta</string>
+    <string name="offers_all_groups">Todas las ofertas</string>
     <string name="offer_discount_badge">%1$d%% de descuento</string>
 
     <!-- User -->
@@ -159,6 +183,8 @@
     <string name="product_stock_count">Disponibles: %1$d</string>
     <string name="product_out_of_stock">Agotado</string>
     <string name="product_out_of_stock_named">%1$s está agotado</string>
+    <string name="product_availability_unconfirmed">Disponibilidad no confirmada</string>
+    <string name="product_availability_unconfirmed_named">No se confirmó la disponibilidad de %1$s</string>
     <string name="product_no_image">Sin imagen del producto</string>
     <plurals name="products_count">
         <item quantity="one">%1$d producto</item>
@@ -219,6 +245,19 @@
 
     <!-- Cart -->
     <string name="common_back">Regresar</string>
+    <string name="product_detail_title">Detalles del producto</string>
+    <string name="product_detail_not_found_title">Artículo no disponible</string>
+    <string name="product_detail_not_found_message">Este artículo ya no está disponible en la sucursal seleccionada.</string>
+    <string name="product_detail_quantity">Cantidad</string>
+    <string name="product_detail_increase">Aumentar cantidad</string>
+    <string name="product_detail_decrease">Disminuir cantidad</string>
+    <string name="product_detail_add">Agregar al carrito</string>
+    <string name="product_detail_discount">%1$d%% de descuento</string>
+    <string name="product_detail_description">Descripción</string>
+    <string name="product_detail_bundle_items">Productos incluidos</string>
+    <string name="product_detail_bundle_item_quantity">× %1$d</string>
+    <string name="product_detail_bundle_savings">Ahorras %1$s</string>
+    <string name="product_detail_store_bundles">Paquetes de la tienda</string>
     <string name="cart_title">Mi carrito</string>
     <string name="cart_empty_title">Tu carrito está vacío</string>
     <string name="cart_loading_quote">Actualizando cotización del carrito…</string>
@@ -229,6 +268,7 @@
     <string name="cart_decrease_description">Quitar uno</string>
     <string name="cart_increase_description">Agregar uno</string>
     <string name="cart_subtotal">Subtotal</string>
+    <string name="cart_discount_total">Descuento</string>
     <string name="cart_delivery_fee">Envío</string>
     <string name="cart_total">Total</string>
     <string name="cart_checkout">Continuar al pago</string>
@@ -256,8 +296,14 @@
     <string name="checkout_method_selected">Seleccionado</string>
     <string name="checkout_method_pickup_hint">Recoge en sucursal</string>
     <string name="checkout_method_delivery_hint">Envío a domicilio</string>
-    <string name="checkout_pickup_info">Pickaroo Centro · Horario de ejemplo: dentro de una hora</string>
+    <string name="checkout_pickup_info">Elige cuándo quieres recoger tu pedido.</string>
     <string name="checkout_pickup_payment">Pago en tienda · pendiente</string>
+    <string name="checkout_pickup_slots_title">Horario de recogida</string>
+    <string name="checkout_pickup_slots_loading">Cargando horarios disponibles…</string>
+    <string name="checkout_pickup_slots_empty">No hay horarios de recogida disponibles en los próximos tres días.</string>
+    <string name="checkout_pickup_slots_error">No se pudieron cargar los horarios. Inténtalo de nuevo.</string>
+    <string name="checkout_pickup_slot_remaining">Lugares disponibles: %1$d</string>
+    <string name="checkout_pickup_slot_full">Ese horario se acaba de llenar. Elige otro horario.</string>
     <string name="checkout_delivery_payment">Pago contra entrega · pendiente</string>
     <string name="checkout_address_label">Dirección de entrega</string>
     <string name="checkout_address_placeholder">Calle, número, colonia y ciudad</string>
@@ -338,8 +384,9 @@
     <string name="receipt_track">Ver seguimiento</string>
     <string name="order_cancel">Cancelar pedido</string>
     <string name="order_cancel_title">¿Cancelar este pedido?</string>
-    <string name="order_cancel_confirm">Esta acción no se puede deshacer. El pedido quedará cancelado.</string>
+    <string name="order_cancel_confirm">Solo puedes cancelar el pedido antes de que la tienda lo acepte. Esta acción no se puede deshacer.</string>
     <string name="order_cancel_error">No se pudo cancelar el pedido. Intenta de nuevo.</string>
+    <string name="order_cancel_too_late">La tienda ya aceptó el pedido y ya no se puede cancelar.</string>
     <string name="receipt_qr_description">QR de la orden</string>
     <string name="receipt_qr_error">No se pudo generar el QR. Puedes usar el ID de la orden.</string>
     <string name="receipt_qr_retry">Generar QR de nuevo</string>

@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,10 +42,12 @@ import com.example.pikaroo.ui.theme.PikarooTextGray
 import androidx.compose.ui.res.stringResource
 import com.example.pikaroo.R
 import androidx.compose.ui.res.pluralStringResource
+import kotlin.math.roundToInt
 
 object CartTestTags {
     const val EMPTY = "cart_empty"
     const val SUBTOTAL = "cart_subtotal"
+    const val DISCOUNT_TOTAL = "cart_discount_total"
     const val DELIVERY_FEE = "cart_delivery_fee"
     const val TOTAL = "cart_total"
     const val CHECKOUT = "cart_checkout"
@@ -132,6 +135,7 @@ fun CartContent(
                 items(state.items, key = { it.cartKey }) { item ->
                     CartItemRow(
                         item = item,
+                        allowUnknownStock = !state.isServerBacked,
                         onIncrement = { onIncrement(item.cartKey) },
                         onDecrement = { onDecrement(item.cartKey) },
                         onRemove = { onRemove(item.cartKey) }
@@ -195,6 +199,7 @@ private fun EmptyCart(modifier: Modifier = Modifier) {
 @Composable
 private fun CartItemRow(
     item: CartItem,
+    allowUnknownStock: Boolean,
     onIncrement: () -> Unit,
     onDecrement: () -> Unit,
     onRemove: () -> Unit
@@ -231,11 +236,29 @@ private fun CartItemRow(
                 Text(
                     text = formatPrice(item.price),
                     fontSize = 13.sp,
-                    color = PikarooTextGray
+                    color = if (item.hasDiscount) PikarooOrange else PikarooTextGray,
                 )
+                if (item.hasDiscount) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        item.originalPrice?.let { originalPrice ->
+                            Text(
+                                text = formatPrice(originalPrice),
+                                fontSize = 12.sp,
+                                color = PikarooTextGray,
+                                textDecoration = TextDecoration.LineThrough,
+                            )
+                        }
+                        Text(
+                            text = stringResource(R.string.product_detail_discount, item.discountPercent.roundToInt()),
+                            fontSize = 12.sp,
+                            color = PikarooOrange,
+                        )
+                    }
+                }
                 Spacer(modifier = Modifier.height(8.dp))
                 QuantityStepper(
                     item = item,
+                    allowUnknownStock = allowUnknownStock,
                     onIncrement = onIncrement,
                     onDecrement = onDecrement
                 )
@@ -265,6 +288,7 @@ private fun CartItemRow(
 @Composable
 private fun QuantityStepper(
     item: CartItem,
+    allowUnknownStock: Boolean,
     onIncrement: () -> Unit,
     onDecrement: () -> Unit
 ) {
@@ -292,6 +316,7 @@ private fun QuantityStepper(
         StepperButton(
             onClick = onIncrement,
             background = PikarooOrange,
+            enabled = item.availableQuantity?.let { item.quantity < it } ?: allowUnknownStock,
             modifier = Modifier.testTag(CartTestTags.increment(item.cartKey))
         ) {
             Icon(
@@ -308,6 +333,7 @@ private fun QuantityStepper(
 private fun StepperButton(
     onClick: () -> Unit,
     background: Color,
+    enabled: Boolean = true,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
@@ -316,7 +342,7 @@ private fun StepperButton(
             .size(32.dp)
             .clip(CircleShape)
             .background(background)
-            .clickable(onClick = onClick),
+            .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         content()
@@ -332,6 +358,14 @@ private fun CartSummary(state: CartUiState, onCheckout: () -> Unit) {
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             SummaryRow(stringResource(R.string.cart_subtotal), formatPrice(state.subtotal), CartTestTags.SUBTOTAL)
+            if (state.discountTotal > com.example.pikaroo.common.money.Money.ZERO) {
+                Spacer(modifier = Modifier.height(8.dp))
+                SummaryRow(
+                    stringResource(R.string.cart_discount_total),
+                    "−${formatPrice(state.discountTotal)}",
+                    CartTestTags.DISCOUNT_TOTAL,
+                )
+            }
             Spacer(modifier = Modifier.height(8.dp))
             SummaryRow(stringResource(R.string.cart_delivery_fee), formatPrice(state.deliveryFee), CartTestTags.DELIVERY_FEE)
             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = Color(0xFFF0F0F0))

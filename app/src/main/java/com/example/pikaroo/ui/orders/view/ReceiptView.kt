@@ -99,7 +99,7 @@ fun ReceiptContent(
                     if (order.fulfilment == Fulfilment.PICKUP) {
                         Text(stringResource(R.string.receipt_pickup_shop, order.shop?.name ?: stringResource(R.string.order_fulfilment_pickup)))
                         Text(stringResource(R.string.order_time_slot, formatTime(order.pickup?.slotStart) ?: stringResource(R.string.receipt_slot_tbd)))
-                        order.pickup?.code?.let { Text(stringResource(R.string.receipt_pickup_code, it)) }
+                        order.pickup?.code?.takeIf(String::isNotBlank)?.let { Text(stringResource(R.string.receipt_pickup_code, it)) }
                     } else {
                         Text(stringResource(R.string.checkout_method_delivery))
                         Text(order.delivery?.address.orEmpty())
@@ -116,13 +116,13 @@ fun ReceiptContent(
                     Text(stringResource(R.string.checkout_total_line, formatPrice(order.total)), Modifier.testTag("receipt_total"),
                         style = MaterialTheme.typography.headlineSmall)
                     TextButton(onClick = { onTracking(order.id) }) { Text(stringResource(R.string.receipt_track)) }
-                    if (canCancel && order.status == com.example.pikaroo.ui.orders.model.OrderStatus.PLACED) {
+                    if (canCancel && !state.cancelBlocked && order.status == com.example.pikaroo.ui.orders.model.OrderStatus.PLACED) {
                         TextButton(onClick = { confirmCancel = true }, enabled = !state.isCancelling) {
                             if (state.isCancelling) CircularProgressIndicator(Modifier.size(16.dp))
                             else Text(stringResource(R.string.order_cancel))
                         }
-                        state.cancelError?.let { Text(it.asString(), color = MaterialTheme.colorScheme.error) }
                     }
+                    state.cancelError?.let { Text(it.asString(), color = MaterialTheme.colorScheme.error) }
                 }
             }
         }

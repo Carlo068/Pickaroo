@@ -10,6 +10,11 @@ import com.example.pikaroo.ui.auth.model.LoginRequest
 import com.example.pikaroo.ui.auth.model.LoginResponse
 import com.example.pikaroo.ui.auth.model.LoginState
 import com.example.pikaroo.ui.auth.model.LoginUiState
+import com.example.pikaroo.ui.auth.model.BiometricPromptAction
+import com.example.pikaroo.ui.auth.data.BiometricCredentialPersistenceException
+import com.example.pikaroo.ui.auth.data.BiometricIdentityLookupException
+import com.example.pikaroo.ui.auth.data.BiometricRefreshRejectedException
+import com.example.pikaroo.ui.auth.data.PendingBiometricSignIn
 import com.example.pikaroo.ui.auth.model.RegisterState
 import com.example.pikaroo.PikarooApp
 import com.example.pikaroo.ui.auth.model.RegisterRequest
@@ -26,6 +31,7 @@ import retrofit2.HttpException
 import java.net.SocketTimeoutException
 import com.example.pikaroo.R
 import com.example.pikaroo.common.text.UiText
+import javax.crypto.Cipher
 
 /**
  * ViewModel de la pantalla de login. Dueño del estado ([LoginUiState]) y de la
@@ -36,8 +42,12 @@ import com.example.pikaroo.common.text.UiText
  */
 class LoginViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val session = (application as PikarooApp).container.sessionRepository
-    private val authService = (application as PikarooApp).container.authApi
+    private val container = (application as PikarooApp).container
+    private val session = container.sessionRepository
+    private val authService = container.authApi
+    private val biometricStore = container.biometricCredentialStore
+    private val biometricSignIn = container.biometricSignInCoordinator
+    private var pendingBiometricSignIn: PendingBiometricSignIn? = null
 
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
@@ -50,6 +60,16 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
 
     var registerState by mutableStateOf(RegisterState())
         private set
+
+    init {
+        val store = biometricStore
+        _uiState.update {
+            it.copy(
+                biometricAvailable = store?.isAvailable() == true,
+                biometricEnabled = store?.isEnabled() == true
+            )
+        }
+    }
 
     fun toggleTab(isLogin: Boolean) {
         if (_uiState.value.isLoading) return
@@ -117,8 +137,21 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update { it.copy(isLoading = true, error = null) }
             try {
                 val response = loginWithRetry(LoginRequest(email, password))
+                // One device credential belongs to one account. Re-enrollment is explicit.
+                runCatching { biometricStore?.clear() }
                 session.save(response)
-                _uiState.update { it.copy(isLoading = false, isLoggedIn = true) }
+                val canOfferBiometrics = biometricStore?.isAvailable() == true
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        biometricEnabled = false,
+                        biometricAvailable = canOfferBiometrics,
+                        biometricFallbackRequired = false,
+                        biometricFailureCount = 0,
+                        showBiometricOptIn = canOfferBiometrics,
+                        isLoggedIn = !canOfferBiometrics
+                    )
+                }
             } catch (e: HttpException) {
                 _uiState.update { it.copy(isLoading = false, error = messageForHttp(e.code())) }
             } catch (e: SocketTimeoutException) {
@@ -165,6 +198,249 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun beginBiometricEnrollment() {
+        if (_uiState.value.isLoading || biometricStore?.isAvailable() != true) return
+        _uiState.update {
+            it.copy(
+                biometricPromptAction = BiometricPromptAction.ENROLL,
+                biometricPromptRequestId = it.biometricPromptRequestId + 1,
+                biometricFailureCount = 0,
+                error = null
+            )
+        }
+    }
+
+    fun skipBiometricEnrollment() {
+        _uiState.update {
+            it.copy(
+                showBiometricOptIn = false,
+                biometricPromptAction = null,
+                isLoggedIn = true
+            )
+        }
+    }
+
+    fun beginBiometricSignIn() {
+        if (_uiState.value.isLoading || biometricStore?.isEnabled() != true) return
+        _uiState.update {
+            it.copy(
+                biometricPromptAction = BiometricPromptAction.SIGN_IN,
+                biometricPromptRequestId = it.biometricPromptRequestId + 1,
+                biometricFailureCount = 0,
+                error = null
+            )
+        }
+    }
+
+    /** Prepare the exact Keystore operation that Android's prompt will authorize. */
+    fun prepareBiometricPromptCipher(): Cipher? = runCatching {
+        when (_uiState.value.biometricPromptAction) {
+            BiometricPromptAction.ENROLL, BiometricPromptAction.SAVE_ROTATED_TOKEN ->
+                biometricStore?.createEncryptionCipher()
+            BiometricPromptAction.SIGN_IN -> biometricStore?.createDecryptionCipher()
+            null -> null
+        }
+    }.getOrNull()
+
+    /** The successful CryptoObject carries the Keystore-authorized operation. */
+    fun completeBiometricPrompt(authenticatedCipher: Cipher?) {
+        if (authenticatedCipher == null) {
+            onBiometricPromptError(enrollmentFailed = _uiState.value.biometricPromptAction == BiometricPromptAction.ENROLL)
+            return
+        }
+        when (_uiState.value.biometricPromptAction) {
+            BiometricPromptAction.ENROLL -> completeBiometricEnrollment(authenticatedCipher)
+            BiometricPromptAction.SIGN_IN -> completeBiometricSignIn(authenticatedCipher)
+            BiometricPromptAction.SAVE_ROTATED_TOKEN -> completeRotatedTokenSave(authenticatedCipher)
+            null -> Unit
+        }
+    }
+
+    private fun completeBiometricEnrollment(authenticatedCipher: Cipher) {
+        try {
+            val refreshToken = session.refreshToken()
+            biometricStore?.encryptAndStore(authenticatedCipher, refreshToken)
+                ?: error("Biometric storage is unavailable")
+            session.protectCurrentRefreshToken()
+            _uiState.update {
+                it.copy(
+                    showBiometricOptIn = false,
+                    biometricPromptAction = null,
+                    biometricEnabled = true,
+                    isLoggedIn = true,
+                    biometricFailureCount = 0
+                )
+            }
+        } catch (_: Exception) {
+            clearBiometricCredential()
+            _uiState.update {
+                it.copy(
+                    showBiometricOptIn = false,
+                    biometricPromptAction = null,
+                    biometricEnabled = false,
+                    isLoggedIn = true
+                )
+            }
+        }
+    }
+
+    private fun completeBiometricSignIn(authenticatedCipher: Cipher) {
+        val coordinator = biometricSignIn ?: run {
+            onBiometricPromptError(enrollmentFailed = false)
+            return
+        }
+        session.clear()
+        _uiState.update { it.copy(isLoading = true, error = null, biometricPromptAction = null) }
+        viewModelScope.launch {
+            try {
+                val pending = coordinator.refreshAfterBiometric(authenticatedCipher)
+                // Compose can react to the new request immediately; publish its backing token pair first.
+                pendingBiometricSignIn = pending
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        biometricPromptAction = BiometricPromptAction.SAVE_ROTATED_TOKEN,
+                        biometricPromptRequestId = it.biometricPromptRequestId + 1,
+                        biometricFailureCount = 0,
+                        biometricFallbackRequired = false,
+                        error = null
+                    )
+                }
+            } catch (e: BiometricRefreshRejectedException) {
+                clearBiometricCredential()
+                session.clear()
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        biometricEnabled = biometricStore?.isEnabled() == true,
+                        error = UiText.Res(R.string.biometric_error_expired)
+                    )
+                }
+            } catch (e: BiometricCredentialPersistenceException) {
+                clearBiometricCredential()
+                session.clear()
+                _uiState.update {
+                    it.copy(isLoading = false, biometricEnabled = false, error = UiText.Res(R.string.biometric_error_fallback))
+                }
+            } catch (e: BiometricIdentityLookupException) {
+                session.clear()
+                _uiState.update {
+                    it.copy(isLoading = false, biometricEnabled = biometricStore?.isEnabled() == true, error = UiText.Res(R.string.login_error_offline))
+                }
+            } catch (_: HttpException) {
+                session.clear()
+                _uiState.update {
+                    it.copy(isLoading = false, biometricEnabled = biometricStore?.isEnabled() == true, error = UiText.Res(R.string.biometric_error_fallback))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Network failure may have happened before or after token rotation; keep the encrypted
+                // credential so the user can retry. No local session is created until `me` succeeds.
+                session.clear()
+                _uiState.update { it.copy(isLoading = false, error = UiText.Res(R.string.login_error_offline)) }
+            }
+        }
+    }
+
+    private fun completeRotatedTokenSave(authenticatedCipher: Cipher) {
+        val coordinator = biometricSignIn
+        val pending = pendingBiometricSignIn
+        if (coordinator == null || pending == null) {
+            clearBiometricCredential()
+            session.clear()
+            _uiState.update { it.copy(biometricPromptAction = null, biometricEnabled = false, error = UiText.Res(R.string.biometric_error_fallback)) }
+            return
+        }
+        _uiState.update { it.copy(isLoading = true, error = null, biometricPromptAction = null) }
+        viewModelScope.launch {
+            try {
+                coordinator.finishSignIn(pending, authenticatedCipher)
+                pendingBiometricSignIn = null
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        isLoggedIn = true,
+                        biometricEnabled = biometricStore?.isEnabled() == true,
+                        biometricFailureCount = 0,
+                        biometricFallbackRequired = false
+                    )
+                }
+            } catch (e: BiometricCredentialPersistenceException) {
+                pendingBiometricSignIn = null
+                clearBiometricCredential()
+                session.clear()
+                _uiState.update { it.copy(isLoading = false, biometricEnabled = false, error = UiText.Res(R.string.biometric_error_fallback)) }
+            } catch (e: BiometricIdentityLookupException) {
+                pendingBiometricSignIn = null
+                session.clear()
+                _uiState.update { it.copy(isLoading = false, biometricEnabled = biometricStore?.isEnabled() == true, error = UiText.Res(R.string.login_error_offline)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                pendingBiometricSignIn = null
+                session.clear()
+                _uiState.update { it.copy(isLoading = false, biometricEnabled = biometricStore?.isEnabled() == true, error = UiText.Res(R.string.login_error_offline)) }
+            }
+        }
+    }
+
+    fun onBiometricAttemptFailed(): Boolean {
+        val count = _uiState.value.biometricFailureCount + 1
+        val exhausted = count >= MAX_BIOMETRIC_ATTEMPTS
+        val saveWasPending = _uiState.value.biometricPromptAction == BiometricPromptAction.SAVE_ROTATED_TOKEN
+        if (exhausted && saveWasPending) {
+            pendingBiometricSignIn = null
+            clearBiometricCredential()
+            session.clear()
+        }
+        _uiState.update {
+            it.copy(
+                biometricFailureCount = count,
+                biometricFallbackRequired = exhausted,
+                biometricPromptAction = if (exhausted) null else it.biometricPromptAction,
+                error = if (exhausted) UiText.Res(R.string.biometric_error_attempts) else it.error,
+                showBiometricOptIn = if (exhausted && it.biometricPromptAction == BiometricPromptAction.ENROLL) false else it.showBiometricOptIn,
+                isLoggedIn = if (exhausted && it.biometricPromptAction == BiometricPromptAction.ENROLL) true else it.isLoggedIn
+            )
+        }
+        return exhausted
+    }
+
+    fun onBiometricPromptError(enrollmentFailed: Boolean) {
+        if (!enrollmentFailed && _uiState.value.biometricFallbackRequired) return
+        val rotatedTokenWasPending = _uiState.value.biometricPromptAction == BiometricPromptAction.SAVE_ROTATED_TOKEN
+        if (rotatedTokenWasPending) {
+            pendingBiometricSignIn = null
+            clearBiometricCredential()
+            session.clear()
+        }
+        if (enrollmentFailed) {
+            clearBiometricCredential()
+            _uiState.update {
+                it.copy(
+                    showBiometricOptIn = false,
+                    biometricPromptAction = null,
+                    biometricEnabled = false,
+                    isLoggedIn = true
+                )
+            }
+        } else {
+            _uiState.update {
+                it.copy(
+                    biometricPromptAction = null,
+                    biometricFailureCount = 0,
+                    biometricEnabled = biometricStore?.isEnabled() == true,
+                    error = UiText.Res(R.string.biometric_error_fallback)
+                )
+            }
+        }
+    }
+
+    private fun clearBiometricCredential() {
+        runCatching { biometricStore?.clear() }
+    }
+
     /**
      * Llama al login y, si el primer intento cae por timeout (cold start de Render),
      * reintenta una sola vez.
@@ -180,5 +456,9 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         401 -> UiText.Res(R.string.login_error_invalid_credentials)
         400 -> UiText.Res(R.string.login_error_bad_request)
         else -> UiText.Res.of(R.string.login_error_generic, code)
+    }
+
+    private companion object {
+        const val MAX_BIOMETRIC_ATTEMPTS = 3
     }
 }

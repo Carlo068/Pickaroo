@@ -26,13 +26,17 @@ object CartJson {
         val imageUrl: String?,
         val quantity: Int?,
         val packageId: String?,
-        val storeId: String?
+        val storeId: String?,
+        val originalPriceCents: Long? = null,
+        val discountPercent: Double? = null,
+        val availableQuantity: Int? = null,
     )
 
     private val listType = object : TypeToken<List<StoredCartItem?>>() {}.type
 
     fun encode(items: List<CartItem>): String = gson.toJson(items.map {
-        StoredCartItem(it.productId, it.name, null, it.price.cents, it.imageUrl, it.quantity, it.packageId, it.storeId)
+        StoredCartItem(it.productId, it.name, null, it.price.cents, it.imageUrl, it.quantity, it.packageId, it.storeId,
+            it.originalPrice?.cents, it.discountPercent, it.availableQuantity)
     })
 
     fun decode(json: String): List<CartItem> {
@@ -49,7 +53,9 @@ object CartJson {
                 item.priceCents?.let(Money::fromCents) ?: item.price?.let(Money::fromMajorUnits)
             }.getOrNull() ?: return@mapNotNull null
             val quantity = item.quantity?.takeIf { it > 0 } ?: return@mapNotNull null
-            CartItem(id, name, price, item.imageUrl.orEmpty(), quantity, item.packageId, item.storeId)
+            val originalPrice = item.originalPriceCents?.let { cents -> runCatching { Money.fromCents(cents) }.getOrNull() }
+            CartItem(id, name, price, item.imageUrl.orEmpty(), quantity, item.packageId, item.storeId,
+                item.availableQuantity, originalPrice, item.discountPercent ?: 0.0)
         }
     }
 }

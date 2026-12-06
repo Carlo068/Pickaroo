@@ -6,8 +6,31 @@ query CatalogStores {
   stores(activeOnly: true) { id name }
 }
 
+query PickupSlots($storeId: ID!, $days: Int = 3) {
+  pickupSlots(storeId: $storeId, days: $days) {
+    configured
+    timeZone
+    slots { startsAt endsAt capacity remaining available }
+  }
+}
+
 query CatalogProducts($storeId: ID) {
   products(storeId: $storeId, activeOnly: true, limit: 100, offset: 0) {
+    id
+    name
+    description
+    price
+    effectivePrice
+    activeDiscountPercent
+    stock
+    imageUrl
+    category { name }
+    store { id name }
+  }
+}
+
+query SearchCatalogProducts($storeId: ID, $search: String!, $limit: Int!, $offset: Int!) {
+  products(storeId: $storeId, search: $search, activeOnly: true, limit: $limit, offset: $offset) {
     id
     name
     description
@@ -45,6 +68,29 @@ query CatalogPackages($storeId: ID) {
     price
     imageUrl
     store { id name }
+    availableStock
+    alaCarteTotal
+    savings
+  }
+}
+
+query PackageById($id: ID!) {
+  package(id: $id) {
+    id
+    name
+    description
+    price
+    imageUrl
+    isActive
+    availableStock
+    alaCarteTotal
+    savings
+    store { id name }
+    items {
+      productId
+      quantity
+      product { id name imageUrl }
+    }
   }
 }
 
@@ -105,12 +151,19 @@ query CartQuote($mode: OrderMode!) {
       type
       available
       quantity
-      product { id name effectivePrice imageUrl stock store { id } }
+      product { id name price effectivePrice activeDiscountPercent imageUrl stock store { id } }
       package { id name price imageUrl availableStock store { id } }
     }
     unavailable { type productId packageId name quantity reason availableQuantity }
     quoteError
-    quote { quoteId subtotal deliveryFee total mode }
+    quote {
+      quoteId subtotal discountTotal deliveryFee total mode
+      items {
+        name quantity unitPrice discountPercent lineDiscount lineTotal
+        product { id }
+        package { id }
+      }
+    }
   }
 }
 
@@ -120,6 +173,7 @@ mutation CheckoutCart($input: CheckoutCartInput!) {
     number
     user { id }
     mode
+    pickupSlotStart
     store { id name address { street city lat lng } }
     deliveryAddress { street city lat lng }
     status

@@ -29,6 +29,20 @@
     <string name="login_error_empty">Enter your email and password</string>
     <string name="login_error_server_starting">The server is starting up. Please try again.</string>
     <string name="login_error_offline">No connection. Check your internet and try again.</string>
+    <string name="biometric_opt_in_title">Use biometric sign-in</string>
+    <string name="biometric_opt_in_subtitle">Confirm your fingerprint or face to protect sign-in</string>
+    <string name="biometric_opt_in_message">Use your fingerprint or face next time. Pickaroo protects your session token on this device; your password is never saved.</string>
+    <string name="biometric_opt_in_action">Enable</string>
+    <string name="biometric_opt_in_skip">Not now</string>
+    <string name="biometric_login_title">Sign in to Pickaroo</string>
+    <string name="biometric_login_subtitle">Confirm your fingerprint or face</string>
+    <string name="biometric_save_title">Confirm secure sign-in</string>
+    <string name="biometric_save_subtitle">Confirm again to save your updated secure sign-in.</string>
+    <string name="biometric_login_button">Continue with biometrics</string>
+    <string name="biometric_use_password">Use password</string>
+    <string name="biometric_error_expired">Biometric sign-in expired. Sign in with your email and password.</string>
+    <string name="biometric_error_attempts">Too many attempts. Continue with your email and password.</string>
+    <string name="biometric_error_fallback">Biometric sign-in was canceled. You can use your email and password.</string>
     <string name="login_error_invalid_credentials">Wrong email or password</string>
     <string name="login_error_bad_request">Check the details you entered</string>
     <string name="login_error_generic">Couldn\'t sign in (error %1$d)</string>
@@ -114,15 +128,24 @@
     <string name="shop_picker_change_cart_message">Your cart belongs to the current shop. Changing shops will clear its items so they cannot be checked out from the wrong branch.</string>
     <string name="shop_picker_change_cart_confirm">Clear cart and change</string>
     <string name="checkout_select_shop_first">Choose a shop before placing your order.</string>
-    <string name="home_portfolios">Collections</string>
-    <string name="home_portfolios_loading">Loading collections…</string>
-    <string name="home_portfolios_error">Collections are unavailable right now.</string>
-    <string name="home_portfolios_empty">No collections are available for this store yet.</string>
+    <string name="home_catalog_groups">Collections</string>
+    <string name="home_catalog_groups_loading">Loading collections…</string>
+    <string name="home_catalog_groups_empty_title">No active collections yet</string>
+    <string name="home_catalog_groups_empty_message">This store has no collections available right now.</string>
+    <string name="home_catalog_group_open">Explore collection</string>
+    <string name="home_portfolios">Portfolios</string>
+    <string name="home_portfolios_loading">Loading portfolios…</string>
+    <string name="home_portfolios_empty_title">No portfolios yet</string>
+    <string name="home_portfolios_empty">This store has no portfolios available right now.</string>
     <string name="home_store_label">Store</string>
     <string name="home_store_choose">Choose a store</string>
     <string name="home_categories">Categories</string>
     <string name="home_categories_see_all">See all</string>
+    <string name="home_categories_loading">Loading categories…</string>
+    <string name="home_categories_empty_title">No categories available</string>
+    <string name="home_categories_empty_message">Categories will appear here when this store has products.</string>
     <string name="home_products">Products</string>
+    <string name="home_products_loading">Loading products…</string>
     <string name="home_products_see_all">See all</string>
     <string name="home_favorites">Favorites</string>
     <string name="home_favorites_see_all">See favorites</string>
@@ -130,7 +153,6 @@
     <string name="home_products_no_results">No products found</string>
     <string name="home_products_empty_hint">New products will appear here when this store adds them.</string>
     <string name="home_products_no_results_hint">Try another category or choose a different store.</string>
-    <string name="home_products_error">Couldn\'t load the products: %1$s</string>
     <string name="home_portfolio_weekly_title">Weekly shop</string>
     <string name="home_portfolio_weekly_description">Ideas to stock your pantry</string>
     <string name="home_portfolio_fresh_title">Fresh today</string>
@@ -141,6 +163,8 @@
     <!-- Offers -->
     <string name="offers_title">Offers</string>
     <string name="offers_empty">There are no active offers right now.</string>
+    <string name="offers_groups_title">Offer collections</string>
+    <string name="offers_all_groups">All offers</string>
     <string name="offer_discount_badge">%1$d%% OFF</string>
 
     <!-- User -->
@@ -159,6 +183,8 @@
     <string name="product_stock_count">%1$d in stock</string>
     <string name="product_out_of_stock">Out of stock</string>
     <string name="product_out_of_stock_named">%1$s is out of stock</string>
+    <string name="product_availability_unconfirmed">Availability not confirmed</string>
+    <string name="product_availability_unconfirmed_named">Availability for %1$s is not confirmed</string>
     <string name="product_no_image">No product image</string>
     <plurals name="products_count">
         <item quantity="one">%1$d product</item>
@@ -219,6 +245,19 @@
 
     <!-- Cart -->
     <string name="common_back">Back</string>
+    <string name="product_detail_title">Product details</string>
+    <string name="product_detail_not_found_title">Item unavailable</string>
+    <string name="product_detail_not_found_message">This item is no longer available in the selected store.</string>
+    <string name="product_detail_quantity">Quantity</string>
+    <string name="product_detail_increase">Increase quantity</string>
+    <string name="product_detail_decrease">Decrease quantity</string>
+    <string name="product_detail_add">Add to cart</string>
+    <string name="product_detail_discount">%1$d%% off</string>
+    <string name="product_detail_description">Description</string>
+    <string name="product_detail_bundle_items">Included products</string>
+    <string name="product_detail_bundle_item_quantity">× %1$d</string>
+    <string name="product_detail_bundle_savings">Save %1$s</string>
+    <string name="product_detail_store_bundles">Shop bundles</string>
     <string name="cart_title">My cart</string>
     <string name="cart_empty_title">Your cart is empty</string>
     <string name="cart_loading_quote">Updating cart quote…</string>
@@ -229,6 +268,7 @@
     <string name="cart_decrease_description">Remove one</string>
     <string name="cart_increase_description">Add one</string>
     <string name="cart_subtotal">Subtotal</string>
+    <string name="cart_discount_total">Discount</string>
     <string name="cart_delivery_fee">Delivery</string>
     <string name="cart_total">Total</string>
     <string name="cart_checkout">Continue to payment</string>
@@ -256,8 +296,14 @@
     <string name="checkout_method_selected">Selected</string>
     <string name="checkout_method_pickup_hint">Collect at the branch</string>
     <string name="checkout_method_delivery_hint">Home delivery</string>
-    <string name="checkout_pickup_info">Pickaroo Centro · Sample time slot: within an hour</string>
+    <string name="checkout_pickup_info">Choose when you want to pick up your order.</string>
     <string name="checkout_pickup_payment">Pay in store · pending</string>
+    <string name="checkout_pickup_slots_title">Pickup time</string>
+    <string name="checkout_pickup_slots_loading">Loading available times…</string>
+    <string name="checkout_pickup_slots_empty">No pickup times are available in the next three days.</string>
+    <string name="checkout_pickup_slots_error">Pickup times could not be loaded. Try again.</string>
+    <string name="checkout_pickup_slot_remaining">Available places: %1$d</string>
+    <string name="checkout_pickup_slot_full">That pickup time just filled up. Choose another time.</string>
     <string name="checkout_delivery_payment">Pay on delivery · pending</string>
     <string name="checkout_address_label">Delivery address</string>
     <string name="checkout_address_placeholder">Street, number, neighborhood and city</string>
@@ -338,8 +384,9 @@
     <string name="receipt_track">Track order</string>
     <string name="order_cancel">Cancel order</string>
     <string name="order_cancel_title">Cancel this order?</string>
-    <string name="order_cancel_confirm">This action cannot be undone. The order will be cancelled.</string>
+    <string name="order_cancel_confirm">You can cancel only before the store accepts the order. This action cannot be undone.</string>
     <string name="order_cancel_error">The order could not be cancelled. Please try again.</string>
+    <string name="order_cancel_too_late">The store has accepted this order, so it can no longer be cancelled.</string>
     <string name="receipt_qr_description">Order QR code</string>
     <string name="receipt_qr_error">Couldn\'t generate the QR code. You can use the order ID instead.</string>
     <string name="receipt_qr_retry">Generate QR code again</string>

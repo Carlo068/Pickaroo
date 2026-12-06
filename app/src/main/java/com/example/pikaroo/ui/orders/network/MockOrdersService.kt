@@ -46,6 +46,16 @@ class MockOrdersService(
                         !(it.unitPrice * it.quantity).isFinite()
                 }) throw MockErrors.badRequest("INVALID_ORDER")
             val shop = find(SHOPS, request.shopId) ?: throw MockErrors.notFound("SHOP_NOT_FOUND")
+            if (request.fulfilment == Fulfilment.PICKUP && !request.pickupSlotStart.isNullOrBlank()) {
+                val pickup = shop.getAsJsonObject("pickup")
+                val capacity = pickup?.get("capacity_per_slot")?.asInt ?: 0
+                val reserved = all(ORDERS).count { order ->
+                    order.get("shop_id")?.asString == request.shopId &&
+                        order.getAsJsonObject("pickup")?.get("slot_start")?.asString == request.pickupSlotStart &&
+                        order.get("status")?.asString != OrderStatus.CANCELLED.name
+                }
+                if (capacity <= reserved) throw MockErrors.conflict("SLOT_FULL")
+            }
             if (request.fulfilment == Fulfilment.DELIVERY && request.address.isNullOrBlank()) {
                 throw MockErrors.badRequest("ADDRESS_REQUIRED")
             }
@@ -64,7 +74,10 @@ class MockOrdersService(
                 id = "order_" + UUID.randomUUID(), shopId = request.shopId, customerId = caller.id,
                 fulfilment = request.fulfilment, status = OrderStatus.PLACED, items = lines,
                 subtotal = subtotal, deliveryFee = deliveryFee, total = money(subtotal + deliveryFee),
-                pickup = if (request.fulfilment == Fulfilment.PICKUP) PickupDto(iso(now + 3_600_000), UUID.randomUUID().toString().take(6).uppercase(Locale.ROOT)) else null,
+                pickup = if (request.fulfilment == Fulfilment.PICKUP) PickupDto(
+                    request.pickupSlotStart ?: iso(now + 3_600_000),
+                    UUID.randomUUID().toString().take(6).uppercase(Locale.ROOT),
+                ) else null,
                 delivery = if (request.fulfilment == Fulfilment.DELIVERY) DeliveryDto(address = request.address!!.trim(), driverId = null) else null,
                 createdAt = iso(now), paymentStatus = "PENDING",
                 shop = gson.fromJson(shop, ShopSummaryDto::class.java)

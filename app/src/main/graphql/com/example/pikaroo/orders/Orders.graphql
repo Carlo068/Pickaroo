@@ -3,6 +3,7 @@ fragment OrderDetails on Order {
   number
   user { id }
   mode
+  pickupSlotStart
   store { id name address { street city lat lng } }
   deliveryAddress { street city lat lng }
   driver { id name }

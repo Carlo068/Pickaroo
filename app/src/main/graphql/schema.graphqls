@@ -180,6 +180,24 @@ type Category {
   products: [Product!]!
 }
 
+"""Grupo publicado del catálogo, respaldado por una colección comercial."""
+type CatalogGroup {
+  id: ID!
+  name: String!
+  slug: String!
+  description: String
+  storeId: ID
+  rule: CollectionRule!
+  categoryId: ID
+  productIds: [ID!]!
+  imageUrl: String!
+  imageAlt: String!
+  priority: Int!
+  position: Int!
+  startsAt: DateTime
+  endsAt: DateTime
+}
+
 input CategoryInput {
   name: String!
   icon: String
@@ -201,6 +219,7 @@ input CheckoutCartInput {
   notes: String
   idempotencyKey: String
   quoteId: ID
+  pickupSlotStart: DateTime
 }
 
 enum CollectionRule {
@@ -221,6 +240,7 @@ type CommercialCollection {
   productIds: [ID!]!
   imageUrl: String!
   imageAlt: String!
+  priority: Int!
   sortOrder: Int!
   startsAt: DateTime
   endsAt: DateTime
@@ -239,6 +259,7 @@ input CommercialCollectionInput {
   productIds: [ID!] = []
   imageUrl: String!
   imageAlt: String!
+  priority: Int = 0
   sortOrder: Int = 0
   startsAt: DateTime
   endsAt: DateTime
@@ -288,6 +309,7 @@ input CreateOrderInput {
   Cotización que el cliente aceptó. Si los precios cambiaron, la compra se rechaza con PRICE_CHANGED y extensions.newQuote.
   """
   quoteId: ID
+  pickupSlotStart: DateTime
 }
 
 input CreateUserInput {
@@ -512,6 +534,7 @@ type Order {
   number: String!
   user: User!
   mode: OrderMode!
+  pickupSlotStart: DateTime
   store: Store!
   deliveryAddress: Location
   status: OrderStatus!
@@ -853,11 +876,14 @@ type Query {
   package(id: ID!): Package
   stores(activeOnly: Boolean = true): [Store!]!
   store(id: ID!): Store
+  pickupSlots(storeId: ID!, days: Int = 3): PickupAvailability!
 
   """
   Contenido publicado de una sucursal, limitado a cinco banners elegibles.
   """
   storefrontContent(storeId: ID!): StorefrontContent!
+  """Catálogo de una sucursal activa con grupos vigentes y productos paginados."""
+  storeCatalog(storeId: ID!, limit: Int = 48, offset: Int = 0): StoreCatalog!
   commercialCollections(storeId: ID, activeOnly: Boolean = true): [CommercialCollection!]!
   portfolios(storeId: ID, activeOnly: Boolean = true): [Portfolio!]!
   homeBanners(storeId: ID): [HomeBanner!]!
@@ -989,6 +1015,7 @@ type Store {
 
   """Subtotal a partir del cual el reparto es gratis (null = nunca gratis)."""
   freeDeliveryThreshold: Float
+  pickupConfig: PickupConfig!
 
   """
   Catálogo de la sucursal. Si está desactivada, vacío salvo para quien administra su catálogo o inventario.
@@ -1000,10 +1027,51 @@ type Store {
   categories: [Category!]!
 }
 
+type PickupHours {
+  dayOfWeek: Int!
+  open: String!
+  close: String!
+}
+
+type PickupConfig {
+  enabled: Boolean!
+  timeZone: String!
+  slotMinutes: Int!
+  capacityPerSlot: Int!
+  leadMinutes: Int!
+  hours: [PickupHours!]!
+}
+
+type PickupSlot {
+  startsAt: DateTime!
+  endsAt: DateTime!
+  capacity: Int!
+  remaining: Int!
+  available: Boolean!
+}
+
+type PickupAvailability {
+  configured: Boolean!
+  timeZone: String!
+  slots: [PickupSlot!]!
+}
+
 type StorefrontContent {
   banners: [HomeBanner!]!
   collections: [CommercialCollection!]!
   portfolios: [Portfolio!]!
+}
+
+"""Catálogo publicado de una sucursal; los productos se entregan en páginas."""
+type StoreCatalog {
+  store: Store!
+  categories: [Category!]!
+  groups: [CatalogGroup!]!
+  products: [Product!]!
+  packages: [Package!]!
+  portfolios: [Portfolio!]!
+  banners: [HomeBanner!]!
+  hasMoreProducts: Boolean!
 }
 
 input StoreInput {
@@ -1013,6 +1081,7 @@ input StoreInput {
   schedule: String
   deliveryFee: Float = 0
   freeDeliveryThreshold: Float
+  pickupConfig: PickupConfigInput
 }
 
 input StoreUpdateInput {
@@ -1023,6 +1092,22 @@ input StoreUpdateInput {
   isActive: Boolean
   deliveryFee: Float
   freeDeliveryThreshold: Float
+  pickupConfig: PickupConfigInput
+}
+
+input PickupHoursInput {
+  dayOfWeek: Int!
+  open: String!
+  close: String!
+}
+
+input PickupConfigInput {
+  enabled: Boolean!
+  timeZone: String!
+  slotMinutes: Int!
+  capacityPerSlot: Int!
+  leadMinutes: Int!
+  hours: [PickupHoursInput!]!
 }
 
 type UnavailableCartLine {

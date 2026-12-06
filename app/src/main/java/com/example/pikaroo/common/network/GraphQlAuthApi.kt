@@ -64,7 +64,10 @@ class GraphQlAuthApi(private val apollo: ApolloClient) : com.example.pikaroo.ui.
     }
 
     override suspend fun me(bearer: String): MeResponse {
-        val data = apollo.query(CurrentUserAndAccessQuery()).execute().requireData()
+        val data = apollo.query(CurrentUserAndAccessQuery())
+            .addHttpHeader("Authorization", bearer)
+            .execute()
+            .requireData()
         val user = data.me ?: throw apiFailure("UNAUTHENTICATED", "The current session is no longer valid")
         val access = data.myAccess
         return MeResponse(

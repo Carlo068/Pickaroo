@@ -1,5 +1,6 @@
 package com.example.pikaroo.ui.shop
 
+import android.content.Context
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.test.assertTextContains
@@ -9,6 +10,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.core.app.ApplicationProvider
+import com.example.pikaroo.R
 import com.example.pikaroo.ui.home.view.HomeView
 import com.example.pikaroo.ui.products.data.ProductsRepository
 import com.example.pikaroo.ui.products.model.Product
@@ -69,14 +72,16 @@ class ShopSelectionFlowTest {
             compose.onAllNodesWithTag(CatalogStoreSelectorTestTags.HOME_PICKER).fetchSemanticsNodes().isNotEmpty()
         }
         compose.waitUntil(10_000) { shops.selectedShopId() == "store-1" }
-        compose.onNodeWithTag(CatalogStoreSelectorTestTags.HOME_PICKER).assertTextContains("Pickaroo Centro")
+        compose.onNodeWithTag(CatalogStoreSelectorTestTags.HOME_PICKER).assertTextContains("Pickaroo Centro", substring = true)
         assertEquals("Catalog requests use the selected store", "store-1", products.requestedShopIds.last())
 
         cartItemCount.intValue = 1
         compose.onNodeWithTag(CatalogStoreSelectorTestTags.HOME_PICKER).performClick()
         compose.onNodeWithTag(CatalogStoreSelectorTestTags.option("store-2")).performClick()
-        compose.onNodeWithText("Clear cart and change").assertExists()
-        compose.onNodeWithText("Clear cart and change").performClick()
+        val confirmLabel = ApplicationProvider.getApplicationContext<Context>()
+            .getString(R.string.shop_picker_change_cart_confirm)
+        compose.onNodeWithText(confirmLabel).assertExists()
+        compose.onNodeWithText(confirmLabel).performClick()
 
         compose.waitUntil(10_000) { shops.selectedShopId() == "store-2" }
         assertEquals(1, clearedCartCount)

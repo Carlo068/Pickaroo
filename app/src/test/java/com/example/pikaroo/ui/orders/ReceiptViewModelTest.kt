@@ -22,6 +22,7 @@ internal fun receiptOrder(id: String = "order_1001", date: String = "2026-10-20T
 private class ReceiptRepository : OrdersRepository {
     var saved = listOf(receiptOrder())
     var fail = false
+    var cancelFailure: Exception? = null
     var created = 0
     var cancelled = 0
     override val supportsCancel = true
@@ -35,6 +36,7 @@ private class ReceiptRepository : OrdersRepository {
     override suspend fun driverLocation(id: String): DriverLocationDto? = null
     override suspend fun cancel(id: String): OrderDto {
         cancelled++
+        cancelFailure?.let { throw it }
         return saved.first { it.id == id }.copy(status = OrderStatus.CANCELLED)
             .also { updated -> saved = listOf(updated) }
     }
@@ -88,5 +90,21 @@ class ReceiptViewModelTest {
         assertEquals(1, repository.cancelled)
         assertEquals(OrderStatus.CANCELLED, model.state.value.order?.status)
         assertFalse(model.canCancel && model.state.value.order?.status == OrderStatus.PLACED)
+    }
+
+    @Test fun `a stale cancellation refreshes the accepted order and explains the conflict`() = runTest {
+        val repository = ReceiptRepository()
+        val model = ReceiptViewModel("order_1001", repository)
+        runCurrent()
+        repository.saved = listOf(receiptOrder().copy(status = OrderStatus.ACCEPTED))
+        repository.cancelFailure = MockErrors.conflict("ORDER_CANCEL_DENIED")
+
+        model.cancel()
+        runCurrent()
+
+        assertEquals(OrderStatus.ACCEPTED, model.state.value.order?.status)
+        assertEquals(UiText.Res(R.string.order_cancel_too_late), model.state.value.cancelError)
+        assertTrue(model.state.value.cancelBlocked)
+        assertFalse(model.state.value.isCancelling)
     }
 }

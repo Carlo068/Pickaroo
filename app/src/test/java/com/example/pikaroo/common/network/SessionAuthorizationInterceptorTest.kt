@@ -5,6 +5,8 @@ import com.example.pikaroo.ui.auth.data.SessionRepository
 import com.example.pikaroo.ui.auth.model.LoginResponse
 import com.example.pikaroo.ui.auth.model.RoleAssignment
 import com.example.pikaroo.ui.auth.model.UserDto
+import com.apollographql.apollo.api.http.HttpMethod
+import com.apollographql.apollo.api.http.HttpRequest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -27,6 +29,22 @@ class SessionAuthorizationInterceptorTest {
 
         session.save(loginResponse("refreshed-token"))
         assertEquals("Bearer refreshed-token", interceptor.authorizationHeader())
+    }
+
+    @Test
+    fun explicitOperationAuthorizationTakesPrecedenceOverPersistedSession() {
+        val session = SessionRepository(InMemoryStringStore())
+        session.save(loginResponse("stale-token"))
+        val interceptor = SessionAuthorizationInterceptor(session)
+        val request = HttpRequest.Builder(HttpMethod.Post, "https://api.example.test/graphql")
+            .addHeader("Authorization", "Bearer just-refreshed-token")
+            .build()
+
+        val headers = interceptor.addSessionAuthorization(request).headers
+            .filter { it.name.equals("Authorization", ignoreCase = true) }
+
+        assertEquals(1, headers.size)
+        assertEquals("Bearer just-refreshed-token", headers.single().value)
     }
 
     private fun loginResponse(accessToken: String) = LoginResponse(

@@ -7,18 +7,23 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -30,8 +35,10 @@ import coil.compose.AsyncImagePainter
 import coil.compose.SubcomposeAsyncImage
 import coil.compose.SubcomposeAsyncImageContent
 import com.example.pikaroo.ui.products.model.Product
+import com.example.pikaroo.ui.cart.model.ComboDto
 import com.example.pikaroo.ui.products.model.ALL_CATEGORIES
 import com.example.pikaroo.ui.products.model.FAVORITES_CATEGORY
+import com.example.pikaroo.ui.products.model.isAvailableForPurchase
 import com.example.pikaroo.ui.products.viewmodel.ProductsViewModel
 import com.example.pikaroo.ui.theme.PikarooBackground
 import com.example.pikaroo.ui.theme.PikarooOrange
@@ -42,16 +49,48 @@ import androidx.compose.ui.res.pluralStringResource
 import com.example.pikaroo.common.ui.EmptyState
 import com.example.pikaroo.common.ui.ErrorState
 import com.example.pikaroo.common.ui.LoadingState
+import com.example.pikaroo.common.text.asString
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.collect
 
 @Composable
 fun ProductsView(
     viewModel: ProductsViewModel = viewModel(factory = ProductsViewModel.Factory),
     onAddToCart: (Product) -> Unit = {},
-    onToggleFavorite: (Product) -> Unit = {}
+    onToggleFavorite: (Product) -> Unit = {},
+    onOpenProduct: (String) -> Unit = {},
+    onOpenBundle: (String) -> Unit = {},
 ) {
     val state = viewModel.state
+    val searchActive = state.searchQuery.isNotBlank()
+    val searchCandidates = if (searchActive) state.searchResults else state.filteredProducts
+    val visibleProducts = searchCandidates.filter { product ->
+        when (state.selectedCategory) {
+            ALL_CATEGORIES -> true
+            FAVORITES_CATEGORY -> product.id in state.favoriteProductIds
+            else -> product.category == state.selectedCategory
+        }
+    }
+    val visiblePackages = state.packages.filter { bundle ->
+        !searchActive || bundle.name.contains(state.searchQuery, ignoreCase = true) ||
+            bundle.description.contains(state.searchQuery, ignoreCase = true) ||
+            bundle.items.any { it.productName.contains(state.searchQuery, ignoreCase = true) }
+    }
     val categories = if (state.favoriteProductIds.isEmpty()) state.categories else {
         listOf(ALL_CATEGORIES, FAVORITES_CATEGORY) + state.categories.drop(1)
+    }
+    val productGridState = rememberLazyGridState()
+
+    LaunchedEffect(productGridState, visibleProducts.size, state.products.size, state.hasMoreProducts, state.hasMoreSearchResults, state.selectedCategory, state.searchQuery) {
+        snapshotFlow { productGridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
+            .distinctUntilChanged()
+            .collect { lastVisibleIndex ->
+                val remainingItems = visibleProducts.size - (lastVisibleIndex ?: -1) - 1
+                val hasMore = if (searchActive) state.hasMoreSearchResults else state.hasMoreProducts
+                if (hasMore && (visibleProducts.isEmpty() || remainingItems <= 4)) {
+                    viewModel.loadMoreProducts()
+                }
+            }
     }
 
     Column(
@@ -68,11 +107,24 @@ fun ProductsView(
             selectedStoreId = state.selectedStoreId,
             onSelect = viewModel::selectStore
         )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        OutlinedTextField(
+            value = state.searchQuery,
+            onValueChange = { viewModel.searchProducts(it) },
+            modifier = Modifier.fillMaxWidth().testTag("catalog-search"),
+            placeholder = { Text(stringResource(R.string.home_search_placeholder)) },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+            singleLine = true,
+            shape = RoundedCornerShape(28.dp),
+        )
         
         // Header
         Column(modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = state.products.firstOrNull { it.id == state.selectedProductId }?.name
+                    ?: state.catalogGroups.firstOrNull { it.id == state.selectedCollectionId }?.name
                     ?: state.portfolios.firstOrNull { it.collectionId == state.selectedCollectionId }?.name
                     ?: stringResource(R.string.products_title),
                 fontSize = 32.sp,
@@ -117,11 +169,24 @@ fun ProductsView(
             }
         }
 
+        if (visiblePackages.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.product_detail_store_bundles),
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(8.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(visiblePackages, key = { "bundle-${it.id}" }) { bundle ->
+                    BundleCatalogCard(bundle = bundle, onClick = { onOpenBundle(bundle.id) })
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+
         Spacer(modifier = Modifier.height(16.dp))
 
         // Product Counter
         Text(
-            text = pluralStringResource(R.plurals.products_count, state.filteredProducts.size, state.filteredProducts.size),
+            text = pluralStringResource(R.plurals.products_count, visibleProducts.size, visibleProducts.size),
             fontSize = 14.sp,
             color = PikarooTextGray,
             fontWeight = FontWeight.Medium
@@ -130,35 +195,60 @@ fun ProductsView(
         Spacer(modifier = Modifier.height(16.dp))
 
         // Grid
-        if (state.isLoading) {
+        if (state.isLoading || state.isSearching) {
             LoadingState(modifier = Modifier.weight(1f).fillMaxWidth())
+        } else if (searchActive && state.searchError != null) {
+            ErrorState(
+                message = state.searchError,
+                onRetry = { viewModel.searchProducts(state.searchQuery, force = true) },
+                modifier = Modifier.weight(1f).fillMaxWidth()
+            )
         } else if (state.error != null) {
             ErrorState(
                 message = state.error,
                 onRetry = viewModel::retry,
                 modifier = Modifier.weight(1f).fillMaxWidth()
             )
-        } else if (state.filteredProducts.isEmpty()) {
+        } else if (visibleProducts.isEmpty() && !(searchActive && visiblePackages.isNotEmpty())) {
             EmptyState(
-                title = stringResource(if (state.products.isEmpty()) R.string.home_products_empty else R.string.home_products_no_results),
-                message = stringResource(if (state.products.isEmpty()) R.string.home_products_empty_hint else R.string.home_products_no_results_hint),
-                search = state.products.isNotEmpty(),
+                title = stringResource(if (!searchActive && state.products.isEmpty()) R.string.home_products_empty else R.string.home_products_no_results),
+                message = stringResource(if (!searchActive && state.products.isEmpty()) R.string.home_products_empty_hint else R.string.home_products_no_results_hint),
+                search = searchActive || state.products.isNotEmpty(),
                 modifier = Modifier.weight(1f).fillMaxWidth()
             )
+        } else if (visibleProducts.isEmpty()) {
+            Spacer(modifier = Modifier.weight(1f))
         } else {
             LazyVerticalGrid(
+                state = productGridState,
                 columns = GridCells.Fixed(2),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 contentPadding = PaddingValues(bottom = 24.dp)
             ) {
-                items(state.filteredProducts) { product ->
+                items(visibleProducts) { product ->
                     ProductCard(
                         product = product,
                         isFavorite = product.id in state.favoriteProductIds,
                         onToggleFavorite = { onToggleFavorite(product) },
-                        onAdd = { onAddToCart(product) }
+                        onAdd = { onAddToCart(product) },
+                        onOpen = { onOpenProduct(product.id) },
                     )
+                }
+                if (state.isLoadingMoreProducts) {
+                    item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                        CircularProgressIndicator(modifier = Modifier.padding(12.dp).size(24.dp))
+                    }
+                }
+                state.paginationError?.let { error ->
+                    item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(error.asString(), color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
+                            TextButton(onClick = viewModel::loadMoreProducts) {
+                                Text(stringResource(R.string.common_retry))
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -170,13 +260,15 @@ fun ProductCard(
     product: Product,
     isFavorite: Boolean = false,
     onToggleFavorite: () -> Unit = {},
-    onAdd: () -> Unit = {}
+    onAdd: () -> Unit = {},
+    onOpen: () -> Unit = {},
 ) {
-    val outOfStock = product.stock == 0
+    val outOfStock = !isAvailableForPurchase(product.stock)
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .height(310.dp),
+            .height(310.dp)
+            .clickable(onClick = onOpen),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -219,11 +311,11 @@ fun ProductCard(
                     }
                     product.stock?.let { stock ->
                         Text(
-                            text = if (stock == 0) stringResource(R.string.product_out_of_stock)
+                            text = if (stock <= 0) stringResource(R.string.product_out_of_stock)
                             else stringResource(R.string.product_stock_count, stock),
                             fontSize = 12.sp,
                             color = when {
-                                stock == 0 -> MaterialTheme.colorScheme.error
+                                stock <= 0 -> MaterialTheme.colorScheme.error
                                 stock < 10 -> PikarooOrange
                                 else -> PikarooTextGray
                             }
@@ -239,6 +331,9 @@ fun ProductCard(
                             textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough
                         )
                     }
+                }
+                if (product.stock == null) {
+                    Text(stringResource(R.string.product_availability_unconfirmed), fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
                 }
             }
 
@@ -267,13 +362,43 @@ fun ProductCard(
                     .padding(8.dp)
                     .size(36.dp)
                     .background(PikarooOrange, CircleShape)
+                    .testTag("product-add-${product.id}")
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,
-                    contentDescription = if (outOfStock) stringResource(R.string.product_out_of_stock_named, product.name)
-                    else stringResource(R.string.product_add_description, product.name),
+                    contentDescription = when {
+                        product.stock == null -> stringResource(R.string.product_availability_unconfirmed_named, product.name)
+                        outOfStock -> stringResource(R.string.product_out_of_stock_named, product.name)
+                        else -> stringResource(R.string.product_add_description, product.name)
+                    },
                     tint = Color.White,
                     modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BundleCatalogCard(bundle: ComboDto, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier.width(230.dp).height(106.dp).clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        Row(Modifier.fillMaxSize().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            ProductImage(bundle.imageUrl, bundle.name, Modifier.size(76.dp).clip(RoundedCornerShape(12.dp)))
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text(bundle.name, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                Text(formatMxn(bundle.price), color = PikarooOrange, fontWeight = FontWeight.Bold)
+                Text(
+                    text = if (isAvailableForPurchase(bundle.availableStock)) {
+                        stringResource(R.string.product_stock_count, bundle.availableStock!!)
+                    } else if (bundle.availableStock == null) stringResource(R.string.product_availability_unconfirmed)
+                    else stringResource(R.string.product_out_of_stock),
+                    color = if (isAvailableForPurchase(bundle.availableStock)) PikarooTextGray else MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
                 )
             }
         }
