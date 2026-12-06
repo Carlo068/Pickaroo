@@ -29,7 +29,7 @@ class MockAuthServiceInstrumentedTest {
         val response = newService().login(LoginRequest("driver1@pickaroo.test", "demo1234"))
 
         assertEquals("user_5", response.user.id)
-        assertTrue("delivery:accept" in response.permissions)
+        assertTrue("orders:deliver" in response.permissions)
     }
 
     @Test
