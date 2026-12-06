@@ -65,11 +65,13 @@ class GraphQlOrdersRepository(
 
     private fun Error.toHttpException(): HttpException {
         val code = extensions?.get("code")?.toString()?.uppercase(Locale.ROOT) ?: "GRAPHQL_ERROR"
-        val status = when (code) {
-            "UNAUTHENTICATED", "INVALID_REFRESH_TOKEN", "REFRESH_TOKEN_REUSED" -> 401
-            "FORBIDDEN", "PERMISSION_REQUIRED" -> 403
-            "NOT_FOUND" -> 404
-            "SERVICE_UNAVAILABLE" -> 503
+        val reason = extensions?.get("reason")?.toString()?.uppercase(Locale.ROOT)
+        val status = when {
+            code == "FORBIDDEN" && reason == "ORDER_CANCEL_DENIED" -> 409
+            code in setOf("UNAUTHENTICATED", "INVALID_REFRESH_TOKEN", "REFRESH_TOKEN_REUSED") -> 401
+            code in setOf("FORBIDDEN", "PERMISSION_REQUIRED") -> 403
+            code == "NOT_FOUND" -> 404
+            code == "SERVICE_UNAVAILABLE" -> 503
             else -> 400
         }
         return apiFailure(code, message, status)
