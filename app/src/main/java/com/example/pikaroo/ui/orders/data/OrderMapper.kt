@@ -31,7 +31,7 @@ fun OrderDetails.toOrderDto(): OrderDto {
         subtotal = subtotal,
         deliveryFee = deliveryFee,
         total = total,
-        pickup = null,
+        pickup = pickupSlotStart?.toString()?.let { com.example.pikaroo.ui.orders.model.PickupDto(it) },
         delivery = address?.let {
             DeliveryDto(
                 address = listOf(it.street, it.city).filter(String::isNotBlank).joinToString(", "),

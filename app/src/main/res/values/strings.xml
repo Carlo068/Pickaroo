@@ -296,8 +296,14 @@
     <string name="checkout_method_selected">Selected</string>
     <string name="checkout_method_pickup_hint">Collect at the branch</string>
     <string name="checkout_method_delivery_hint">Home delivery</string>
-    <string name="checkout_pickup_info">Pickaroo Centro · Sample time slot: within an hour</string>
+    <string name="checkout_pickup_info">Choose when you want to pick up your order.</string>
     <string name="checkout_pickup_payment">Pay in store · pending</string>
+    <string name="checkout_pickup_slots_title">Pickup time</string>
+    <string name="checkout_pickup_slots_loading">Loading available times…</string>
+    <string name="checkout_pickup_slots_empty">No pickup times are available in the next three days.</string>
+    <string name="checkout_pickup_slots_error">Pickup times could not be loaded. Try again.</string>
+    <string name="checkout_pickup_slot_remaining">Available places: %1$d</string>
+    <string name="checkout_pickup_slot_full">That pickup time just filled up. Choose another time.</string>
     <string name="checkout_delivery_payment">Pay on delivery · pending</string>
     <string name="checkout_address_label">Delivery address</string>
     <string name="checkout_address_placeholder">Street, number, neighborhood and city</string>

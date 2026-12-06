@@ -125,6 +125,7 @@ fun TabsScaffold(
                     onOpenLastOrder = { nestedNavController.navigate(AppRoute.Receipt.create("latest")) { launchSingleTop = true } },
                     isSaving = placeState.isSaving,
                     saveError = placeState.error,
+                    pickupSlotConflict = placeState.pickupSlotConflict,
                     updatedQuoteTotal = placeState.updatedQuoteTotal,
                     onConfirmOrder = { delivery ->
                         val snapshot = cartState

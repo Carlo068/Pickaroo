@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.platform.testTag
@@ -30,6 +31,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import com.example.pikaroo.ui.cart.view.CartIconButton
 import com.example.pikaroo.ui.theme.PikarooTheme
 import com.example.pikaroo.ui.order.viewmodel.OrderViewModel
@@ -45,15 +50,19 @@ fun OrderView(
     cart: CartUiState = CartUiState(),
     isSaving: Boolean = false,
     saveError: UiText? = null,
+    pickupSlotConflict: Boolean = false,
     updatedQuoteTotal: Money? = null,
     onLookupOrder: (() -> Unit)? = null,
     onOpenLastOrder: (() -> Unit)? = null,
     onConfirmOrder: ((OrderState) -> Unit)? = null,
     onDeliveryMethodSelected: (DeliveryMethod) -> Unit = {},
     onOpenCart: () -> Unit = {},
-    viewModel: OrderViewModel = viewModel()
+    viewModel: OrderViewModel = viewModel(factory = OrderViewModel.Factory)
 ) {
     val state = viewModel.state
+    LaunchedEffect(pickupSlotConflict) {
+        if (pickupSlotConflict) viewModel.refreshPickupSlots(clearSelection = true)
+    }
     var showReview by rememberSaveable { mutableStateOf(false) }
     if (showReview && state.canReview(cart)) {
         AlertDialog(
@@ -182,6 +191,46 @@ fun OrderView(
                 if (state.method == DeliveryMethod.PICKUP) {
                     Text(stringResource(R.string.checkout_pickup_info))
                     Text(stringResource(R.string.checkout_pickup_payment))
+                    if (state.pickupSlotRequired) {
+                        Spacer(Modifier.height(12.dp))
+                        Text(stringResource(R.string.checkout_pickup_slots_title), style = MaterialTheme.typography.titleMedium)
+                        when {
+                            viewModel.isLoadingPickupSlots -> Text(stringResource(R.string.checkout_pickup_slots_loading))
+                            viewModel.pickupSlotsFailed -> {
+                                Text(stringResource(R.string.checkout_pickup_slots_error), color = MaterialTheme.colorScheme.error)
+                                TextButton(onClick = { viewModel.refreshPickupSlots(clearSelection = true) }) {
+                                    Text(stringResource(R.string.common_retry))
+                                }
+                            }
+                            viewModel.pickupAvailability.slots.isEmpty() -> Text(
+                                stringResource(R.string.checkout_pickup_slots_empty),
+                                modifier = Modifier.testTag("pickup_slots_empty"),
+                            )
+                            else -> viewModel.pickupAvailability.slots.forEachIndexed { index, slot ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth()
+                                        .testTag("pickup_slot_$index")
+                                        .clickable(enabled = slot.available) { viewModel.selectPickupSlot(slot) }
+                                        .padding(vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    RadioButton(
+                                        selected = state.pickupSlotStart == slot.startsAt,
+                                        enabled = slot.available,
+                                        onClick = { viewModel.selectPickupSlot(slot) },
+                                    )
+                                    Column {
+                                        Text(formatPickupSlot(slot.startsAt, viewModel.pickupAvailability.timeZone), color = if (slot.available) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(
+                                            stringResource(R.string.checkout_pickup_slot_remaining, slot.remaining),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = if (slot.available) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 } else if (state.method == DeliveryMethod.DELIVERY) {
                     Text(stringResource(R.string.checkout_delivery_payment))
                     Spacer(Modifier.height(12.dp))
@@ -226,7 +275,7 @@ fun OrderView(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp)
                         .testTag("checkout_review")
                 ) { Text(if (isSaving) stringResource(R.string.checkout_saving) else stringResource(R.string.checkout_review_button)) }
-                saveError?.let { Text(it.asString(), color = MaterialTheme.colorScheme.error) }
+                saveError?.let { Text(it.asString(), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("checkout_save_error")) }
                 onLookupOrder?.let { open ->
                     TextButton(onClick = open, enabled = !isSaving) { Text(stringResource(R.string.checkout_lookup_qr)) }
                 }
@@ -237,6 +286,11 @@ fun OrderView(
         }
     }
 }
+
+private fun formatPickupSlot(value: String, timeZone: String): String = runCatching {
+    DateTimeFormatter.ofPattern("EEE, d MMM · HH:mm", Locale.getDefault())
+        .format(Instant.parse(value).atZone(ZoneId.of(timeZone)))
+}.getOrDefault(value)
 
 @Composable
 fun DeliveryMethodCard(

@@ -6,6 +6,14 @@ query CatalogStores {
   stores(activeOnly: true) { id name }
 }
 
+query PickupSlots($storeId: ID!, $days: Int = 3) {
+  pickupSlots(storeId: $storeId, days: $days) {
+    configured
+    timeZone
+    slots { startsAt endsAt capacity remaining available }
+  }
+}
+
 query CatalogProducts($storeId: ID) {
   products(storeId: $storeId, activeOnly: true, limit: 100, offset: 0) {
     id
@@ -165,6 +173,7 @@ mutation CheckoutCart($input: CheckoutCartInput!) {
     number
     user { id }
     mode
+    pickupSlotStart
     store { id name address { street city lat lng } }
     deliveryAddress { street city lat lng }
     status
