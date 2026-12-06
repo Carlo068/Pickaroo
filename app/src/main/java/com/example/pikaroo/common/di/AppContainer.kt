@@ -47,6 +47,8 @@ import com.example.pikaroo.ui.user.data.UserRepository
 import com.example.pikaroo.ui.user.data.ApiUserRepository
 import com.example.pikaroo.ui.user.data.SavedAddressRepository
 import com.example.pikaroo.ui.user.data.GraphQlSavedAddressRepository
+import com.example.pikaroo.ui.user.data.ShoppingListRepository
+import com.example.pikaroo.ui.user.data.GraphQlShoppingListRepository
 
 /**
  * Único lugar donde se crean los repositorios. Para agregar uno: interfaz en
@@ -113,6 +115,10 @@ class AppContainer(
 
     val savedAddressRepository: SavedAddressRepository by lazy {
         GraphQlSavedAddressRepository(apolloClient, authorizedCalls, sessionRepository)
+    }
+
+    val shoppingListRepository: ShoppingListRepository by lazy {
+        GraphQlShoppingListRepository(apolloClient, authorizedCalls, sessionRepository)
     }
 
     val ordersRepository: OrdersRepository by lazy {

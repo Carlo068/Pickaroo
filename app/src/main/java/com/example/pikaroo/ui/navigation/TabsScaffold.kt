@@ -179,7 +179,10 @@ fun TabsScaffold(
                         nestedNavController.navigate(AppRoute.Tracking.create(orderId)) { launchSingleTop = true }
                     },
                     cartItemCount = cartState.itemCount,
-                    onOpenCart = openCart
+                    onOpenCart = openCart,
+                    cartStoreId = cartState.storeId,
+                    cartStoreName = cartState.storeName,
+                    onCartUpdated = { cartViewModel.refresh() },
                 )
             }
 

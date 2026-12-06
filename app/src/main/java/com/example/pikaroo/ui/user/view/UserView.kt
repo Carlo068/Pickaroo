@@ -12,7 +12,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,6 +44,7 @@ import com.example.pikaroo.ui.cart.view.CartIconButton
 import com.example.pikaroo.ui.theme.PikarooOrange
 import com.example.pikaroo.ui.theme.PikarooTheme
 import com.example.pikaroo.ui.user.viewmodel.UserViewModel
+import com.example.pikaroo.ui.user.viewmodel.ShoppingListsViewModel
 import com.example.pikaroo.ui.user.model.UserState
 import com.example.pikaroo.ui.auth.model.MeResponse
 import com.example.pikaroo.ui.auth.model.UserDto
@@ -56,7 +56,6 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import androidx.compose.ui.res.stringResource
 import com.example.pikaroo.R
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.annotation.StringRes
 import com.example.pikaroo.common.text.asString
@@ -89,8 +88,14 @@ fun UserView(
     onOpenNotification: (String, String) -> Unit = { _, _ -> },
     cartItemCount: Int = 0,
     onOpenCart: () -> Unit = {},
+    cartStoreId: String? = null,
+    cartStoreName: String? = null,
+    onCartUpdated: () -> Unit = {},
     viewModel: UserViewModel = viewModel(factory = UserViewModel.Factory)
 ) {
+    val shoppingListsViewModel: ShoppingListsViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+        factory = ShoppingListsViewModel.Factory
+    )
     val context = LocalContext.current
     val activity = context.findFragmentActivity()
     val biometricPrompt = remember(activity, viewModel) {
@@ -163,7 +168,11 @@ fun UserView(
         onRefreshNotifications = viewModel::refreshNotifications,
         onLoadMoreNotifications = viewModel::loadMoreNotifications,
         cartItemCount = cartItemCount,
-        onOpenCart = onOpenCart
+        onOpenCart = onOpenCart,
+        cartStoreId = cartStoreId,
+        cartStoreName = cartStoreName,
+        onCartUpdated = onCartUpdated,
+        shoppingListsViewModel = shoppingListsViewModel,
     )
 }
 
@@ -192,7 +201,11 @@ fun UserContent(
     onRefreshNotifications: () -> Unit = {},
     onLoadMoreNotifications: () -> Unit = {},
     cartItemCount: Int = 0,
-    onOpenCart: () -> Unit = {}
+    onOpenCart: () -> Unit = {},
+    cartStoreId: String? = null,
+    cartStoreName: String? = null,
+    onCartUpdated: () -> Unit = {},
+    shoppingListsViewModel: ShoppingListsViewModel? = null,
 ) {
     val biometricLabel = stringResource(R.string.user_biometric_title)
     if (state.showLanguageDialog) {
@@ -407,93 +420,13 @@ fun UserContent(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Section Header
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Outlined.FavoriteBorder,
-                    contentDescription = null,
-                    tint = Color(0xFFF15A24)
+            shoppingListsViewModel?.let {
+                ShoppingListsSection(
+                    cartStoreId = cartStoreId,
+                    cartStoreName = cartStoreName,
+                    onCartUpdated = onCartUpdated,
+                    viewModel = it,
                 )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.user_lists_title),
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-            Text(
-                text = stringResource(R.string.user_lists_subtitle),
-                color = Color.Gray,
-                fontSize = 14.sp,
-                modifier = Modifier.padding(start = 32.dp)
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Shopping List Card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(
-                                text = stringResource(R.string.user_list_weekly_name),
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = pluralStringResource(R.plurals.user_list_products_count, 3, 3),
-                                color = Color.Gray,
-                                fontSize = 12.sp
-                            )
-                        }
-                        IconButton(onClick = { }) {
-                            Icon(Icons.Default.Delete, contentDescription = null, tint = Color(0xFFE57373))
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-                    HorizontalDivider()
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    ShoppingListItem(stringResource(R.string.user_list_item_apples), stringResource(R.string.user_list_category_fruit), "$2.99")
-                    ShoppingListItem(stringResource(R.string.user_list_item_bread), stringResource(R.string.user_list_category_bakery), "$3.50")
-                    ShoppingListItem(stringResource(R.string.user_list_item_milk), stringResource(R.string.user_list_category_dairy), "$1.99")
-
-                    Spacer(modifier = Modifier.height(16.dp))
-                    HorizontalDivider()
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(text = stringResource(R.string.user_list_total), fontWeight = FontWeight.Medium)
-                        Text(text = "$8.48", fontWeight = FontWeight.Bold)
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Button(
-                        onClick = { },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00C853)),
-                        shape = RoundedCornerShape(8.dp),
-                        contentPadding = PaddingValues(vertical = 12.dp)
-                    ) {
-                        Icon(Icons.Default.ShoppingCart, contentDescription = null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = stringResource(R.string.user_list_add_all))
-                    }
-                }
             }
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -754,31 +687,6 @@ private fun formatNotificationTime(value: String): String = runCatching {
     Instant.parse(value).atZone(ZoneId.systemDefault())
         .format(DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.getDefault()))
 }.getOrDefault(value)
-
-@Composable
-fun ShoppingListItem(name: String, category: String, price: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Surface(
-            modifier = Modifier.size(48.dp),
-            shape = RoundedCornerShape(8.dp),
-            color = Color(0xFFF5F5F5)
-        ) {
-            // Placeholder for product image
-            Icon(Icons.Default.ShoppingCart, contentDescription = null, modifier = Modifier.padding(12.dp), tint = Color.LightGray)
-        }
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = name, fontWeight = FontWeight.Medium, fontSize = 14.sp)
-            Text(text = category, color = Color.Gray, fontSize = 12.sp)
-        }
-        Text(text = price, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-    }
-}
 
 @Preview(showBackground = true)
 @Composable
