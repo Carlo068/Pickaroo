@@ -13,8 +13,9 @@ import org.junit.Test
 
 class AppContainerTest {
 
-    private fun container(useMockApi: Boolean) = AppContainer(
+    private fun container(useMockApi: Boolean, useRemoteAuth: Boolean = true) = AppContainer(
         useMockApi = useMockApi,
+        useRemoteAuth = useRemoteAuth,
         sessionStore = InMemoryStringStore(),
         mockApiFactory = { MockPickarooApi(MockStore(FileSeedSource(), InMemoryStringStore())) }
     )
@@ -41,8 +42,13 @@ class AppContainerTest {
     }
 
     @Test
-    fun `auth api follows the flag`() {
-        assertTrue(container(useMockApi = true).authApi is MockAuthService)
+    fun `auth api always uses the shared backend identity`() {
+        assertTrue(container(useMockApi = true).authApi is RemoteAuthApi)
         assertTrue(container(useMockApi = false).authApi is RemoteAuthApi)
+    }
+
+    @Test
+    fun `isolated test configuration uses mock authentication`() {
+        assertTrue(container(useMockApi = true, useRemoteAuth = false).authApi is MockAuthService)
     }
 }

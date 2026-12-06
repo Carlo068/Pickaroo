@@ -97,7 +97,7 @@ trap cleanup_test_runner EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-printf 'Running instrumentation on %s with the mock-backed debug build (Gradle workers: %s).\n' "$SERIAL" "$GRADLE_MAX_WORKERS"
+printf 'Running instrumentation on %s with the isolated mock-backed qa build (Gradle workers: %s).\n' "$SERIAL" "$GRADLE_MAX_WORKERS"
 cd "$REPO_ROOT"
-./gradlew :app:connectedDebugAndroidTest -Pandroid.injected.device.serial="$SERIAL" \
+./gradlew :app:connectedQaAndroidTest -Pandroid.injected.device.serial="$SERIAL" \
     --max-workers="$GRADLE_MAX_WORKERS" "$@" --console=plain

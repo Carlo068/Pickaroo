@@ -15,6 +15,7 @@ import com.example.pikaroo.common.preferences.StringStore
 import com.example.pikaroo.ui.auth.data.AuthorizedCalls
 import com.example.pikaroo.ui.auth.data.SessionRepository
 import com.example.pikaroo.ui.auth.network.AuthApi
+import com.example.pikaroo.ui.auth.network.MockAuthService
 import com.example.pikaroo.ui.auth.network.MockAuthenticator
 import com.example.pikaroo.ui.auth.network.RemoteAuthApi
 import com.example.pikaroo.ui.driver.data.ApiDriverRepository
@@ -45,6 +46,7 @@ import com.example.pikaroo.ui.user.data.ApiUserRepository
  */
 class AppContainer(
     private val useMockApi: Boolean = BuildConfig.USE_MOCK_API,
+    private val useRemoteAuth: Boolean = BuildConfig.USE_REMOTE_AUTH,
     private val sessionStore: StringStore,
     mockApiFactory: () -> MockPickarooApi
 ) {
@@ -95,9 +97,12 @@ class AppContainer(
     }
 
     val authApi: AuthApi by lazy {
-        // Customer identity and sessions are shared between Android and web. Even debug
-        // builds must use the same backend account instead of creating local mock users.
-        RemoteAuthApi(apolloClient)
+        if (useRemoteAuth) {
+            // Customer identity and sessions are shared between Android and web.
+            RemoteAuthApi(apolloClient)
+        } else {
+            MockAuthService(mockApi)
+        }
     }
 
     val productsRepository: ProductsRepository by lazy {
