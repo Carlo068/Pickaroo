@@ -23,5 +23,11 @@ data class UserState(
     val currentPassword: String = "",
     val newPassword: String = "",
     val passwordChanged: Boolean = false,
-    val emailChangeRequested: Boolean = false
+    val emailChangeRequested: Boolean = false,
+    val biometricEnabled: Boolean = false,
+    val biometricDisablePromptPending: Boolean = false,
+    val biometricDisablePromptRequestId: Int = 0,
+    val isDisablingBiometric: Boolean = false,
+    val biometricError: UiText? = null,
+    val requiresPasswordSignIn: Boolean = false
 )

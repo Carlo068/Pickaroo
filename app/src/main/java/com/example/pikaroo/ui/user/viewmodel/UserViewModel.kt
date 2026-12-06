@@ -14,6 +14,8 @@ import com.example.pikaroo.common.locale.AppCompatLanguageStore
 import com.example.pikaroo.common.locale.AppLanguage
 import com.example.pikaroo.common.locale.AppLanguageStore
 import com.example.pikaroo.common.text.UiText
+import com.example.pikaroo.common.preferences.BiometricCredentialStore
+import com.example.pikaroo.ui.auth.data.SessionRepository
 import com.example.pikaroo.ui.auth.data.SessionExpiredException
 import com.example.pikaroo.ui.user.data.UserRepository
 import com.example.pikaroo.ui.user.model.UserState
@@ -22,12 +24,18 @@ import retrofit2.HttpException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import android.util.Log
+import javax.crypto.Cipher
 
 class UserViewModel(
     private val repository: UserRepository,
-    private val languages: AppLanguageStore = AppCompatLanguageStore()
+    private val languages: AppLanguageStore = AppCompatLanguageStore(),
+    private val biometricStore: BiometricCredentialStore? = null,
+    private val sessionRepository: SessionRepository? = null
 ) : ViewModel() {
-    var state by mutableStateOf(UserState(language = languages.current()))
+    var state by mutableStateOf(UserState(
+        language = languages.current(),
+        biometricEnabled = biometricStore?.let { it.isEnabled() && it.isAvailable() } == true
+    ))
         private set
 
     init { refresh() }
@@ -53,6 +61,73 @@ class UserViewModel(
     /** The language can also change in the system settings while this ViewModel lives on. */
     fun refreshLanguage() {
         state = state.copy(language = languages.current())
+    }
+
+    /** Requests biometric confirmation before moving the refresh token out of the biometric vault. */
+    fun beginDisableBiometric() {
+        if (!state.biometricEnabled || state.isDisablingBiometric) return
+        state = state.copy(
+            biometricDisablePromptPending = true,
+            biometricDisablePromptRequestId = state.biometricDisablePromptRequestId + 1,
+            biometricError = null
+        )
+    }
+
+    fun prepareBiometricDisableCipher(): Cipher? {
+        if (!state.biometricDisablePromptPending) return null
+        return try {
+            biometricStore?.createDecryptionCipher()
+        } catch (_: Exception) {
+            invalidateBiometricCredential()
+            null
+        }
+    }
+
+    fun cancelBiometricDisable() {
+        state = state.copy(biometricDisablePromptPending = false)
+    }
+
+    fun completeBiometricDisable(cipher: Cipher?) {
+        if (!state.biometricDisablePromptPending || cipher == null) {
+            cancelBiometricDisable()
+            return
+        }
+        state = state.copy(biometricDisablePromptPending = false, isDisablingBiometric = true, biometricError = null)
+        viewModelScope.launch {
+            var sessionRefreshRestored = false
+            try {
+                val token = biometricStore?.decrypt(cipher).orEmpty()
+                require(token.isNotBlank()) { "Biometric credential is empty" }
+                val session = requireNotNull(sessionRepository) { "Secure session storage is unavailable" }
+                session.restoreRefreshTokenAfterBiometricDisable(token)
+                sessionRefreshRestored = true
+                requireNotNull(biometricStore) { "Biometric credential storage is unavailable" }.clear()
+                state = state.copy(isDisablingBiometric = false, biometricEnabled = false, biometricError = null)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                val credentialStillExists = biometricStore?.isEnabled() == true
+                if (sessionRefreshRestored && credentialStillExists) {
+                    runCatching { sessionRepository?.protectCurrentRefreshToken() }
+                }
+                state = state.copy(
+                    isDisablingBiometric = false,
+                    biometricEnabled = credentialStillExists,
+                    biometricError = if (credentialStillExists) UiText.Res(R.string.user_biometric_disable_error) else null
+                )
+            }
+        }
+    }
+
+    private fun invalidateBiometricCredential() {
+        runCatching { biometricStore?.clear() }
+        sessionRepository?.clear()
+        state = state.copy(
+            biometricEnabled = false,
+            biometricDisablePromptPending = false,
+            biometricError = UiText.Res(R.string.biometric_error_invalidated),
+            requiresPasswordSignIn = true
+        )
     }
 
     fun openLanguageDialog() {
@@ -132,7 +207,14 @@ class UserViewModel(
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer { UserViewModel(appContainer().userRepository) }
+            initializer {
+                val container = appContainer()
+                UserViewModel(
+                    container.userRepository,
+                    biometricStore = container.biometricCredentialStore,
+                    sessionRepository = container.sessionRepository
+                )
+            }
         }
     }
 }

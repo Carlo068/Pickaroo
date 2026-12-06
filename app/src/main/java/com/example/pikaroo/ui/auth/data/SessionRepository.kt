@@ -87,6 +87,22 @@ class SessionRepository(private val storage: StringStore) {
         cacheLoaded = true
     }
 
+    /** Moves a biometric-gated refresh token back into the encrypted session store when biometrics are disabled. */
+    @Synchronized
+    fun restoreRefreshTokenAfterBiometricDisable(refresh: String) {
+        require(refresh.isNotBlank()) { "Refresh token must not be blank" }
+        val current = session() ?: error("There is no active session to update")
+        require(current.biometricGated) { "The active session is not protected by biometrics" }
+
+        // Persist the replacement before removing the gate. A failed write leaves the original
+        // biometric session usable and never leaves the session without a refresh credential.
+        putDurably(KEY_REFRESH, refresh)
+        removeDurably(KEY_BIOMETRIC_MODE)
+        biometricRevocationToken = null
+        cached = current.copy(refreshToken = refresh, biometricGated = false)
+        cacheLoaded = true
+    }
+
     @Synchronized
     fun updateTokens(access: String, refresh: String) {
         val current = session() ?: return
