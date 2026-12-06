@@ -36,6 +36,7 @@ interface AuthApi {
     suspend fun updateCustomerProfile(name: String): com.example.pikaroo.ui.auth.model.UserDto = throw UnsupportedOperationException("Profile edit is not available in this API adapter")
     suspend fun requestCustomerEmailChange(email: String): Boolean = throw UnsupportedOperationException("Email changes are not available in this API adapter")
     suspend fun changeCustomerPassword(currentPassword: String, newPassword: String): Boolean = throw UnsupportedOperationException("Password changes are not available in this API adapter")
+    suspend fun requestPasswordRecovery(email: String): Boolean = throw UnsupportedOperationException("Password recovery is not available in this API adapter")
 }
 
 class RemoteAuthApi(apollo: ApolloClient) : AuthApi by GraphQlAuthApi(apollo) {

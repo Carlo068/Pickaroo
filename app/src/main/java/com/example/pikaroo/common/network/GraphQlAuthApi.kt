@@ -11,6 +11,7 @@ import com.example.pikaroo.graphql.generated.AuthRefreshMutation
 import com.example.pikaroo.graphql.generated.UpdateCustomerProfileMutation
 import com.example.pikaroo.graphql.generated.RequestCustomerEmailChangeMutation
 import com.example.pikaroo.graphql.generated.ChangeCustomerPasswordMutation
+import com.example.pikaroo.graphql.generated.RequestPasswordRecoveryMutation
 import com.example.pikaroo.graphql.generated.CurrentUserAndAccessQuery
 import com.example.pikaroo.graphql.generated.RegisterCustomerMutation
 import com.example.pikaroo.graphql.generated.type.CreateUserInput
@@ -88,6 +89,9 @@ class GraphQlAuthApi(private val apollo: ApolloClient) : com.example.pikaroo.ui.
 
     override suspend fun changeCustomerPassword(currentPassword: String, newPassword: String): Boolean = apollo
         .mutation(ChangeCustomerPasswordMutation(currentPassword, newPassword)).execute().requireData().changeCustomerPassword
+
+    override suspend fun requestPasswordRecovery(email: String): Boolean = apollo
+        .mutation(RequestPasswordRecoveryMutation(email.trim())).execute().requireData().requestPasswordRecovery.accepted
 
     private fun AuthLoginMutation.Login.toLoginResponse() = LoginResponse(
         access = token,

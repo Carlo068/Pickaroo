@@ -62,6 +62,12 @@ class MockAuthServiceTest {
     }
 
     @Test
+    fun `password recovery response does not reveal whether an email exists`() = runTest {
+        assertTrue(service.requestPasswordRecovery("customer1@pickaroo.test"))
+        assertTrue(service.requestPasswordRecovery("unknown@example.test"))
+    }
+
+    @Test
     fun `multi role users get the union of permissions and shop scoped roles`() = runTest {
         val response = login("owner1@pickaroo.test")
 

@@ -33,6 +33,8 @@ class MockAuthService(
 
     private val authenticator = MockAuthenticator(nowSeconds)
 
+    override suspend fun requestPasswordRecovery(email: String): Boolean = true
+
     override suspend fun register(body: RegisterRequest): RegistrationResponse = api.call {
         val name = body.name.trim()
         val email = body.email.trim().lowercase()

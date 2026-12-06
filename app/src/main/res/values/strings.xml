@@ -17,6 +17,9 @@
     <string name="login_password">Password</string>
     <string name="login_confirm_password">Confirm password</string>
     <string name="login_forgot_password">Forgot your password?</string>
+    <string name="login_recovery_email_required">Enter a valid email address first.</string>
+    <string name="login_recovery_email_sent">If a Pickaroo account can receive a recovery link at this address, we’ll send one shortly. Check your inbox and spam folder.</string>
+    <string name="login_recovery_error">We couldn’t complete the request. Check your connection and try again.</string>
     <string name="login_submit">Sign in</string>
     <string name="login_browse_catalog">Continue browsing as guest</string>
     <string name="guest_catalog_title">Explore Pikaroo</string>
