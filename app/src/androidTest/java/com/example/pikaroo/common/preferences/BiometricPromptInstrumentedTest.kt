@@ -83,7 +83,7 @@ class BiometricPromptInstrumentedTest {
     }
 
     private companion object {
-        const val TAG = "Pic102BiometricTest"
+        const val TAG = "Pic104BiometricTest"
         const val TEST_REFRESH_TOKEN = "device-test-refresh-token-never-used-with-production"
         const val ROTATED_REFRESH_TOKEN = "device-test-rotated-refresh-token-never-used-with-production"
     }
