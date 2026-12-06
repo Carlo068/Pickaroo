@@ -60,6 +60,7 @@ fun HomeView(
     cartItemCount: Int = 0,
     onOpenCart: () -> Unit = {},
     onAddToCart: (Product) -> Unit = {},
+    onOpenProduct: (Product) -> Unit = {},
     onToggleFavorite: (Product) -> Unit = {},
     showCartButton: Boolean = true,
     onClearCart: () -> Unit = {},
@@ -313,7 +314,8 @@ fun HomeView(
                             product = product,
                             isFavorite = product.id in state.favoriteProductIds,
                             onToggleFavorite = { onToggleFavorite(product) },
-                            onAdd = { onAddToCart(product) }
+                            onAdd = { onAddToCart(product) },
+                            onOpen = { onOpenProduct(product) },
                         )
                     }
                 }
@@ -333,7 +335,8 @@ fun HomeView(
                         product = product,
                         isFavorite = true,
                         onToggleFavorite = { onToggleFavorite(product) },
-                        onAdd = { onAddToCart(product) }
+                        onAdd = { onAddToCart(product) },
+                        onOpen = { onOpenProduct(product) },
                     )
                 }
             }
@@ -552,13 +555,15 @@ private fun HomeProductCard(
     product: Product,
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
-    onAdd: () -> Unit
+    onAdd: () -> Unit,
+    onOpen: () -> Unit,
 ) {
     val outOfStock = product.stock == 0
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .height(300.dp),
+            .height(300.dp)
+            .clickable(onClick = onOpen),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
             containerColor = Color.White

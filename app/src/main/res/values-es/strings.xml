@@ -241,6 +241,19 @@
 
     <!-- Cart -->
     <string name="common_back">Regresar</string>
+    <string name="product_detail_title">Detalles del producto</string>
+    <string name="product_detail_not_found_title">Artículo no disponible</string>
+    <string name="product_detail_not_found_message">Este artículo ya no está disponible en la sucursal seleccionada.</string>
+    <string name="product_detail_quantity">Cantidad</string>
+    <string name="product_detail_increase">Aumentar cantidad</string>
+    <string name="product_detail_decrease">Disminuir cantidad</string>
+    <string name="product_detail_add">Agregar al carrito</string>
+    <string name="product_detail_discount">%1$d%% de descuento</string>
+    <string name="product_detail_description">Descripción</string>
+    <string name="product_detail_bundle_items">Productos incluidos</string>
+    <string name="product_detail_bundle_item_quantity">× %1$d</string>
+    <string name="product_detail_bundle_savings">Ahorras %1$s</string>
+    <string name="product_detail_store_bundles">Paquetes de la tienda</string>
     <string name="cart_title">Mi carrito</string>
     <string name="cart_empty_title">Tu carrito está vacío</string>
     <string name="cart_loading_quote">Actualizando cotización del carrito…</string>

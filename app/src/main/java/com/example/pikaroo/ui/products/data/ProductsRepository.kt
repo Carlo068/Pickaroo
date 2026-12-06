@@ -11,6 +11,7 @@ import com.example.pikaroo.ui.products.model.StoreCatalogDto
 interface ProductsRepository {
     suspend fun getProducts(storeId: String? = null): List<Product>
     suspend fun getProduct(id: String): Product? = null
+    suspend fun getPackage(id: String): ComboDto? = null
     suspend fun getStores(): List<CatalogStoreDto> = emptyList()
     suspend fun getCategories(): List<String> = emptyList()
     suspend fun getPackages(storeId: String? = null): List<ComboDto> = emptyList()

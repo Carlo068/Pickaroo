@@ -36,6 +36,9 @@ query StoreCatalog($storeId: ID!, $limit: Int!, $offset: Int!) {
       description
       price
       imageUrl
+      availableStock
+      alaCarteTotal
+      savings
       store { id name }
       items {
         productId

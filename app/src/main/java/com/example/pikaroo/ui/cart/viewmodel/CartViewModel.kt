@@ -38,24 +38,34 @@ class CartViewModel(private val storage: CartStorage, private val remote: Shoppe
     init { if (remote != null) refresh() }
 
     fun add(product: Product) {
-        if (remote != null) { mutate { remote.add(CartItem.from(product), 1) }; return }
+        add(product, 1)
+    }
+
+    fun add(product: Product, quantity: Int) {
+        val amount = quantity.coerceAtLeast(1)
+        if (remote != null) { mutate { remote.add(CartItem.from(product, amount), amount) }; return }
         val items = _uiState.value.items
         val existing = items.find { it.cartKey == product.id }
         val updated = if (existing == null) {
-            items + CartItem.from(product)
+            items + CartItem.from(product, amount)
         } else {
-            items.map { if (it.cartKey == product.id) it.copy(quantity = it.quantity + 1) else it }
+            items.map { if (it.cartKey == product.id) it.copy(quantity = it.quantity + amount) else it }
         }
         commit(updated)
     }
 
     fun add(combo: ComboDto) {
-        if (remote != null) { mutate { remote.add(CartItem.from(combo), 1) }; return }
+        add(combo, 1)
+    }
+
+    fun add(combo: ComboDto, quantity: Int) {
+        val amount = quantity.coerceAtLeast(1)
+        if (remote != null) { mutate { remote.add(CartItem.from(combo, amount), amount) }; return }
         val existing = _uiState.value.items.find { it.cartKey == "package:${combo.id}" }
         val updated = if (existing == null) {
-            _uiState.value.items + CartItem.from(combo)
+            _uiState.value.items + CartItem.from(combo, amount)
         } else {
-            _uiState.value.items.map { if (it.cartKey == "package:${combo.id}") it.copy(quantity = it.quantity + 1) else it }
+            _uiState.value.items.map { if (it.cartKey == "package:${combo.id}") it.copy(quantity = it.quantity + amount) else it }
         }
         commit(updated)
     }

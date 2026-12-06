@@ -241,6 +241,19 @@
 
     <!-- Cart -->
     <string name="common_back">Back</string>
+    <string name="product_detail_title">Product details</string>
+    <string name="product_detail_not_found_title">Item unavailable</string>
+    <string name="product_detail_not_found_message">This item is no longer available in the selected store.</string>
+    <string name="product_detail_quantity">Quantity</string>
+    <string name="product_detail_increase">Increase quantity</string>
+    <string name="product_detail_decrease">Decrease quantity</string>
+    <string name="product_detail_add">Add to cart</string>
+    <string name="product_detail_discount">%1$d%% off</string>
+    <string name="product_detail_description">Description</string>
+    <string name="product_detail_bundle_items">Included products</string>
+    <string name="product_detail_bundle_item_quantity">× %1$d</string>
+    <string name="product_detail_bundle_savings">Save %1$s</string>
+    <string name="product_detail_store_bundles">Shop bundles</string>
     <string name="cart_title">My cart</string>
     <string name="cart_empty_title">Your cart is empty</string>
     <string name="cart_loading_quote">Updating cart quote…</string>

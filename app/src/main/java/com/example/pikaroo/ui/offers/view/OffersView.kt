@@ -32,7 +32,8 @@ import com.example.pikaroo.ui.theme.PikarooOrange
 fun OffersView(
     productsViewModel: ProductsViewModel = viewModel(factory = ProductsViewModel.Factory),
     onAddToCart: (Product) -> Unit = {},
-    onToggleFavorite: (Product) -> Unit = {}
+    onToggleFavorite: (Product) -> Unit = {},
+    onOpenProduct: (String) -> Unit = {},
 ) {
     val state = productsViewModel.state
     val offers = state.products.filter { it.activeDiscountPercent > 0.0 }
@@ -81,7 +82,8 @@ fun OffersView(
                         product = product,
                         isFavorite = product.id in state.favoriteProductIds,
                         onToggleFavorite = { onToggleFavorite(product) },
-                        onAdd = { onAddToCart(product) }
+                        onAdd = { onAddToCart(product) },
+                        onOpen = { onOpenProduct(product.id) },
                     )
                 }
             }

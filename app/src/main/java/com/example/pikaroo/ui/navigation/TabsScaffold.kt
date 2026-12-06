@@ -27,6 +27,7 @@ import com.example.pikaroo.ui.offers.view.OffersView
 import com.example.pikaroo.ui.order.viewmodel.PlaceOrderViewModel
 import com.example.pikaroo.ui.order.view.OrderView
 import com.example.pikaroo.ui.products.view.ProductsView
+import com.example.pikaroo.ui.products.view.ProductDetailView
 import com.example.pikaroo.ui.user.view.UserView
 import com.example.pikaroo.ui.theme.PikarooOrange
 import com.example.pikaroo.ui.theme.PikarooTextGray
@@ -96,9 +97,10 @@ fun TabsScaffold(
                     },
                     onOpenBanner = { banner ->
                         banner.collectionId?.let { productosViewModel.openCollection(it) }
-                            ?: banner.productId?.let(productosViewModel::openProduct)
-                        nestedNavController.navigateToTab(AppRoute.Products.route)
+                            ?.also { nestedNavController.navigateToTab(AppRoute.Products.route) }
+                            ?: banner.productId?.let { nestedNavController.navigate(AppRoute.ProductDetail.create(it)) }
                     },
+                    onOpenProduct = { product -> nestedNavController.navigate(AppRoute.ProductDetail.create(product.id)) },
                     cartItemCount = cartState.itemCount,
                     onOpenCart = openCart,
                     onAddToCart = cartViewModel::add,
@@ -111,7 +113,8 @@ fun TabsScaffold(
                 OffersView(
                     productsViewModel = productosViewModel,
                     onAddToCart = cartViewModel::add,
-                    onToggleFavorite = { productosViewModel.toggleFavorite(it.id) }
+                    onToggleFavorite = { productosViewModel.toggleFavorite(it.id) },
+                    onOpenProduct = { nestedNavController.navigate(AppRoute.ProductDetail.create(it)) }
                 )
             }
 
@@ -140,7 +143,9 @@ fun TabsScaffold(
                 ProductsView(
                     viewModel = productosViewModel,
                     onAddToCart = cartViewModel::add,
-                    onToggleFavorite = { productosViewModel.toggleFavorite(it.id) }
+                    onToggleFavorite = { productosViewModel.toggleFavorite(it.id) },
+                    onOpenProduct = { nestedNavController.navigate(AppRoute.ProductDetail.create(it)) },
+                    onOpenBundle = { nestedNavController.navigate(AppRoute.BundleDetail.create(it)) },
                 )
             }
 
@@ -200,6 +205,30 @@ fun TabsScaffold(
                     cartViewModel = cartViewModel,
                     onBack = { nestedNavController.popBackStack() },
                     onCheckout = { nestedNavController.navigateToTab(AppRoute.Order.route) }
+                )
+            }
+
+            composable(
+                route = AppRoute.ProductDetail.route,
+                arguments = listOf(navArgument("productId") { type = NavType.StringType }),
+            ) { entry ->
+                ProductDetailView(
+                    productId = entry.arguments?.getString("productId"),
+                    onBack = { nestedNavController.popBackStack() },
+                    onAddProduct = { product, quantity -> cartViewModel.add(product, quantity) },
+                    onAddBundle = { bundle, quantity -> cartViewModel.add(bundle, quantity) },
+                )
+            }
+
+            composable(
+                route = AppRoute.BundleDetail.route,
+                arguments = listOf(navArgument("bundleId") { type = NavType.StringType }),
+            ) { entry ->
+                ProductDetailView(
+                    bundleId = entry.arguments?.getString("bundleId"),
+                    onBack = { nestedNavController.popBackStack() },
+                    onAddProduct = { product, quantity -> cartViewModel.add(product, quantity) },
+                    onAddBundle = { bundle, quantity -> cartViewModel.add(bundle, quantity) },
                 )
             }
         }
