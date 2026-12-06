@@ -73,11 +73,7 @@ fun HomeView(
     // Inicio usa el catálogo completo, sin heredar el filtro de Productos.
     val query = searchQuery.trim()
     val storeProducts = state.products.filter { state.selectedStoreId == null || it.storeId == state.selectedStoreId }
-    val visibleProducts = storeProducts.filter { product ->
-        query.isEmpty() ||
-                product.name.contains(query, ignoreCase = true) ||
-                product.category.contains(query, ignoreCase = true)
-    }
+    val visibleProducts = if (query.isEmpty()) storeProducts else state.searchResults
 
     val categories = state.categories.filterNot { it == ALL_CATEGORIES }.distinct()
     val catalogGroups = CatalogGroupMapper.activeForStore(state.catalogGroups, state.selectedStoreId)
@@ -110,7 +106,7 @@ fun HomeView(
         ) {
             OutlinedTextField(
                 value = searchQuery,
-                onValueChange = { searchQuery = it },
+                onValueChange = { searchQuery = it; viewModel.searchProducts(it) },
                 modifier = Modifier.weight(1f),
                 placeholder = {
                     Text(
@@ -294,6 +290,18 @@ fun HomeView(
                             onRetry = viewModel::retry,
                             modifier = Modifier.padding(vertical = 12.dp),
                         )
+                    }
+                }
+
+                query.isNotEmpty() && state.isSearching -> {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        LoadingState(modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp))
+                    }
+                }
+
+                query.isNotEmpty() && state.searchError != null -> {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        ErrorState(message = state.searchError, onRetry = { viewModel.searchProducts(query) })
                     }
                 }
 
@@ -558,7 +566,7 @@ private fun HomeProductCard(
     onAdd: () -> Unit,
     onOpen: () -> Unit,
 ) {
-    val outOfStock = product.stock == 0
+    val outOfStock = !com.example.pikaroo.ui.products.model.isAvailableForPurchase(product.stock)
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -633,15 +641,18 @@ private fun HomeProductCard(
                 }
                 product.stock?.let { stock ->
                     Text(
-                        text = if (stock == 0) stringResource(R.string.product_out_of_stock)
+                        text = if (stock <= 0) stringResource(R.string.product_out_of_stock)
                         else stringResource(R.string.product_stock_count, stock),
                         fontSize = 12.sp,
                         color = when {
-                            stock == 0 -> MaterialTheme.colorScheme.error
+                            stock <= 0 -> MaterialTheme.colorScheme.error
                             stock < 10 -> PikarooOrange
                             else -> PikarooTextGray
                         }
                     )
+                }
+                if (product.stock == null) {
+                    Text(stringResource(R.string.product_availability_unconfirmed), fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
                 }
 
                 Spacer(modifier = Modifier.weight(1f))
@@ -678,8 +689,11 @@ private fun HomeProductCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Add,
-                            contentDescription = if (outOfStock) stringResource(R.string.product_out_of_stock_named, product.name)
-                            else stringResource(R.string.product_add_description, product.name),
+                            contentDescription = when {
+                                product.stock == null -> stringResource(R.string.product_availability_unconfirmed_named, product.name)
+                                outOfStock -> stringResource(R.string.product_out_of_stock_named, product.name)
+                                else -> stringResource(R.string.product_add_description, product.name)
+                            },
                             tint = Color.White,
                             modifier = Modifier.size(20.dp)
                         )

@@ -10,6 +10,12 @@ import com.example.pikaroo.ui.products.model.StoreCatalogDto
 
 interface ProductsRepository {
     suspend fun getProducts(storeId: String? = null): List<Product>
+    suspend fun searchProducts(storeId: String?, query: String, limit: Int = 48, offset: Int = 0): List<Product> =
+        getProducts(storeId).filter { product ->
+            product.name.contains(query, ignoreCase = true) ||
+                product.description.contains(query, ignoreCase = true) ||
+                product.category.contains(query, ignoreCase = true)
+        }.drop(offset.coerceAtLeast(0)).take(limit.coerceIn(1, 100))
     suspend fun getProduct(id: String): Product? = null
     suspend fun getPackage(id: String): ComboDto? = null
     suspend fun getStores(): List<CatalogStoreDto> = emptyList()

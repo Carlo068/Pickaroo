@@ -13,6 +13,7 @@ import com.apollographql.apollo.api.Optional
 import com.example.pikaroo.graphql.generated.CatalogCategoriesQuery
 import com.example.pikaroo.graphql.generated.CatalogStoresQuery
 import com.example.pikaroo.graphql.generated.CatalogProductsQuery
+import com.example.pikaroo.graphql.generated.SearchCatalogProductsQuery
 import com.example.pikaroo.graphql.generated.ProductByIdQuery
 import com.example.pikaroo.graphql.generated.PackageByIdQuery
 import com.example.pikaroo.graphql.generated.CatalogPackagesQuery
@@ -96,6 +97,28 @@ class RemoteProductsRepository(private val apollo: ApolloClient) : ProductsRepos
 
     override suspend fun getProducts(storeId: String?): List<Product> = apollo.query(CatalogProductsQuery(storeId = Optional.presentIfNotNull(storeId))).execute()
         .dataOrThrow().products.map { item ->
+            Product(
+                id = item.id,
+                name = item.name,
+                description = item.description.orEmpty(),
+                price = item.effectivePrice,
+                imageUrl = item.imageUrl.orEmpty(),
+                category = item.category.name,
+                storeId = item.store.id,
+                activeDiscountPercent = item.activeDiscountPercent,
+                originalPrice = item.price,
+                stock = item.stock,
+                storeName = item.store.name,
+            )
+        }
+
+    override suspend fun searchProducts(storeId: String?, query: String, limit: Int, offset: Int): List<Product> =
+        apollo.query(SearchCatalogProductsQuery(
+            storeId = Optional.presentIfNotNull(storeId),
+            search = query.trim(),
+            limit = limit.coerceIn(1, 100),
+            offset = offset.coerceAtLeast(0),
+        )).execute().dataOrThrow().products.map { item ->
             Product(
                 id = item.id,
                 name = item.name,

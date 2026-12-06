@@ -43,6 +43,7 @@ import com.example.pikaroo.common.ui.EmptyState
 import com.example.pikaroo.common.ui.ErrorState
 import com.example.pikaroo.common.ui.LoadingState
 import com.example.pikaroo.ui.cart.model.ComboDto
+import com.example.pikaroo.ui.products.model.isAvailableForPurchase
 import com.example.pikaroo.ui.products.model.Product
 import com.example.pikaroo.ui.products.viewmodel.ProductDetailViewModel
 import com.example.pikaroo.ui.theme.PikarooOrange
@@ -151,7 +152,7 @@ fun ProductDetailContent(
     onQuantityChange: (Int) -> Unit,
     onAdd: () -> Unit,
 ) {
-    val outOfStock = product.stock == 0
+    val outOfStock = !isAvailableForPurchase(product.stock)
     Column(Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)
@@ -183,12 +184,15 @@ fun ProductDetailContent(
             Spacer(Modifier.height(12.dp))
             product.stock?.let { stock ->
                 Text(
-                    text = if (stock == 0) stringResource(R.string.product_out_of_stock)
+                    text = if (stock <= 0) stringResource(R.string.product_out_of_stock)
                     else stringResource(R.string.product_stock_count, stock),
-                    color = if (stock == 0) MaterialTheme.colorScheme.error else PikarooTextGray,
+                    color = if (stock <= 0) MaterialTheme.colorScheme.error else PikarooTextGray,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.testTag(ProductDetailTestTags.STOCK),
                 )
+            }
+            if (product.stock == null) {
+                Text(stringResource(R.string.product_availability_unconfirmed), color = MaterialTheme.colorScheme.error)
             }
             if (product.description.isNotBlank()) {
                 Spacer(Modifier.height(20.dp))
@@ -215,7 +219,7 @@ private fun BundleDetailContent(
     onQuantityChange: (Int) -> Unit,
     onAdd: () -> Unit,
 ) {
-    val outOfStock = bundle.availableStock == 0
+    val outOfStock = !isAvailableForPurchase(bundle.availableStock)
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             ProductImage(
@@ -242,10 +246,14 @@ private fun BundleDetailContent(
             bundle.availableStock?.let { stock ->
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = if (stock == 0) stringResource(R.string.product_out_of_stock)
+                    text = if (stock <= 0) stringResource(R.string.product_out_of_stock)
                     else stringResource(R.string.product_stock_count, stock),
-                    color = if (stock == 0) MaterialTheme.colorScheme.error else PikarooTextGray,
+                    color = if (stock <= 0) MaterialTheme.colorScheme.error else PikarooTextGray,
                 )
+            }
+            if (bundle.availableStock == null) {
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.product_availability_unconfirmed), color = MaterialTheme.colorScheme.error)
             }
             if (bundle.description.isNotBlank()) {
                 Spacer(Modifier.height(16.dp))
