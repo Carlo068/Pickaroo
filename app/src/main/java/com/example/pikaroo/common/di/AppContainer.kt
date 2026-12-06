@@ -13,6 +13,7 @@ import com.example.pikaroo.common.mock.MockPickarooApi
 import com.example.pikaroo.common.network.PickarooApolloClient
 import com.example.pikaroo.common.preferences.StringStore
 import com.example.pikaroo.common.preferences.BiometricCredentialStore
+import com.example.pikaroo.common.notifications.OrderNotificationReadStore
 import com.example.pikaroo.ui.auth.data.SessionRepository
 import com.example.pikaroo.ui.auth.data.AuthorizedCalls
 import com.example.pikaroo.ui.auth.data.BiometricSignInCoordinator
@@ -64,6 +65,10 @@ class AppContainer(
 
     val productFavoritesRepository: ProductFavoritesRepository by lazy {
         ProductFavoritesRepository(sessionRepository, sessionStore)
+    }
+
+    val orderNotificationReadStore: OrderNotificationReadStore by lazy {
+        OrderNotificationReadStore(sessionStore)
     }
 
     val apolloClient by lazy { PickarooApolloClient(sessionRepository).create() }

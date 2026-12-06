@@ -4,6 +4,7 @@ import com.example.pikaroo.R
 import com.example.pikaroo.common.locale.AppLanguage
 import com.example.pikaroo.common.text.UiText
 import com.example.pikaroo.ui.auth.model.MeResponse
+import com.example.pikaroo.ui.orders.model.OrderNotificationDto
 
 data class UserState(
     val title: UiText = UiText.Res(R.string.user_title),
@@ -29,5 +30,11 @@ data class UserState(
     val biometricDisablePromptRequestId: Int = 0,
     val isDisablingBiometric: Boolean = false,
     val biometricError: UiText? = null,
-    val requiresPasswordSignIn: Boolean = false
+    val requiresPasswordSignIn: Boolean = false,
+    val orderNotifications: List<OrderNotificationDto> = emptyList(),
+    val orderNotificationsLoading: Boolean = false,
+    val orderNotificationsLoadingMore: Boolean = false,
+    val orderNotificationsError: UiText? = null,
+    val orderNotificationsNextCursor: String? = null,
+    val readOrderNotificationIds: Set<String> = emptySet()
 )

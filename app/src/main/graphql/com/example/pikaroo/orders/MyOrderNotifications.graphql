@@ -1,0 +1,14 @@
+query MyOrderNotifications($after: String, $since: DateTime, $limit: Int!) {
+  myOrderNotifications(after: $after, since: $since, limit: $limit) {
+    items {
+      id
+      orderId
+      orderNumber
+      storeName
+      mode
+      status
+      occurredAt
+    }
+    nextCursor
+  }
+}

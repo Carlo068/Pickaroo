@@ -6,11 +6,15 @@ import com.example.pikaroo.MainDispatcherRule
 import com.example.pikaroo.common.locale.AppLanguage
 import com.example.pikaroo.common.locale.AppLanguageStore
 import com.example.pikaroo.common.mock.InMemoryStringStore
+import com.example.pikaroo.common.notifications.OrderNotificationReadStore
 import com.example.pikaroo.common.preferences.BiometricCredentialStore
 import com.example.pikaroo.ui.auth.data.SessionRepository
 import com.example.pikaroo.ui.auth.data.SessionExpiredException
 import com.example.pikaroo.ui.auth.model.*
 import com.example.pikaroo.ui.user.data.UserRepository
+import com.example.pikaroo.ui.orders.data.OrderNotificationRepository
+import com.example.pikaroo.ui.orders.model.OrderNotificationDto
+import com.example.pikaroo.ui.orders.model.OrderNotificationPageDto
 import com.example.pikaroo.ui.user.viewmodel.UserViewModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.*
@@ -31,6 +35,16 @@ class UserViewModelTest {
         override suspend fun updateCustomerProfile(name: String) = profile.user.copy(name = name)
         override suspend fun requestCustomerEmailChange(email: String) = true
         override suspend fun changeCustomerPassword(currentPassword: String, newPassword: String) = true
+    }
+
+    private class Notifications : OrderNotificationRepository {
+        val pages = ArrayDeque<OrderNotificationPageDto>()
+        var calls = 0
+        override suspend fun eligibleOrders() = emptyList<com.example.pikaroo.ui.orders.model.OrderDto>()
+        override suspend fun listNotifications(after: String?, since: String?, limit: Int): OrderNotificationPageDto {
+            calls++
+            return pages.removeFirst()
+        }
     }
 
     private class FakeLanguageStore(var language: AppLanguage = AppLanguage.SYSTEM) : AppLanguageStore {
@@ -62,6 +76,37 @@ class UserViewModelTest {
     @Test fun `loads authenticated name email and roles`() = runTest {
         val vm = UserViewModel(Repository(), FakeLanguageStore()); runCurrent()
         assertEquals(profile, vm.state.profile); assertFalse(vm.state.isLoading); assertNull(vm.state.error)
+    }
+
+    @Test fun `loads account notifications and stores read markers locally`() = runTest {
+        val notice = OrderNotificationDto("notice-1", "order-1", "1001", "Centro", "PICKUP", "READY", "2026-12-06T00:00:00Z")
+        val notifications = Notifications().apply { pages += OrderNotificationPageDto(listOf(notice), null) }
+        val readStore = OrderNotificationReadStore(InMemoryStringStore())
+        val vm = UserViewModel(Repository(), FakeLanguageStore(), orderNotificationRepository = notifications, orderNotificationReadStore = readStore)
+        runCurrent()
+
+        assertEquals(listOf(notice), vm.state.orderNotifications)
+        assertEquals(1, notifications.calls)
+        assertFalse(notice.id in vm.state.readOrderNotificationIds)
+        vm.markNotificationRead(notice.id)
+        assertTrue(notice.id in vm.state.readOrderNotificationIds)
+        assertEquals(setOf(notice.id), readStore.read(profile.user.id))
+    }
+
+    @Test fun `loads further notification pages without duplicates`() = runTest {
+        val first = OrderNotificationDto("notice-1", "order-1", "1001", null, "PICKUP", "READY", "2026-12-06T00:00:00Z")
+        val second = OrderNotificationDto("notice-2", "order-2", "1002", null, "DELIVERY", "IN_DELIVERY", "2026-12-05T00:00:00Z")
+        val notifications = Notifications().apply {
+            pages += OrderNotificationPageDto(listOf(first), "cursor-2")
+            pages += OrderNotificationPageDto(listOf(first, second), null)
+        }
+        val vm = UserViewModel(Repository(), FakeLanguageStore(), orderNotificationRepository = notifications)
+        runCurrent()
+        vm.loadMoreNotifications(); runCurrent()
+
+        assertEquals(listOf(first, second), vm.state.orderNotifications)
+        assertNull(vm.state.orderNotificationsNextCursor)
+        assertFalse(vm.state.orderNotificationsLoadingMore)
     }
     @Test fun `failed load has no invented profile and retry recovers`() = runTest {
         val r = Repository(); r.failure = IllegalStateException("Offline")

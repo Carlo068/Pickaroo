@@ -216,6 +216,12 @@
     <string name="user_role_driver">Driver</string>
     <string name="user_search_lists_placeholder">Search lists...</string>
     <string name="user_orders_title">My orders</string>
+    <string name="user_notifications_title">Order updates</string>
+    <string name="user_notifications_empty_title">No updates yet</string>
+    <string name="user_notifications_empty_body">Changes to your orders will appear here.</string>
+    <string name="user_notifications_error">We couldn’t load order updates. Check your connection and try again.</string>
+    <string name="user_notifications_load_more">Load more</string>
+    <string name="user_notification_order">Order #%1$s</string>
     <string name="user_orders_subtitle">Track the status of your orders</string>
     <string name="user_edit_profile_title">Edit profile</string>
     <string name="user_edit_profile_subtitle">Update your information</string>

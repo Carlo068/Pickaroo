@@ -15,10 +15,12 @@ import com.example.pikaroo.common.locale.AppLanguage
 import com.example.pikaroo.common.locale.AppLanguageStore
 import com.example.pikaroo.common.text.UiText
 import com.example.pikaroo.common.preferences.BiometricCredentialStore
+import com.example.pikaroo.common.notifications.OrderNotificationReadStore
 import com.example.pikaroo.ui.auth.data.SessionRepository
 import com.example.pikaroo.ui.auth.data.SessionExpiredException
 import com.example.pikaroo.ui.user.data.UserRepository
 import com.example.pikaroo.ui.user.model.UserState
+import com.example.pikaroo.ui.orders.data.OrderNotificationRepository
 import com.example.pikaroo.common.mock.toApiError
 import retrofit2.HttpException
 import kotlinx.coroutines.CancellationException
@@ -30,7 +32,9 @@ class UserViewModel(
     private val repository: UserRepository,
     private val languages: AppLanguageStore = AppCompatLanguageStore(),
     private val biometricStore: BiometricCredentialStore? = null,
-    private val sessionRepository: SessionRepository? = null
+    private val sessionRepository: SessionRepository? = null,
+    private val orderNotificationRepository: OrderNotificationRepository? = null,
+    private val orderNotificationReadStore: OrderNotificationReadStore? = null
 ) : ViewModel() {
     var state by mutableStateOf(UserState(
         language = languages.current(),
@@ -49,11 +53,76 @@ class UserViewModel(
                 val profile = repository.me()
                 state = state.copy(isLoading = false, profile = profile, error = null,
                     nameInput = profile.user.name, emailInput = profile.user.email)
+                loadNotifications(profile.user.id, reset = true)
             } catch (e: CancellationException) { throw e
             } catch (_: SessionExpiredException) {
                 state = state.copy(isLoading = false, profile = null, error = UiText.Res(R.string.user_profile_error_session))
             } catch (_: Exception) {
                 state = state.copy(isLoading = false, error = UiText.Res(R.string.user_profile_error_load))
+            }
+        }
+    }
+
+    fun refreshNotifications() {
+        val accountId = state.profile?.user?.id ?: sessionRepository?.userId().orEmpty()
+        if (accountId.isNotBlank()) loadNotifications(accountId, reset = true)
+    }
+
+    fun loadMoreNotifications() {
+        val cursor = state.orderNotificationsNextCursor ?: return
+        if (state.orderNotificationsLoading || state.orderNotificationsLoadingMore) return
+        val accountId = state.profile?.user?.id ?: sessionRepository?.userId().orEmpty()
+        if (accountId.isBlank()) return
+        state = state.copy(orderNotificationsLoadingMore = true, orderNotificationsError = null)
+        viewModelScope.launch {
+            try {
+                val page = requireNotNull(orderNotificationRepository).listNotifications(after = cursor)
+                state = state.copy(
+                    orderNotifications = (state.orderNotifications + page.items).distinctBy { it.id },
+                    orderNotificationsNextCursor = page.nextCursor,
+                    orderNotificationsLoadingMore = false,
+                    orderNotificationsError = null
+                )
+            } catch (e: CancellationException) { throw e
+            } catch (_: Exception) {
+                state = state.copy(orderNotificationsLoadingMore = false, orderNotificationsError = UiText.Res(R.string.user_notifications_error))
+            }
+        }
+    }
+
+    fun markNotificationRead(notificationId: String) {
+        val accountId = state.profile?.user?.id ?: sessionRepository?.userId().orEmpty()
+        if (accountId.isBlank() || notificationId.isBlank() || notificationId in state.readOrderNotificationIds) return
+        state = state.copy(readOrderNotificationIds = state.readOrderNotificationIds + notificationId)
+        orderNotificationReadStore?.markRead(accountId, notificationId)
+    }
+
+    private fun loadNotifications(accountId: String, reset: Boolean) {
+        val repository = orderNotificationRepository ?: return
+        if (state.orderNotificationsLoading || state.orderNotificationsLoadingMore) return
+        state = if (reset) state.copy(
+            orderNotifications = emptyList(),
+            orderNotificationsNextCursor = null,
+            orderNotificationsLoading = true,
+            orderNotificationsError = null,
+            readOrderNotificationIds = orderNotificationReadStore?.read(accountId).orEmpty()
+        ) else state.copy(
+            orderNotificationsLoading = true,
+            orderNotificationsError = null,
+            readOrderNotificationIds = orderNotificationReadStore?.read(accountId).orEmpty()
+        )
+        viewModelScope.launch {
+            try {
+                val page = repository.listNotifications()
+                state = state.copy(
+                    orderNotifications = if (reset) page.items else (state.orderNotifications + page.items).distinctBy { it.id },
+                    orderNotificationsNextCursor = page.nextCursor,
+                    orderNotificationsLoading = false,
+                    orderNotificationsError = null
+                )
+            } catch (e: CancellationException) { throw e
+            } catch (_: Exception) {
+                state = state.copy(orderNotificationsLoading = false, orderNotificationsError = UiText.Res(R.string.user_notifications_error))
             }
         }
     }
@@ -212,7 +281,9 @@ class UserViewModel(
                 UserViewModel(
                     container.userRepository,
                     biometricStore = container.biometricCredentialStore,
-                    sessionRepository = container.sessionRepository
+                    sessionRepository = container.sessionRepository,
+                    orderNotificationRepository = container.orderNotificationRepository,
+                    orderNotificationReadStore = container.orderNotificationReadStore
                 )
             }
         }

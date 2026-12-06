@@ -14,6 +14,7 @@ private fun UserRole.toLegacyRole(): String = when (this) {
     UserRole.STAFF -> "staff"
     UserRole.DELIVERY -> "driver"
     UserRole.MANAGER -> "owner"
+    UserRole.OWNER -> "owner"
     UserRole.ADMIN -> "admin"
     UserRole.UNKNOWN__ -> "customer"
 }
