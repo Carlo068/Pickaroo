@@ -116,13 +116,13 @@ fun ReceiptContent(
                     Text(stringResource(R.string.checkout_total_line, formatPrice(order.total)), Modifier.testTag("receipt_total"),
                         style = MaterialTheme.typography.headlineSmall)
                     TextButton(onClick = { onTracking(order.id) }) { Text(stringResource(R.string.receipt_track)) }
-                    if (canCancel && order.status == com.example.pikaroo.ui.orders.model.OrderStatus.PLACED) {
+                    if (canCancel && !state.cancelBlocked && order.status == com.example.pikaroo.ui.orders.model.OrderStatus.PLACED) {
                         TextButton(onClick = { confirmCancel = true }, enabled = !state.isCancelling) {
                             if (state.isCancelling) CircularProgressIndicator(Modifier.size(16.dp))
                             else Text(stringResource(R.string.order_cancel))
                         }
-                        state.cancelError?.let { Text(it.asString(), color = MaterialTheme.colorScheme.error) }
                     }
+                    state.cancelError?.let { Text(it.asString(), color = MaterialTheme.colorScheme.error) }
                 }
             }
         }
