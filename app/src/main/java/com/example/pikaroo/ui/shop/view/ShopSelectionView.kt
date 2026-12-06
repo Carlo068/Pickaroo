@@ -39,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.pikaroo.R
+import com.example.pikaroo.common.ui.PickarooWordmark
 import com.example.pikaroo.common.text.asString
 import com.example.pikaroo.ui.shop.viewmodel.ShopSelectionViewModel
 import com.example.pikaroo.ui.theme.PikarooOrange
@@ -61,8 +62,15 @@ fun ShopSelectionView(
             .fillMaxSize()
             .padding(horizontal = 20.dp, vertical = 12.dp),
     ) {
-        IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.shop_selection_back))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.shop_selection_back))
+            }
+            Spacer(Modifier.weight(1f))
+            PickarooWordmark(Modifier.padding(end = 8.dp))
         }
         Spacer(Modifier.height(8.dp))
         Text(
