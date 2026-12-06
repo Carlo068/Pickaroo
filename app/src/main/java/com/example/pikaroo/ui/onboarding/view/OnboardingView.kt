@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.pikaroo.ui.onboarding.viewmodel.OnboardingViewModel
+import com.example.pikaroo.common.ui.PickarooWordmark
 import com.example.pikaroo.ui.theme.OnboardingAmberButton
 import com.example.pikaroo.ui.theme.OnboardingAmberEnd
 import com.example.pikaroo.ui.theme.OnboardingAmberStart
@@ -127,6 +128,17 @@ fun OnboardingView(
                             .fillMaxHeight(0.72f)
                     )
                 }
+            }
+
+            // Keep the official orange wordmark readable on each colored illustration.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 16.dp, top = 12.dp)
+                    .background(Color.White, RoundedCornerShape(14.dp))
+                    .padding(horizontal = 10.dp, vertical = 5.dp)
+            ) {
+                PickarooWordmark()
             }
 
             if (!uiState.isLastPage) {
