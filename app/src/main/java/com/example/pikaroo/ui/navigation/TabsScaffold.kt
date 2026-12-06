@@ -90,6 +90,10 @@ fun TabsScaffold(
                         productosViewModel.openCollection(portfolio.collectionId, portfolio.storeId ?: productosViewModel.state.selectedStoreId)
                         nestedNavController.navigateToTab(AppRoute.Products.route)
                     },
+                    onOpenCatalogGroup = { group ->
+                        productosViewModel.openCollection(group.id, group.storeId ?: productosViewModel.state.selectedStoreId)
+                        nestedNavController.navigateToTab(AppRoute.Products.route)
+                    },
                     onOpenBanner = { banner ->
                         banner.collectionId?.let { productosViewModel.openCollection(it) }
                             ?: banner.productId?.let(productosViewModel::openProduct)

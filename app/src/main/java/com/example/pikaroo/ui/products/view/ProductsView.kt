@@ -91,6 +91,7 @@ fun ProductsView(
         Column(modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = state.products.firstOrNull { it.id == state.selectedProductId }?.name
+                    ?: state.catalogGroups.firstOrNull { it.id == state.selectedCollectionId }?.name
                     ?: state.portfolios.firstOrNull { it.collectionId == state.selectedCollectionId }?.name
                     ?: stringResource(R.string.products_title),
                 fontSize = 32.sp,

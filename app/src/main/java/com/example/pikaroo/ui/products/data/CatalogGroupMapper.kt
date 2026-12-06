@@ -12,6 +12,16 @@ object CatalogGroupMapper {
             .sortedWith(compareByDescending<CatalogGroupDto> { it.priority }.thenBy { it.position }.thenBy { it.id })
             .toList()
 
+    /** Keeps store-scoped content isolated while allowing explicitly global groups. */
+    fun activeForStore(
+        groups: Iterable<CatalogGroupDto>,
+        storeId: String?,
+        now: Instant = Instant.now(),
+    ): List<CatalogGroupDto> {
+        val selectedStoreId = storeId?.takeIf(String::isNotBlank) ?: return emptyList()
+        return activeAndOrdered(groups.filter { it.storeId == null || it.storeId == selectedStoreId }, now)
+    }
+
     /** Reads the previous v2 fixture shape to preserve its scheduled-group contract. */
     fun parseLegacyV2Groups(catalogJson: String): List<CatalogGroupDto> {
         val root = JsonParser().parse(catalogJson).asJsonObject

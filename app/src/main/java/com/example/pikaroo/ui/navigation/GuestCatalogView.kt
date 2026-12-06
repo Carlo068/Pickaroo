@@ -73,6 +73,10 @@ fun GuestCatalogView(onRequireLogin: () -> Unit) {
                         productsViewModel.openCollection(portfolio.collectionId, portfolio.storeId ?: productsViewModel.state.selectedStoreId)
                         selectedTab = 2
                     },
+                    onOpenCatalogGroup = { group ->
+                        productsViewModel.openCollection(group.id, group.storeId ?: productsViewModel.state.selectedStoreId)
+                        selectedTab = 2
+                    },
                     onOpenBanner = { banner ->
                         banner.collectionId?.let { productsViewModel.openCollection(it) }
                             ?: banner.productId?.let(productsViewModel::openProduct)

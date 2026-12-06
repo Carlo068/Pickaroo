@@ -24,6 +24,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -32,7 +34,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.pikaroo.ui.cart.view.CartIconButton
 import com.example.pikaroo.ui.products.model.Product
 import com.example.pikaroo.ui.products.model.PortfolioDto
+import com.example.pikaroo.ui.products.model.CatalogGroupDto
 import com.example.pikaroo.ui.products.model.HomeBannerDto
+import com.example.pikaroo.ui.products.data.CatalogGroupMapper
 import com.example.pikaroo.ui.products.viewmodel.ProductsViewModel
 import com.example.pikaroo.ui.products.view.formatMxn
 import com.example.pikaroo.ui.products.view.ProductImage
@@ -42,13 +46,16 @@ import com.example.pikaroo.ui.theme.PikarooOrange
 import com.example.pikaroo.ui.theme.PikarooTextGray
 import androidx.compose.ui.res.stringResource
 import com.example.pikaroo.R
-import com.example.pikaroo.common.text.asString
+import com.example.pikaroo.common.ui.EmptyState
+import com.example.pikaroo.common.ui.ErrorState
+import com.example.pikaroo.common.ui.LoadingState
 
 @Composable
 fun HomeView(
     viewModel: ProductsViewModel = viewModel(factory = ProductsViewModel.Factory),
     onOpenProducts: (String) -> Unit,
     onOpenCollection: (PortfolioDto) -> Unit,
+    onOpenCatalogGroup: (CatalogGroupDto) -> Unit = {},
     onOpenBanner: (HomeBannerDto) -> Unit,
     cartItemCount: Int = 0,
     onOpenCart: () -> Unit = {},
@@ -71,10 +78,8 @@ fun HomeView(
                 product.category.contains(query, ignoreCase = true)
     }
 
-    val categories = storeProducts
-        .map { it.category }
-        .distinct()
-        .sorted()
+    val categories = state.categories.filterNot { it == ALL_CATEGORIES }.distinct()
+    val catalogGroups = CatalogGroupMapper.activeForStore(state.catalogGroups, state.selectedStoreId)
 
     Column(
         modifier = Modifier
@@ -175,22 +180,36 @@ fun HomeView(
             }
 
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Text(
-                    text = stringResource(R.string.home_portfolios),
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color.Black
+                HomeCatalogGroupsSection(
+                    groups = catalogGroups,
+                    isLoading = state.isLoading,
+                    error = state.error,
+                    onRetry = viewModel::retry,
+                    onOpenGroup = onOpenCatalogGroup,
                 )
             }
 
             item(span = { GridItemSpan(maxLineSpan) }) {
+                HomeSectionHeader(title = stringResource(R.string.home_portfolios))
+            }
+
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                val portfoliosLoading = state.portfoliosLoading || (state.isLoading && state.portfolios.isEmpty())
+                val portfoliosError = state.portfoliosError ?: state.error
                 when {
-                    state.portfoliosLoading && state.portfolios.isEmpty() -> Text(stringResource(R.string.home_portfolios_loading), color = PikarooTextGray)
-                    state.portfoliosError != null && state.portfolios.isEmpty() -> Column {
-                        Text(stringResource(R.string.home_portfolios_error), color = MaterialTheme.colorScheme.error)
-                        TextButton(onClick = viewModel::retryPortfolios) { Text(stringResource(R.string.common_retry), color = PikarooOrange) }
-                    }
-                    state.portfolios.isEmpty() -> Text(stringResource(R.string.home_portfolios_empty), color = PikarooTextGray)
+                    portfoliosLoading && state.portfolios.isEmpty() -> LoadingState(
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp),
+                        message = stringResource(R.string.home_portfolios_loading),
+                    )
+                    portfoliosError != null && state.portfolios.isEmpty() -> ErrorState(
+                        message = portfoliosError,
+                        onRetry = viewModel::retryPortfolios,
+                    )
+                    state.portfolios.isEmpty() -> EmptyState(
+                        title = stringResource(R.string.home_portfolios_empty_title),
+                        message = stringResource(R.string.home_portfolios_empty),
+                        modifier = Modifier.padding(vertical = 12.dp),
+                    )
                     else -> LazyRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -211,24 +230,39 @@ fun HomeView(
                 )
             }
 
-            // Cada fila ocupa el ancho completo; sin span, las dos columnas del grid
-            // encogen las tres tarjetas y hacen que las etiquetas se partan en sílabas.
-            categories.chunked(3).forEach { categoryRow ->
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        categoryRow.forEach { category ->
-                            HomeCategoryCard(
-                                category = category,
-                                modifier = Modifier.weight(1f),
-                                onClick = { onOpenProducts(category) }
-                            )
-                        }
-
-                        repeat(3 - categoryRow.size) {
-                            Spacer(modifier = Modifier.weight(1f))
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                when {
+                    state.isLoading && categories.isEmpty() -> LoadingState(
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp),
+                        message = stringResource(R.string.home_categories_loading),
+                    )
+                    state.error != null && categories.isEmpty() -> ErrorState(
+                        message = state.error,
+                        onRetry = viewModel::retry,
+                    )
+                    categories.isEmpty() -> EmptyState(
+                        title = stringResource(R.string.home_categories_empty_title),
+                        message = stringResource(R.string.home_categories_empty_message),
+                        modifier = Modifier.padding(vertical = 12.dp),
+                    )
+                    else -> {
+                        // Each row spans the grid so category cards retain readable widths.
+                        categories.chunked(3).forEach { categoryRow ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                categoryRow.forEach { category ->
+                                    HomeCategoryCard(
+                                        category = category,
+                                        modifier = Modifier.weight(1f),
+                                        onClick = { onOpenProducts(category) }
+                                    )
+                                }
+                                repeat(3 - categoryRow.size) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
                         }
                     }
                 }
@@ -245,46 +279,30 @@ fun HomeView(
             when {
                 state.isLoading -> {
                     item(span = { GridItemSpan(maxLineSpan) }) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(32.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator(
-                                color = PikarooOrange
-                            )
-                        }
+                        LoadingState(
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp),
+                            message = stringResource(R.string.home_products_loading),
+                        )
                     }
                 }
 
                 state.error != null -> {
                     item(span = { GridItemSpan(maxLineSpan) }) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = stringResource(R.string.home_products_error, state.error.asString()),
-                                color = MaterialTheme.colorScheme.error
-                            )
-                            TextButton(onClick = viewModel::retry) {
-                                Text(stringResource(R.string.common_retry), color = PikarooOrange)
-                            }
-                        }
+                        ErrorState(
+                            message = state.error,
+                            onRetry = viewModel::retry,
+                            modifier = Modifier.padding(vertical = 12.dp),
+                        )
                     }
                 }
 
                 visibleProducts.isEmpty() -> {
                     item(span = { GridItemSpan(maxLineSpan) }) {
-                        Text(
-                            text = if (query.isEmpty()) {
-                                stringResource(R.string.home_products_empty)
-                            } else {
-                                stringResource(R.string.home_products_no_results)
-                            },
+                        EmptyState(
+                            title = stringResource(if (query.isEmpty()) R.string.home_products_empty else R.string.home_products_no_results),
+                            message = stringResource(if (query.isEmpty()) R.string.home_products_empty_hint else R.string.home_products_no_results_hint),
+                            search = query.isNotEmpty(),
                             modifier = Modifier.padding(vertical = 24.dp),
-                            color = PikarooTextGray
                         )
                     }
                 }
@@ -347,8 +365,8 @@ fun HomeView(
 @Composable
 private fun HomeSectionHeader(
     title: String,
-    action: String,
-    onClick: () -> Unit
+    action: String? = null,
+    onClick: () -> Unit = {}
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -363,11 +381,43 @@ private fun HomeSectionHeader(
             color = Color.Black
         )
 
-        TextButton(onClick = onClick) {
-            Text(
-                text = action,
-                color = PikarooOrange
+        if (action != null) {
+            TextButton(onClick = onClick) {
+                Text(text = action, color = PikarooOrange)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun HomeCatalogGroupsSection(
+    groups: List<CatalogGroupDto>,
+    isLoading: Boolean,
+    error: com.example.pikaroo.common.text.UiText?,
+    onRetry: () -> Unit,
+    onOpenGroup: (CatalogGroupDto) -> Unit,
+) {
+    Column {
+        HomeSectionHeader(title = stringResource(R.string.home_catalog_groups))
+        when {
+            isLoading && groups.isEmpty() -> LoadingState(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp),
+                message = stringResource(R.string.home_catalog_groups_loading),
             )
+            error != null && groups.isEmpty() -> ErrorState(error, onRetry)
+            groups.isEmpty() -> EmptyState(
+                title = stringResource(R.string.home_catalog_groups_empty_title),
+                message = stringResource(R.string.home_catalog_groups_empty_message),
+                modifier = Modifier.padding(vertical = 12.dp),
+            )
+            else -> LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(bottom = 8.dp),
+            ) {
+                items(groups, key = { it.id }) { group ->
+                    HomeCatalogGroupCard(group) { onOpenGroup(group) }
+                }
+            }
         }
     }
 }
@@ -414,6 +464,50 @@ private fun HomeCategoryCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeCatalogGroupCard(group: CatalogGroupDto, onClick: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        modifier = Modifier.width(280.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .testTag("home_catalog_group_${group.id}"),
+        border = BorderStroke(1.dp, Color(0xFFE6E6E6)),
+        color = Color.White,
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            ProductImage(
+                imageUrl = group.imageUrl,
+                contentDescription = group.imageAlt.ifBlank { group.name },
+                modifier = Modifier.fillMaxWidth().height(126.dp),
+            )
+            Text(
+                text = group.name,
+                color = Color.Black,
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp,
+                modifier = Modifier.padding(top = 12.dp),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (group.description.isNotBlank()) {
+                Text(
+                    text = group.description,
+                    color = PikarooTextGray,
+                    fontSize = 14.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Text(
+                text = stringResource(R.string.home_catalog_group_open),
+                color = PikarooOrange,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(top = 8.dp),
             )
         }
     }
