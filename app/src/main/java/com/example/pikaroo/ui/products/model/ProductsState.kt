@@ -63,5 +63,10 @@ data class ProductsState(
     val selectedCollectionId: String? = null,
     val homeBanners: List<HomeBannerDto> = emptyList(),
     val selectedProductId: String? = null,
-    val stores: List<CatalogStoreDto> = emptyList()
+    val stores: List<CatalogStoreDto> = emptyList(),
+    val searchQuery: String = "",
+    val searchResults: List<Product> = emptyList(),
+    val isSearching: Boolean = false,
+    val hasMoreSearchResults: Boolean = false,
+    val searchError: UiText? = null
 )

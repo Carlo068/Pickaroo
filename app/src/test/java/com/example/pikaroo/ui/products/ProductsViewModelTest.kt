@@ -22,6 +22,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 
 class ProductsViewModelTest {
 
@@ -97,6 +98,26 @@ class ProductsViewModelTest {
         assertEquals(ApiErrorMessageMapper.fromCode(null), viewModel.state.error)
         assertFalse(viewModel.state.isLoading)
         assertTrue(viewModel.state.products.isEmpty())
+    }
+
+    @Test
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun `search queries repository results and clearing search restores catalog`() {
+        val repository = FakeProductsRepository(listOf(apple, bread, banana))
+        val viewModel = ProductsViewModel(repository)
+
+        viewModel.searchProducts("  manzana ")
+        mainDispatcherRule.dispatcher.scheduler.advanceTimeBy(250)
+        mainDispatcherRule.dispatcher.scheduler.runCurrent()
+
+        assertEquals("manzana", viewModel.state.searchQuery)
+        assertEquals(listOf(apple), viewModel.state.searchResults)
+        assertFalse(viewModel.state.isSearching)
+
+        viewModel.searchProducts("")
+
+        assertTrue(viewModel.state.searchResults.isEmpty())
+        assertEquals(listOf(apple, bread, banana), viewModel.state.filteredProducts)
     }
 
     @Test

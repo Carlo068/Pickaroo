@@ -183,6 +183,8 @@
     <string name="product_stock_count">Disponibles: %1$d</string>
     <string name="product_out_of_stock">Agotado</string>
     <string name="product_out_of_stock_named">%1$s está agotado</string>
+    <string name="product_availability_unconfirmed">Disponibilidad no confirmada</string>
+    <string name="product_availability_unconfirmed_named">No se confirmó la disponibilidad de %1$s</string>
     <string name="product_no_image">Sin imagen del producto</string>
     <plurals name="products_count">
         <item quantity="one">%1$d producto</item>

@@ -21,6 +21,21 @@ query CatalogProducts($storeId: ID) {
   }
 }
 
+query SearchCatalogProducts($storeId: ID, $search: String!, $limit: Int!, $offset: Int!) {
+  products(storeId: $storeId, search: $search, activeOnly: true, limit: $limit, offset: $offset) {
+    id
+    name
+    description
+    price
+    effectivePrice
+    activeDiscountPercent
+    stock
+    imageUrl
+    category { name }
+    store { id name }
+  }
+}
+
 query ProductById($id: ID!) {
   product(id: $id) {
     id
