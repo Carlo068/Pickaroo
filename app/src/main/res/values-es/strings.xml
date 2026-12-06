@@ -117,10 +117,15 @@
     <!-- Home -->
     <string name="home_title">Pantalla de Inicio</string>
     <string name="home_search_placeholder">Buscar productos...</string>
-    <string name="home_portfolios">Colecciones</string>
-    <string name="home_portfolios_loading">Cargando colecciones…</string>
-    <string name="home_portfolios_error">No se pudieron cargar las colecciones.</string>
-    <string name="home_portfolios_empty">Esta sucursal todavía no tiene colecciones.</string>
+    <string name="home_catalog_groups">Colecciones</string>
+    <string name="home_catalog_groups_loading">Cargando colecciones…</string>
+    <string name="home_catalog_groups_empty_title">Aún no hay colecciones activas</string>
+    <string name="home_catalog_groups_empty_message">Esta sucursal no tiene colecciones disponibles ahora.</string>
+    <string name="home_catalog_group_open">Explorar colección</string>
+    <string name="home_portfolios">Portafolios</string>
+    <string name="home_portfolios_loading">Cargando portafolios…</string>
+    <string name="home_portfolios_empty_title">Aún no hay portafolios</string>
+    <string name="home_portfolios_empty">Esta sucursal no tiene portafolios disponibles ahora.</string>
     <string name="home_store_label">Sucursal</string>
     <string name="home_store_choose">Elegir sucursal</string>
     <string name="shop_selection_back">Volver a la introducción</string>
@@ -136,7 +141,11 @@
     <string name="checkout_select_shop_first">Elige una tienda antes de realizar tu pedido.</string>
     <string name="home_categories">Categorías</string>
     <string name="home_categories_see_all">Ver todas</string>
+    <string name="home_categories_loading">Cargando categorías…</string>
+    <string name="home_categories_empty_title">No hay categorías disponibles</string>
+    <string name="home_categories_empty_message">Las categorías aparecerán cuando esta sucursal tenga productos.</string>
     <string name="home_products">Productos</string>
+    <string name="home_products_loading">Cargando productos…</string>
     <string name="home_products_see_all">Ver todos</string>
     <string name="home_favorites">Favoritos</string>
     <string name="home_favorites_see_all">Ver favoritos</string>
@@ -144,7 +153,6 @@
     <string name="home_products_no_results">No se encontraron productos</string>
     <string name="home_products_empty_hint">Aquí aparecerán los productos nuevos de esta sucursal.</string>
     <string name="home_products_no_results_hint">Prueba otra categoría o elige otra sucursal.</string>
-    <string name="home_products_error">No se pudieron cargar los productos: %1$s</string>
     <string name="home_portfolio_weekly_title">Compra semanal</string>
     <string name="home_portfolio_weekly_description">Ideas para llenar tu despensa</string>
     <string name="home_portfolio_fresh_title">Frescos del día</string>

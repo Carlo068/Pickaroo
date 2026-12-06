@@ -30,7 +30,7 @@ class RemoteProductsRepository(private val apollo: ApolloClient) : ProductsRepos
         return StoreCatalogDto(
             store = CatalogStoreDto(catalog.store.id, catalog.store.name),
             categories = catalog.categories.map { it.name },
-            groups = CatalogGroupMapper.activeAndOrdered(catalog.groups.map { group ->
+            groups = CatalogGroupMapper.activeForStore(catalog.groups.map { group ->
                 CatalogGroupDto(
                     id = group.id,
                     name = group.name,
@@ -47,7 +47,7 @@ class RemoteProductsRepository(private val apollo: ApolloClient) : ProductsRepos
                     startsAt = group.startsAt?.toString(),
                     endsAt = group.endsAt?.toString(),
                 )
-            }),
+            }, storeId),
             products = catalog.products.map { item ->
                 Product(
                     id = item.id,

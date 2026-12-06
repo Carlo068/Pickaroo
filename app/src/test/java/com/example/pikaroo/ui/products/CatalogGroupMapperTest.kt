@@ -28,6 +28,23 @@ class CatalogGroupMapperTest {
     }
 
     @Test
+    fun `active groups are isolated to the selected store while global groups remain visible`() {
+        val now = Instant.parse("2026-12-05T12:00:00Z")
+        val groups = listOf(
+            group("selected-store", priority = 1, position = 1, storeId = "store-a"),
+            group("other-store", priority = 10, position = 1, storeId = "store-b"),
+            group("global", priority = 2, position = 1, storeId = null),
+            group("not-started", priority = 20, position = 1, storeId = "store-a", startsAt = "2026-12-06T00:00:00Z"),
+        )
+
+        assertEquals(
+            listOf("global", "selected-store"),
+            CatalogGroupMapper.activeForStore(groups, "store-a", now).map { it.id },
+        )
+        assertTrue(CatalogGroupMapper.activeForStore(groups, null, now).isEmpty())
+    }
+
+    @Test
     fun `the previous v2 catalog fixture still parses its groups`() {
         val fixture = generateSequence(File("").absoluteFile) { it.parentFile }
             .map { File(it, "docs/catalogo-v2.json") }
@@ -47,12 +64,13 @@ class CatalogGroupMapperTest {
         position: Int,
         startsAt: String? = null,
         endsAt: String? = null,
+        storeId: String? = "store",
     ) = CatalogGroupDto(
         id = id,
         name = id,
         slug = id,
         description = "",
-        storeId = "store",
+        storeId = storeId,
         rule = "CURATED",
         categoryId = null,
         productIds = emptyList(),
