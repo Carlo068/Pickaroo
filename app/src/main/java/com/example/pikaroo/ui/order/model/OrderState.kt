@@ -7,10 +7,13 @@ enum class DeliveryMethod { PICKUP, DELIVERY }
 
 data class OrderState(
     val method: DeliveryMethod? = null,
-    val address: String = ""
+    val address: String = "",
+    val pickupSlotStart: String? = null,
+    val pickupSlotRequired: Boolean = false,
 ) {
     fun canReview(cart: CartUiState): Boolean = !cart.isEmpty && method != null &&
-        (method == DeliveryMethod.PICKUP || address.isNotBlank()) && cart.quoteReady &&
+        (method == DeliveryMethod.PICKUP && (!pickupSlotRequired || !pickupSlotStart.isNullOrBlank()) ||
+            method == DeliveryMethod.DELIVERY && address.isNotBlank()) && cart.quoteReady &&
         (!cart.isServerBacked || cart.quoteMode == method)
 
     fun deliveryFee(cart: CartUiState): Money =

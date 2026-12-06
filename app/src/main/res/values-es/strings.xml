@@ -296,8 +296,14 @@
     <string name="checkout_method_selected">Seleccionado</string>
     <string name="checkout_method_pickup_hint">Recoge en sucursal</string>
     <string name="checkout_method_delivery_hint">Envío a domicilio</string>
-    <string name="checkout_pickup_info">Pickaroo Centro · Horario de ejemplo: dentro de una hora</string>
+    <string name="checkout_pickup_info">Elige cuándo quieres recoger tu pedido.</string>
     <string name="checkout_pickup_payment">Pago en tienda · pendiente</string>
+    <string name="checkout_pickup_slots_title">Horario de recogida</string>
+    <string name="checkout_pickup_slots_loading">Cargando horarios disponibles…</string>
+    <string name="checkout_pickup_slots_empty">No hay horarios de recogida disponibles en los próximos tres días.</string>
+    <string name="checkout_pickup_slots_error">No se pudieron cargar los horarios. Inténtalo de nuevo.</string>
+    <string name="checkout_pickup_slot_remaining">Lugares disponibles: %1$d</string>
+    <string name="checkout_pickup_slot_full">Ese horario se acaba de llenar. Elige otro horario.</string>
     <string name="checkout_delivery_payment">Pago contra entrega · pendiente</string>
     <string name="checkout_address_label">Dirección de entrega</string>
     <string name="checkout_address_placeholder">Calle, número, colonia y ciudad</string>

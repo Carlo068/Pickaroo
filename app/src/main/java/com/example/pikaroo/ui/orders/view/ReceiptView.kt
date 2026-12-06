@@ -99,7 +99,7 @@ fun ReceiptContent(
                     if (order.fulfilment == Fulfilment.PICKUP) {
                         Text(stringResource(R.string.receipt_pickup_shop, order.shop?.name ?: stringResource(R.string.order_fulfilment_pickup)))
                         Text(stringResource(R.string.order_time_slot, formatTime(order.pickup?.slotStart) ?: stringResource(R.string.receipt_slot_tbd)))
-                        order.pickup?.code?.let { Text(stringResource(R.string.receipt_pickup_code, it)) }
+                        order.pickup?.code?.takeIf(String::isNotBlank)?.let { Text(stringResource(R.string.receipt_pickup_code, it)) }
                     } else {
                         Text(stringResource(R.string.checkout_method_delivery))
                         Text(order.delivery?.address.orEmpty())

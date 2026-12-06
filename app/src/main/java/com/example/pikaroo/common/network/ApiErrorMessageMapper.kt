@@ -19,6 +19,7 @@ object ApiErrorMessageMapper {
         "INVALID_NAME", "INVALID_PRICE", "INVALID_STOCK", "INVALID_QUANTITY", "INVALID_DAY_FORMAT" ->
             UiText.Res(R.string.common_error_invalid_data)
         "DUPLICATE_VALUE", "EMAIL_ALREADY_REGISTERED" -> UiText.Res(R.string.common_error_conflict)
+        "SLOT_FULL" -> UiText.Res(R.string.checkout_pickup_slot_full)
         "QUOTE_EXPIRED", "QUOTE_MISMATCH", "PRICE_CHANGED", "INVALID_ORDER_STATE",
         "INVALID_ORDER_STATUS", "INVALID_STATUS_TRANSITION", "ORDER_ALREADY_IN_STATUS" ->
             UiText.Res(R.string.common_error_state_changed)
