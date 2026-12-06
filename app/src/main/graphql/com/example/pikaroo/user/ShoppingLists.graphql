@@ -1,0 +1,35 @@
+query CustomerShoppingLists($userId: ID!) {
+  shoppingLists(userId: $userId) {
+    id
+    name
+    items {
+      quantity
+      product {
+        id
+        name
+        description
+        price
+        imageUrl
+        stock
+        activeDiscountPercent
+        store { id name isActive }
+      }
+      package {
+        id
+        name
+        description
+        price
+        imageUrl
+        availableStock
+        store { id name isActive }
+      }
+    }
+  }
+}
+
+mutation AddShoppingListToCart($listId: ID!, $storeId: ID!) {
+  addShoppingListToCart(listId: $listId, storeId: $storeId) {
+    itemCount
+    store { id name }
+  }
+}
