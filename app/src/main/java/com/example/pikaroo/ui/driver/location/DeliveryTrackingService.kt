@@ -105,7 +105,7 @@ class DeliveryTrackingService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+            .setSmallIcon(com.example.pikaroo.R.drawable.ic_launcher_monochrome)
             .setContentTitle(getString(R.string.driver_current_delivery))
             .setContentText(getString(R.string.driver_sharing_location))
             .setContentIntent(open)

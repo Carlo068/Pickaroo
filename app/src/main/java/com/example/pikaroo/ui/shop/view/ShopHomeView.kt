@@ -22,6 +22,7 @@ import com.example.pikaroo.ui.orders.model.*
 import com.example.pikaroo.ui.shop.model.nextShopStatus
 import com.example.pikaroo.ui.shop.viewmodel.ShopOrdersState
 import com.example.pikaroo.ui.shop.viewmodel.ShopOrdersViewModel
+import com.example.pikaroo.common.ui.PickarooWordmark
 
 object ShopTestTags {
     const val EMPTY = "shop_orders_empty"
@@ -62,6 +63,8 @@ fun ShopOrdersContent(
         )
     }
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
+        PickarooWordmark()
+        Spacer(Modifier.height(12.dp))
         Text(stringResource(R.string.shop_home_title), style = MaterialTheme.typography.headlineMedium)
         Text(displayName)
         ModeSwitchButtons(otherModes, onSwitchMode)

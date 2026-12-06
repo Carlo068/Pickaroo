@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- App -->
-    <string name="app_name">Pikaroo</string>
+    <string name="app_name">Pickaroo</string>
+    <string name="pickaroo_logo_description">Pickaroo</string>
 
     <!-- Login and registration -->
     <string name="login_welcome">Welcome back</string>

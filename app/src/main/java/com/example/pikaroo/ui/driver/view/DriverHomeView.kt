@@ -79,6 +79,7 @@ import androidx.compose.ui.res.pluralStringResource
 import com.example.pikaroo.R
 import com.example.pikaroo.common.text.UiText
 import com.example.pikaroo.common.text.asString
+import com.example.pikaroo.common.ui.PickarooWordmark
 
 object DriverTestTags {
     const val ONLINE_SWITCH = "driver_online_switch"
@@ -276,6 +277,8 @@ private fun Header(
     onSimulateChange: (Boolean) -> Unit
 ) {
     Column {
+        PickarooWordmark()
+        Spacer(modifier = Modifier.height(12.dp))
         Text(stringResource(R.string.driver_mode_title), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.Black)
         Text(displayName, fontSize = 14.sp, color = PikarooTextGray)
         Spacer(modifier = Modifier.height(8.dp))
