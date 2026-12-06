@@ -118,6 +118,48 @@ class SessionRepositoryTest {
     }
 
     @Test
+    fun `normal password session keeps its refresh token and is not biometric gated`() = runTest {
+        val response = login("customer1@pickaroo.test")
+
+        assertEquals(response.refresh, repository.refreshToken())
+        assertFalse(repository.session()!!.biometricGated)
+        assertEquals(response.refresh, newRepository().refreshToken())
+    }
+
+    @Test
+    fun `biometric session persists access identity but never persists refresh token`() = runTest {
+        val response = auth.login(LoginRequest("customer1@pickaroo.test", "demo1234"))
+        repository.saveBiometricSession(response)
+
+        val restored = newRepository()
+        assertTrue(restored.session()!!.biometricGated)
+        assertEquals("", restored.session()!!.refreshToken)
+        assertEquals(response.access, restored.accessToken())
+        assertEquals(response.user, restored.session()!!.user)
+        assertEquals("", restored.refreshToken())
+        assertEquals("", restored.revocationRefreshToken())
+        assertEquals(response.refresh, repository.revocationRefreshToken())
+        assertFalse(storage.data.containsKey("session_refresh"))
+    }
+
+    @Test
+    fun `protecting a live session removes persisted refresh while retaining it for logout`() = runTest {
+        val response = login("customer1@pickaroo.test")
+        repository.protectCurrentRefreshToken()
+
+        assertTrue(repository.session()!!.biometricGated)
+        assertEquals("", repository.session()!!.refreshToken)
+        assertEquals("", repository.refreshToken())
+        assertEquals(response.refresh, repository.revocationRefreshToken())
+        assertFalse(storage.data.containsKey("session_refresh"))
+
+        val restored = newRepository()
+        assertTrue(restored.session()!!.biometricGated)
+        assertEquals("", restored.session()!!.refreshToken)
+        assertEquals("", restored.refreshToken())
+    }
+
+    @Test
     fun `user details and accents are kept`() = runTest {
         login("owner1@pickaroo.test")
 

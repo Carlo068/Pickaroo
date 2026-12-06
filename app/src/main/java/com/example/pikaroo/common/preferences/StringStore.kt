@@ -8,6 +8,12 @@ interface StringStore {
     fun remove(key: String)
 }
 
+/** Optional synchronous writes for security transitions that must survive process termination. */
+interface DurableStringStore : StringStore {
+    fun putDurably(key: String, value: String)
+    fun removeDurably(key: String)
+}
+
 class PreferencesStringStore(context: Context) : StringStore {
     private val preferences = AppPreferences(context)
 

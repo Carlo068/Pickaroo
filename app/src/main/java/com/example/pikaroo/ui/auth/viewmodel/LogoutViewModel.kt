@@ -31,6 +31,7 @@ class LogoutViewModel(application: Application) : AndroidViewModel(application) 
 
     private val session = (application as PikarooApp).container.sessionRepository
     private val authService = (application as PikarooApp).container.authApi
+    private val biometricStore = (application as PikarooApp).container.biometricCredentialStore
 
     /**
      * Cierra la sesión local al instante e invoca [onLoggedOut] (para navegar a
@@ -38,9 +39,11 @@ class LogoutViewModel(application: Application) : AndroidViewModel(application) 
      */
     fun logout(onLoggedOut: () -> Unit) {
         val access = session.accessToken()
-        val refresh = session.refreshToken()
+        val keepBiometricSignIn = biometricStore?.isEnabled() == true
+        val refresh = if (keepBiometricSignIn) "" else session.revocationRefreshToken()
 
         session.clear()
+        if (!keepBiometricSignIn) runCatching { biometricStore?.clear() }
         DeliveryTrackingService.stop(getApplication())
         onLoggedOut()
 

@@ -15,11 +15,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.fragment.app.FragmentActivity
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.biometric.BiometricPrompt
+import androidx.biometric.BiometricManager
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -52,9 +60,72 @@ fun LoginView(
     val loginState = viewModel.loginState
     val registerState = viewModel.registerState
     val uiState by viewModel.uiState.collectAsState()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val activity = context.findFragmentActivity()
+    val currentPromptAction by rememberUpdatedState(uiState.biometricPromptAction)
+    val biometricPrompt = remember(activity, viewModel) {
+        activity?.let { host ->
+            lateinit var prompt: BiometricPrompt
+            prompt = BiometricPrompt(
+                host,
+                ContextCompat.getMainExecutor(host),
+                object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                        if (currentPromptAction == null) return
+                        viewModel.completeBiometricPrompt(result.cryptoObject?.cipher)
+                    }
+
+                    override fun onAuthenticationFailed() {
+                        if (viewModel.onBiometricAttemptFailed()) {
+                            prompt.cancelAuthentication()
+                        }
+                    }
+
+                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                        val enrollment = currentPromptAction == com.example.pikaroo.ui.auth.model.BiometricPromptAction.ENROLL
+                        if (enrollment && errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON) {
+                            viewModel.skipBiometricEnrollment()
+                        } else {
+                            viewModel.onBiometricPromptError(enrollmentFailed = enrollment && errorCode != BiometricPrompt.ERROR_USER_CANCELED && errorCode != BiometricPrompt.ERROR_CANCELED)
+                        }
+                    }
+                }
+            )
+            prompt
+        }
+    }
 
     LaunchedEffect(uiState.isLoggedIn) {
         if (uiState.isLoggedIn) onLoginSuccess()
+    }
+    LaunchedEffect(uiState.biometricPromptRequestId) {
+        val action = uiState.biometricPromptAction ?: return@LaunchedEffect
+        val prompt = biometricPrompt ?: run {
+            viewModel.onBiometricPromptError(enrollmentFailed = action == com.example.pikaroo.ui.auth.model.BiometricPromptAction.ENROLL)
+            return@LaunchedEffect
+        }
+        val isEnrollment = action == com.example.pikaroo.ui.auth.model.BiometricPromptAction.ENROLL
+        val isTokenSave = action == com.example.pikaroo.ui.auth.model.BiometricPromptAction.SAVE_ROTATED_TOKEN
+        val promptInfo = BiometricPrompt.PromptInfo.Builder()
+            .setTitle(context.getString(when {
+                isEnrollment -> R.string.biometric_opt_in_title
+                isTokenSave -> R.string.biometric_save_title
+                else -> R.string.biometric_login_title
+            }))
+            .setSubtitle(context.getString(when {
+                isEnrollment -> R.string.biometric_opt_in_subtitle
+                isTokenSave -> R.string.biometric_save_subtitle
+                else -> R.string.biometric_login_subtitle
+            }))
+            .setNegativeButtonText(context.getString(R.string.biometric_use_password))
+            .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+            .build()
+        val cipher = viewModel.prepareBiometricPromptCipher()
+        if (cipher == null) {
+            viewModel.onBiometricPromptError(enrollmentFailed = isEnrollment)
+        } else {
+            prompt.authenticate(promptInfo, BiometricPrompt.CryptoObject(cipher))
+        }
     }
     // The orange header is drawn behind the status bar.
     LightStatusBarIcons()
@@ -220,6 +291,19 @@ fun LoginView(
                 )
             }
 
+            if (isLogin && uiState.biometricEnabled && uiState.biometricAvailable && !uiState.biometricFallbackRequired) {
+                OutlinedButton(
+                    onClick = viewModel::beginBiometricSignIn,
+                    enabled = !uiState.isLoading,
+                    modifier = Modifier.fillMaxWidth().height(52.dp).testTag("biometric_login")
+                ) {
+                    Icon(Icons.Default.Fingerprint, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.biometric_login_button))
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+
             Spacer(modifier = Modifier.height(32.dp))
 
             // Action Button
@@ -289,6 +373,36 @@ fun LoginView(
             }
         }
     }
+
+    if (uiState.showBiometricOptIn) {
+        AlertDialog(
+            onDismissRequest = viewModel::skipBiometricEnrollment,
+            title = { Text(stringResource(R.string.biometric_opt_in_title)) },
+            text = { Text(stringResource(R.string.biometric_opt_in_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = viewModel::beginBiometricEnrollment,
+                    modifier = Modifier.testTag("biometric_opt_in_enable")
+                ) {
+                    Text(stringResource(R.string.biometric_opt_in_action))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = viewModel::skipBiometricEnrollment,
+                    modifier = Modifier.testTag("biometric_opt_in_skip")
+                ) {
+                    Text(stringResource(R.string.biometric_opt_in_skip))
+                }
+            }
+        )
+    }
+}
+
+private tailrec fun Context.findFragmentActivity(): FragmentActivity? = when (this) {
+    is FragmentActivity -> this
+    is ContextWrapper -> baseContext.findFragmentActivity()
+    else -> null
 }
 
 @Composable
