@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.pikaroo.appContainer
 import com.example.pikaroo.common.mock.MockErrors
+import com.example.pikaroo.common.mock.MockPickarooApi
 import com.example.pikaroo.common.preferences.AppPreferences
 import com.example.pikaroo.ui.auth.model.LoginRequest
 import com.example.pikaroo.ui.auth.model.RoleMode
@@ -54,7 +55,7 @@ class UserProfileFlowTest {
     }
     @Test fun failedRequestShowsRetryAndNeverShowsAnotherUsersData() {
         start("customer1@pickaroo.test")
-        container.mockApi.failNext { MockErrors.conflict("UNAVAILABLE") }
+        container.mockApi.failNext(operation = MockPickarooApi.Operation.ME) { MockErrors.conflict("UNAVAILABLE") }
         compose.onNodeWithText("Usuario").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("profile_error").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("profile_name").assertDoesNotExist()

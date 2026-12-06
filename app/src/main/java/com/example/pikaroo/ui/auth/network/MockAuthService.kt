@@ -105,7 +105,7 @@ class MockAuthService(
         }
     }
 
-    override suspend fun me(bearer: String): MeResponse = api.call {
+    override suspend fun me(bearer: String): MeResponse = api.call(MockPickarooApi.Operation.ME) {
         val user = authenticate(bearer)
         MeResponse(user = user.toDto(), roles = user.roleAssignments(), permissions = permissionsFor(user))
     }

@@ -14,11 +14,16 @@ EMULATOR_MEMORY_MB="${ANDROID_EMULATOR_MEMORY_MB:-3072}"
 EMULATOR_CORES="${ANDROID_EMULATOR_CORES:-4}"
 EMULATOR_GPU_MODE="${ANDROID_EMULATOR_GPU_MODE:-auto}"
 GRADLE_MAX_WORKERS="${ANDROID_GRADLE_MAX_WORKERS:-2}"
+MIN_FREE_DISK_KB="${ANDROID_MIN_FREE_DISK_KB:-2097152}"
 APP_ID="${ANDROID_APP_ID:-com.example.pikaroo}"
 TEST_APP_ID="${ANDROID_TEST_APP_ID:-${APP_ID}.test}"
 LOG_FILE="$REPO_ROOT/build/emulator-test-boot.log"
 
 fail() { printf 'Android emulator test setup: %s\n' "$1" >&2; exit 1; }
+[[ "$MIN_FREE_DISK_KB" =~ ^[0-9]+$ ]] || fail "ANDROID_MIN_FREE_DISK_KB must be a positive integer."
+AVAILABLE_DISK_KB="$(df -Pk "$REPO_ROOT" | awk 'NR == 2 { print $4 }')"
+[[ "$AVAILABLE_DISK_KB" =~ ^[0-9]+$ ]] || fail "Could not determine available disk space for $REPO_ROOT."
+(( AVAILABLE_DISK_KB >= MIN_FREE_DISK_KB )) || fail "At least $((MIN_FREE_DISK_KB / 1024)) MiB free disk space is required; found $((AVAILABLE_DISK_KB / 1024)) MiB. Free space before running instrumentation."
 [[ -x "$ADB" ]] || fail "adb not found at $ADB; set ANDROID_SDK_ROOT."
 [[ -x "$EMULATOR" ]] || fail "emulator not found at $EMULATOR; install Android Emulator."
 
@@ -100,5 +105,5 @@ trap 'exit 143' TERM
 
 printf 'Running instrumentation on %s with the isolated mock-backed qa build (Gradle workers: %s).\n' "$SERIAL" "$GRADLE_MAX_WORKERS"
 cd "$REPO_ROOT"
-./gradlew :app:connectedQaAndroidTest -Pandroid.injected.device.serial="$SERIAL" \
+./gradlew --no-daemon :app:connectedQaAndroidTest -Pandroid.injected.device.serial="$SERIAL" \
     --max-workers="$GRADLE_MAX_WORKERS" "$@" --console=plain

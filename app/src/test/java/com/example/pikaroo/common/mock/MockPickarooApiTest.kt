@@ -82,6 +82,20 @@ class MockPickarooApiTest {
     }
 
     @Test
+    fun `operation-scoped failures do not affect other calls`() = runTest {
+        val api = newApi()
+        var executed = 0
+        api.failNext(operation = MockPickarooApi.Operation.ME) { MockErrors.conflict("UNAVAILABLE") }
+
+        api.call { executed++ }
+        val error = expectHttpError { api.call(MockPickarooApi.Operation.ME) { executed++ } }
+        api.call { executed++ }
+
+        assertEquals(409, error.code())
+        assertEquals(2, executed)
+    }
+
+    @Test
     fun `every injected failure is a fresh exception`() = runTest {
         val api = newApi()
         api.failNext(times = 2) { MockErrors.forbidden() }

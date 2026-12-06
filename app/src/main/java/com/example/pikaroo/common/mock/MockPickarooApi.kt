@@ -15,17 +15,35 @@ class MockPickarooApi(
     private val latencyMillis: () -> Long = { Random.nextLong(MIN_LATENCY_MS, MAX_LATENCY_MS + 1) }
 ) {
 
-    private val injectedFailures = ArrayDeque<() -> HttpException>()
+    private data class InjectedFailure(
+        val operation: Operation?,
+        val error: () -> HttpException
+    )
 
-    suspend fun <T> call(block: MockStore.() -> T): T {
+    private val injectedFailures = ArrayDeque<InjectedFailure>()
+
+    suspend fun <T> call(operation: Operation? = null, block: MockStore.() -> T): T {
         delay(latencyMillis())
-        val failure = synchronized(injectedFailures) { injectedFailures.removeFirstOrNull() }
-        if (failure != null) throw failure()
+        val failure = synchronized(injectedFailures) {
+            val index = injectedFailures.indexOfFirst { it.operation == null || it.operation == operation }
+            if (index < 0) null else injectedFailures.removeAt(index)
+        }
+        if (failure != null) throw failure.error()
         return store.block()
     }
 
     fun failNext(times: Int = 1, error: () -> HttpException) {
-        synchronized(injectedFailures) { repeat(times) { injectedFailures.addLast(error) } }
+        enqueueFailure(operation = null, times = times, error = error)
+    }
+
+    fun failNext(operation: Operation, times: Int = 1, error: () -> HttpException) {
+        enqueueFailure(operation = operation, times = times, error = error)
+    }
+
+    private fun enqueueFailure(operation: Operation?, times: Int, error: () -> HttpException) {
+        synchronized(injectedFailures) {
+            repeat(times) { injectedFailures.addLast(InjectedFailure(operation, error)) }
+        }
     }
 
     fun reset() {
@@ -39,5 +57,9 @@ class MockPickarooApi(
 
         fun create(context: Context, latencyMillis: () -> Long = { Random.nextLong(MIN_LATENCY_MS, MAX_LATENCY_MS + 1) }) =
             MockPickarooApi(MockStore(AssetSeedSource(context), PreferencesStringStore(context)), latencyMillis)
+    }
+
+    enum class Operation {
+        ME
     }
 }
