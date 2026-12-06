@@ -49,6 +49,21 @@ Override the emulator resources with `ANDROID_EMULATOR_MEMORY_MB`, `ANDROID_EMUL
 emulator for the test run when none is connected; whether it remains open afterward depends on
 how the script was launched. To keep one open for interactive use, start it from Android Studio.
 
+## Android GraphQL contract
+
+Android uses Apollo-generated operations against the shared PickarooAPI schema. Before changing
+GraphQL operations, compare the checked-in schema with `PickarooAPI/schema/api.graphql`:
+
+```bash
+./scripts/check-graphql-contract.sh /path/to/PickarooAPI/schema/api.graphql
+./gradlew :app:testQaUnitTest
+```
+
+The first command fails when the API and Android schemas drift. The Gradle build generates and
+compiles the Apollo operation types, so removed or renamed fields fail the contract check before
+they can ship. GitHub runs both checks for relevant pull requests and weekly against the API's
+current `main` schema; it does not need production credentials or call production data.
+
 ## How It Works
 
 1. A shop registers on the platform.
