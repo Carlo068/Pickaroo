@@ -30,7 +30,13 @@ data class DriverHomeState(
     val acceptingId: String? = null,
     val acting: Boolean = false,
     val message: UiText? = null,
-    val error: UiText? = null
+    val error: UiText? = null,
+    val history: List<OrderDto> = emptyList(),
+    val earningsCents: Int = 0,
+    val deliveredCount: Int = 0,
+    val historyLoading: Boolean = false,
+    val historyHasMore: Boolean = true,
+    val historyError: UiText? = null
 )
 
 class DriverHomeViewModel(
@@ -43,7 +49,36 @@ class DriverHomeViewModel(
 
     /** Actualiza entrega y pedidos disponibles mientras la pantalla está visible. */
     suspend fun poll() {
-        while (refresh()) delay(pollMillis)
+        if (!refresh()) return
+        loadHistory(reset = true)
+        while (true) {
+            delay(pollMillis)
+            if (!refresh()) break
+        }
+    }
+
+    fun loadMoreHistory() { viewModelScope.launch { loadHistory(reset = false) } }
+
+    private suspend fun loadHistory(reset: Boolean) {
+        if (_state.value.historyLoading || (!reset && !_state.value.historyHasMore)) return
+        val offset = if (reset) 0 else _state.value.history.size
+        _state.update { it.copy(historyLoading = true) }
+        try {
+            val rows = repository.history(offset, 20)
+            val earnings = repository.earnings()
+            _state.update { current -> current.copy(
+                history = if (reset) rows else current.history + rows,
+                earningsCents = earnings.totalCents,
+                deliveredCount = earnings.deliveredCount,
+                historyHasMore = rows.size == 20,
+                historyLoading = false,
+                historyError = null
+            ) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            _state.update { it.copy(historyLoading = false, historyError = UiText.Res(R.string.driver_error_history)) }
+        }
     }
 
     fun setOnline(online: Boolean) {
@@ -95,6 +130,7 @@ class DriverHomeViewModel(
             }
             _state.update { it.copy(acting = false, message = message) }
             refresh()
+            if (successMessage != null && message == null) loadHistory(reset = true)
         }
     }
 
