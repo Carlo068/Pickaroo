@@ -1,0 +1,3 @@
+query OrdersByNotificationStatus($userId: ID!, $status: OrderStatus!, $limit: Int!, $offset: Int!) {
+  orders(userId: $userId, status: $status, limit: $limit, offset: $offset) { ...OrderDetails }
+}

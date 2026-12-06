@@ -339,6 +339,15 @@
     <string name="order_fulfilment_pickup">Pick up in store</string>
     <string name="order_fulfilment_delivery">Home delivery</string>
     <string name="orders_empty">You don\'t have any orders yet</string>
+    <string name="order_notification_channel">Order updates</string>
+    <string name="order_notification_ready_title">Your order is ready!</string>
+    <string name="order_notification_ready_body">Order %1$s is ready for pickup or delivery.</string>
+    <string name="order_notification_delivery_title">Your courier is on the way</string>
+    <string name="order_notification_delivery_body">Order %1$s is on its way to you.</string>
+    <string name="order_notifications_permission_title">Get updates about your orders</string>
+    <string name="order_notifications_permission_body">Allow notifications to know when an order is ready or your courier is on the way.</string>
+    <string name="order_notifications_permission_action">Enable notifications</string>
+    <string name="order_notifications_manage_action">Manage notification settings</string>
     <string name="order_time_slot">Time slot: %1$s</string>
     <string name="order_status_placed">Order received</string>
     <string name="order_status_accepted">Order accepted</string>

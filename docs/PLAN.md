@@ -232,7 +232,7 @@ Each task becomes **one staged change set and one commit** (see CLAUDE.md). Ever
 ### E5. Tracking and notifications
 1. Status and event timeline from PickarooAPI GraphQL, polled every 5 s while visible (2 s while out for delivery); polling stops at a terminal order status.
 2. Live driver map (osmdroid, see PIC-10) for delivery orders, with the driver's API-provided name and latest permitted coordinates. The current schema does not expose an ETA or vehicle, so Android does not fabricate either value.
-3. Local notifications ("¡Tu pedido está listo!", "Tu repartidor va en camino"). These come from a polling `WorkManager` job in this phase; real push (FCM) comes later. Asks for `POST_NOTIFICATIONS` on Android 13+.
+3. Local notifications ("¡Tu pedido está listo!", "Tu repartidor va en camino"). Android runs a foreground check when the customer opens their order experience and best-effort `WorkManager` polling with a 15-minute minimum; Android may delay background work. Real push (FCM) comes later. A contextual prompt requests `POST_NOTIFICATIONS` on Android 13+; denial leaves order tracking available.
 4. Notifications list in Usuario.
 
 ### E6. Shop dashboard (staff and owner)

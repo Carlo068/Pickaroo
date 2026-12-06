@@ -6,14 +6,22 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import com.example.pikaroo.ui.navigation.AppNavigation
 import com.example.pikaroo.ui.theme.PikarooTheme
 
 class MainActivity : AppCompatActivity() {
+    private var notificationOrderId by mutableStateOf<String?>(null)
+    private var notificationRequestId by mutableStateOf(0L)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        notificationOrderId = intent.getStringExtra(EXTRA_NOTIFICATION_ORDER_ID)
+        notificationRequestId = android.os.SystemClock.uptimeMillis()
         // The app draws behind the system bars on every Android version (Android 15+ forces it
         // anyway). Its screens are light, so the bar icons are dark; screens with an orange header
         // switch the status bar icons to light with LightStatusBarIcons().
@@ -24,14 +32,22 @@ class MainActivity : AppCompatActivity() {
         setContent {
             PikarooTheme(darkTheme = false) {
                 Surface(color = MaterialTheme.colorScheme.background) {
-                    AppNavigation()
+                    AppNavigation(initialOrderId = notificationOrderId, notificationRequestId = notificationRequestId)
                 }
             }
         }
     }
 
-    private companion object {
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        notificationOrderId = intent.getStringExtra(EXTRA_NOTIFICATION_ORDER_ID)
+        notificationRequestId = android.os.SystemClock.uptimeMillis()
+    }
+
+    companion object {
         /** Behind the bars only where the system cannot draw dark icons (navigation bar below Android 8). */
         val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
+        const val EXTRA_NOTIFICATION_ORDER_ID = "com.example.pikaroo.EXTRA_NOTIFICATION_ORDER_ID"
     }
 }

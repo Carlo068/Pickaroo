@@ -24,6 +24,7 @@
         android:theme="@style/Theme.Pikaroo">
         <activity
             android:name=".MainActivity"
+            android:launchMode="singleTop"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
