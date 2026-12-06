@@ -75,8 +75,7 @@ class MockAuthServiceTest {
     fun `driver gets delivery permissions only`() = runTest {
         val response = login("driver1@pickaroo.test")
 
-        assertTrue("delivery:accept" in response.permissions)
-        assertTrue("location:write" in response.permissions)
+        assertTrue("orders:deliver" in response.permissions)
         assertFalse("order:create" in response.permissions)
     }
 

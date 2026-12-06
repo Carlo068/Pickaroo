@@ -14,17 +14,20 @@ object Permission {
     const val SLOTS_MANAGE = "slots:manage"
     const val STAFF_MANAGE = "staff:manage"
     const val SHOP_STATS_READ = "shop:stats:read"
-    const val DELIVERY_READ_AVAILABLE = "delivery:read:available"
-    const val DELIVERY_ACCEPT = "delivery:accept"
-    const val DELIVERY_UPDATE = "delivery:update"
-    const val LOCATION_WRITE = "location:write"
+    // PickarooAPI authorizes delivery listing, acceptance, status changes, and
+    // location reports through this single RBAC permission. Keep the UI gates
+    // aligned with that contract; the API remains the enforcement authority.
+    const val DELIVERY_READ_AVAILABLE = "orders:deliver"
+    const val DELIVERY_ACCEPT = "orders:deliver"
+    const val DELIVERY_UPDATE = "orders:deliver"
+    const val LOCATION_WRITE = "orders:deliver"
 
     val all = listOf(
         CATALOG_READ, CART_USE, ORDER_CREATE, ORDER_READ_OWN, ORDER_CANCEL_OWN,
         SHOP_ORDERS_READ, ORDER_STATUS_UPDATE, PRODUCT_STOCK_UPDATE, PRODUCT_MANAGE,
         SLOTS_MANAGE, STAFF_MANAGE, SHOP_STATS_READ,
         DELIVERY_READ_AVAILABLE, DELIVERY_ACCEPT, DELIVERY_UPDATE, LOCATION_WRITE
-    )
+    ).distinct()
 }
 
 /** Modo en el que usa la app un usuario; el orden es la prioridad para elegir el modo inicial. */

@@ -107,7 +107,7 @@ AppNavigation
 
 ### 4.1 Permissions (strings returned by the API, from Neo4J)
 
-`catalog:read` · `cart:use` · `order:create` · `order:read:own` · `order:cancel:own` · `shop:orders:read` · `order:status:update` · `product:stock:update` · `product:manage` · `slots:manage` · `staff:manage` · `shop:stats:read` · `delivery:read:available` · `delivery:accept` · `delivery:update` · `location:write`
+`catalog:read` · `cart:use` · `order:create` · `order:read:own` · `order:cancel:own` · `shop:orders:read` · `order:status:update` · `product:stock:update` · `product:manage` · `slots:manage` · `staff:manage` · `shop:stats:read` · `orders:deliver`
 
 ### 4.2 Matrix
 
@@ -117,7 +117,7 @@ AppNavigation
 | cart:use, order:create, order:read:own, order:cancel:own | ✅ | | | |
 | shop:orders:read, order:status:update, product:stock:update | | ✅ (own shop) | ✅ (own shop) | |
 | product:manage, slots:manage, staff:manage, shop:stats:read | | | ✅ (own shop) | |
-| delivery:read:available, delivery:accept, delivery:update, location:write | | | | ✅ |
+| orders:deliver | | | | ✅ |
 
 ### 4.3 Order status machine (PickarooAPI contract)
 

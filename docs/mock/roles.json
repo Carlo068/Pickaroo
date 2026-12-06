@@ -40,10 +40,7 @@
       "name": "Repartidor",
       "permissions": [
         "catalog:read",
-        "delivery:read:available",
-        "delivery:accept",
-        "delivery:update",
-        "location:write"
+        "orders:deliver"
       ]
     }
   ]
