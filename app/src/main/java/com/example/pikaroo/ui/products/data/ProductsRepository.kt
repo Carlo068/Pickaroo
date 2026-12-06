@@ -16,7 +16,12 @@ interface ProductsRepository {
     suspend fun getCategories(): List<String> = emptyList()
     suspend fun getPackages(storeId: String? = null): List<ComboDto> = emptyList()
     suspend fun getStorefrontContent(storeId: String): StorefrontContentDto = StorefrontContentDto(emptyList(), emptyList())
-    suspend fun getCollectionProducts(collectionId: String, storeId: String): List<Product> = emptyList()
+    suspend fun getCollectionProducts(
+        collectionId: String,
+        storeId: String,
+        limit: Int = 48,
+        offset: Int = 0,
+    ): List<Product> = emptyList()
     suspend fun getStoreCatalog(storeId: String?, limit: Int = 100, offset: Int = 0): StoreCatalogDto {
         val products = getProducts(storeId)
         val content = storeId?.takeIf(String::isNotBlank)?.let { getStorefrontContent(it) }

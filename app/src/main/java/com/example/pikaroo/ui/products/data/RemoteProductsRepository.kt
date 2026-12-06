@@ -168,8 +168,8 @@ class RemoteProductsRepository(private val apollo: ApolloClient) : ProductsRepos
             )
         }
 
-    override suspend fun getCollectionProducts(collectionId: String, storeId: String): List<Product> =
-        apollo.query(CollectionProductsQuery(collectionId, storeId, 0, 48)).execute()
+    override suspend fun getCollectionProducts(collectionId: String, storeId: String, limit: Int, offset: Int): List<Product> =
+        apollo.query(CollectionProductsQuery(collectionId, storeId, offset.coerceAtLeast(0), limit.coerceIn(1, 100))).execute()
             .dataOrThrow().collectionProducts.map { item ->
                 Product(
                     id = item.id,
