@@ -2,9 +2,9 @@ package com.example.pikaroo.common.di
 
 import com.example.pikaroo.ui.shop.network.ShopOrdersApi
 import com.example.pikaroo.ui.shop.network.MockShopOrdersService
-import com.example.pikaroo.ui.shop.network.RemoteShopOrdersApi
 import com.example.pikaroo.ui.shop.data.ShopOrdersRepository
 import com.example.pikaroo.ui.shop.data.ApiShopOrdersRepository
+import com.example.pikaroo.ui.shop.data.GraphQlShopOrdersRepository
 import com.example.pikaroo.ui.shop.data.ShopRepository
 import com.example.pikaroo.ui.shop.data.MockShopRepository
 import com.example.pikaroo.ui.shop.data.RemoteShopRepository
@@ -28,7 +28,6 @@ import com.example.pikaroo.ui.driver.location.DriverLocationPreferences
 import com.example.pikaroo.ui.driver.location.DriverTracking
 import com.example.pikaroo.ui.driver.network.DriverApi
 import com.example.pikaroo.ui.driver.network.MockDriverService
-import com.example.pikaroo.ui.driver.network.RemoteDriverApi
 import com.example.pikaroo.ui.orders.data.ApiOrdersRepository
 import com.example.pikaroo.ui.orders.data.OrdersRepository
 import com.example.pikaroo.ui.orders.data.GraphQlOrdersRepository
@@ -37,7 +36,6 @@ import com.example.pikaroo.ui.orders.data.MockOrderNotificationRepository
 import com.example.pikaroo.ui.orders.data.OrderNotificationRepository
 import com.example.pikaroo.ui.orders.network.MockOrdersService
 import com.example.pikaroo.ui.orders.network.OrdersApi
-import com.example.pikaroo.ui.orders.network.RemoteOrdersApi
 import com.example.pikaroo.ui.products.data.ProductsRepository
 import com.example.pikaroo.ui.products.data.RemoteProductsRepository
 import com.example.pikaroo.ui.products.data.ProductFavoritesRepository
@@ -51,8 +49,8 @@ import com.example.pikaroo.ui.user.data.ShoppingListRepository
 import com.example.pikaroo.ui.user.data.GraphQlShoppingListRepository
 
 /**
- * Único lugar donde se crean los repositorios. Para agregar uno: interfaz en
- * ui/<feature>/data, una implementación Mock y una Remote, y se expone aquí.
+ * Único lugar donde se crean los repositorios. Las features usan fixtures en QA y
+ * adaptadores Pickaroo GraphQL en Release; el esquema es el contrato compartido.
  */
 class AppContainer(
     private val useMockApi: Boolean = BuildConfig.USE_MOCK_API,
@@ -86,20 +84,23 @@ class AppContainer(
     }
 
     val ordersApi: OrdersApi by lazy {
-        if (useMockApi) MockOrdersService(mockApi, MockAuthenticator { System.currentTimeMillis() / 1000 }) else RemoteOrdersApi()
+        check(useMockApi) { "Production orders use the Pickaroo GraphQL repository" }
+        MockOrdersService(mockApi, MockAuthenticator { System.currentTimeMillis() / 1000 })
     }
 
     val driverApi: DriverApi by lazy {
-        if (useMockApi) MockDriverService(mockApi, MockAuthenticator { System.currentTimeMillis() / 1000 }) else RemoteDriverApi()
+        check(useMockApi) { "Production delivery uses the Pickaroo GraphQL repository" }
+        MockDriverService(mockApi, MockAuthenticator { System.currentTimeMillis() / 1000 })
     }
 
     val shopOrdersApi: ShopOrdersApi by lazy {
-        if (useMockApi) MockShopOrdersService(mockApi, MockAuthenticator { System.currentTimeMillis() / 1000 })
-        else RemoteShopOrdersApi()
+        check(useMockApi) { "Production shop orders use the Pickaroo GraphQL repository" }
+        MockShopOrdersService(mockApi, MockAuthenticator { System.currentTimeMillis() / 1000 })
     }
 
     val shopOrdersRepository: ShopOrdersRepository by lazy {
-        ApiShopOrdersRepository(shopOrdersApi, authorizedCalls)
+        if (useMockApi) ApiShopOrdersRepository(shopOrdersApi, authorizedCalls)
+        else GraphQlShopOrdersRepository(apolloClient, authorizedCalls)
     }
 
     val driverTracking: DriverTracking by lazy { DriverTracking() }

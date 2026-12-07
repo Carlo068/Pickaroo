@@ -7,7 +7,11 @@ import com.example.pikaroo.common.mock.MockStore
 import com.example.pikaroo.ui.auth.data.SessionRepository
 import com.example.pikaroo.ui.auth.network.MockAuthService
 import com.example.pikaroo.ui.auth.network.RemoteAuthApi
+import com.example.pikaroo.ui.driver.data.GraphQlDriverRepository
+import com.example.pikaroo.ui.orders.data.GraphQlOrdersRepository
 import com.example.pikaroo.ui.products.data.RemoteProductsRepository
+import com.example.pikaroo.ui.shop.data.ApiShopOrdersRepository
+import com.example.pikaroo.ui.shop.data.GraphQlShopOrdersRepository
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -40,6 +44,21 @@ class AppContainerTest {
         val container = container(useMockApi = true)
 
         assertSame(container.productsRepository, container.productsRepository)
+    }
+
+    @Test
+    fun `shop orders use local fixtures only in mock builds and GraphQL in production builds`() {
+        assertTrue(container(useMockApi = true).shopOrdersRepository is ApiShopOrdersRepository)
+        assertTrue(container(useMockApi = false).shopOrdersRepository is GraphQlShopOrdersRepository)
+    }
+
+    @Test
+    fun `production order and delivery repositories use the shared GraphQL API`() {
+        val container = container(useMockApi = false)
+
+        assertTrue(container.ordersRepository is GraphQlOrdersRepository)
+        assertTrue(container.driverRepository is GraphQlDriverRepository)
+        assertTrue(container.shopOrdersRepository is GraphQlShopOrdersRepository)
     }
 
     @Test

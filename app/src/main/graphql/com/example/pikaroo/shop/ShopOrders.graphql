@@ -1,0 +1,11 @@
+query ShopOrders {
+  orders(limit: 100, offset: 0) {
+    ...OrderDetails
+  }
+}
+
+mutation UpdateShopOrderStatus($id: ID!, $status: OrderStatus!) {
+  updateOrderStatus(id: $id, status: $status) {
+    ...OrderDetails
+  }
+}
