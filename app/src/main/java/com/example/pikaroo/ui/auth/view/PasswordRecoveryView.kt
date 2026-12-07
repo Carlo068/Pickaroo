@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -46,7 +47,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.pikaroo.R
 import com.example.pikaroo.common.text.asString
-import com.example.pikaroo.common.ui.PickarooKangaroo
+import com.example.pikaroo.common.ui.PickarooWordmarkWhite
 import com.example.pikaroo.ui.auth.data.PasswordRecoveryLink
 import com.example.pikaroo.ui.auth.viewmodel.PasswordRecoveryViewModel
 import com.example.pikaroo.ui.theme.PikarooOrange
@@ -82,7 +83,7 @@ fun PasswordRecoveryView(
             verticalArrangement = Arrangement.Center,
         ) {
             Surface(color = PikarooOrange, shape = MaterialTheme.shapes.large) {
-                PickarooKangaroo(modifier = Modifier.padding(12.dp).height(48.dp))
+                PickarooWordmarkWhite(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp).width(176.dp).height(44.dp))
             }
             Spacer(Modifier.height(24.dp))
 

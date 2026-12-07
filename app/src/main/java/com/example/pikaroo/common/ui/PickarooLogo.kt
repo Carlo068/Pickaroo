@@ -22,6 +22,16 @@ fun PickarooWordmark(modifier: Modifier = Modifier) {
 }
 
 @Composable
+fun PickarooWordmarkWhite(modifier: Modifier = Modifier) {
+    Image(
+        painter = painterResource(R.drawable.pickaroo_wordmark_white),
+        contentDescription = stringResource(R.string.pickaroo_logo_description),
+        contentScale = ContentScale.Fit,
+        modifier = modifier,
+    )
+}
+
+@Composable
 fun PickarooKangaroo(modifier: Modifier = Modifier) {
     Image(
         painter = painterResource(R.drawable.pickaroo_kangaroo),
