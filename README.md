@@ -26,9 +26,11 @@ run so it can be inspected or reused. Set `ANDROID_AVD_NAME` if the AVD has a di
 `ANDROID_SERIAL` when more than one emulator is connected. Debug builds use the deployed API for
 sign-in and catalog reads so they share identity and products with the web app; other services may
 still use local fixtures. Registration and sign-in therefore contact production. Automated UI tests
-run with the isolated `qa` build type and local fixtures. A production order is allowed only for
-an explicitly approved, clearly tagged test and remains in order and audit history. Do not change
-branch configuration for a test.
+run with the isolated `qa` build type (`com.example.pikaroo.qa`) and local fixtures. QA is installed
+beside the normal app (`com.example.pikaroo`), so instrumentation cannot replace or clear the
+interactive production-connected app. The runner force-stops only the QA package and its test
+package. A production order is allowed only for an explicitly approved, clearly tagged test and
+remains in order and audit history. Do not change branch configuration for a test.
 Set `ANDROID_EMULATOR_TEST_DRY_RUN=1` before the script to check the SDK, AVD name, and boot state
 without starting Gradle tests. The script cold-boots the named AVD before each run to clear stale
 ADB/test-runner state while preserving its app data; use `ANDROID_EMULATOR_COLD_BOOT=0` and
