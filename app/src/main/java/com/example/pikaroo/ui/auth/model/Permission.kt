@@ -36,7 +36,8 @@ enum class RoleMode {
 
     companion object {
         fun of(role: String): RoleMode? = when (role) {
-            "staff", "owner" -> SHOP
+            // Administrators use the staff/shop shell; backend permissions remain authoritative.
+            "admin", "staff", "owner" -> SHOP
             "driver" -> DRIVER
             "customer" -> CUSTOMER
             else -> null

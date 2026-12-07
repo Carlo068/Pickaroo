@@ -10,6 +10,7 @@ import com.example.pikaroo.ui.auth.model.LoginResponse
 import com.example.pikaroo.ui.auth.model.Permission
 import com.example.pikaroo.ui.auth.model.RoleAssignment
 import com.example.pikaroo.ui.auth.model.RoleMode
+import com.example.pikaroo.ui.auth.model.UserDto
 import com.example.pikaroo.ui.auth.network.MockAuthService
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -229,6 +230,23 @@ class SessionRepositoryTest {
 
         login("owner1@pickaroo.test")
         assertEquals(listOf(RoleMode.SHOP, RoleMode.CUSTOMER), repository.availableModes())
+    }
+
+    @Test
+    fun `admin role resolves to the protected shop shell without dropping the session`() {
+        repository.save(
+            LoginResponse(
+                access = "access",
+                refresh = "refresh",
+                user = UserDto("admin-1", "Admin", "admin@pickaroo.test"),
+                roles = listOf(RoleAssignment("admin")),
+                permissions = listOf(Permission.SHOP_ORDERS_READ)
+            )
+        )
+
+        assertTrue(repository.isLoggedIn())
+        assertEquals(listOf(RoleMode.SHOP), repository.availableModes())
+        assertEquals(RoleMode.SHOP, repository.activeMode())
     }
 
     @Test
