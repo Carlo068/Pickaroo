@@ -91,7 +91,6 @@ data class LoginUiState(
     val error: UiText? = null,
     val isLoggedIn: Boolean = false,
     val registrationSubmitted: Boolean = false,
-    val passwordRecoverySubmitted: Boolean = false,
     val biometricAvailable: Boolean = false,
     val biometricEnabled: Boolean = false,
     val showBiometricOptIn: Boolean = false,

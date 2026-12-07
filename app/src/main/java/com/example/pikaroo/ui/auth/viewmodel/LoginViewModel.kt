@@ -32,7 +32,6 @@ import java.net.SocketTimeoutException
 import com.example.pikaroo.R
 import com.example.pikaroo.common.text.UiText
 import javax.crypto.Cipher
-import android.util.Patterns
 
 /**
  * ViewModel de la pantalla de login. Dueño del estado ([LoginUiState]) y de la
@@ -80,28 +79,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onLoginEmailChange(email: String) {
         loginState = loginState.copy(email = email)
-        _uiState.update { it.copy(passwordRecoverySubmitted = false) }
         clearError()
-    }
-
-    fun requestPasswordRecovery() {
-        if (_uiState.value.isLoading) return
-        val email = loginState.email.trim()
-        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-            _uiState.update { it.copy(error = UiText.Res(R.string.login_recovery_email_required), passwordRecoverySubmitted = false) }
-            return
-        }
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, error = null, passwordRecoverySubmitted = false) }
-            try {
-                if (!authService.requestPasswordRecovery(email)) throw IllegalStateException("Recovery request was not accepted")
-                _uiState.update { it.copy(isLoading = false, passwordRecoverySubmitted = true) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                _uiState.update { it.copy(isLoading = false, error = UiText.Res(R.string.login_recovery_error)) }
-            }
-        }
     }
 
     fun onLoginPasswordChange(password: String) {

@@ -4,6 +4,7 @@ import com.example.pikaroo.ui.auth.model.RoleMode
 
 sealed class AppRoute(val route: String) {
     object Login : AppRoute("login")
+    object PasswordRecovery : AppRoute("password_recovery")
     object ShopSelection : AppRoute("shop_selection")
     object Catalog : AppRoute("catalog")
     object Tabs : AppRoute("tabs")
