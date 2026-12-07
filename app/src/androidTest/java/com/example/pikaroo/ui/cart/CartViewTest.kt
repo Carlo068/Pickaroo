@@ -44,6 +44,7 @@ class CartViewTest {
         setCart()
 
         composeRule.onNodeWithTag(CartTestTags.EMPTY).assertIsDisplayed()
+        composeRule.onNodeWithTag(CartTestTags.EMPTY_ICON).assertIsDisplayed()
         composeRule.onNodeWithTag(CartTestTags.CHECKOUT).assertDoesNotExist()
     }
 

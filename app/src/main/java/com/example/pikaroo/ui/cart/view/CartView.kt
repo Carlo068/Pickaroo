@@ -14,7 +14,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.outlined.ShoppingBag
+import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -45,6 +45,7 @@ import kotlin.math.roundToInt
 
 object CartTestTags {
     const val EMPTY = "cart_empty"
+    const val EMPTY_ICON = "cart_empty_icon"
     const val SUBTOTAL = "cart_subtotal"
     const val DISCOUNT_TOTAL = "cart_discount_total"
     const val DELIVERY_FEE = "cart_delivery_fee"
@@ -173,10 +174,10 @@ private fun EmptyCart(modifier: Modifier = Modifier) {
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Outlined.ShoppingBag,
+                imageVector = Icons.Outlined.ShoppingCart,
                 contentDescription = null,
                 tint = PikarooOrange,
-                modifier = Modifier.size(44.dp)
+                modifier = Modifier.size(44.dp).testTag(CartTestTags.EMPTY_ICON)
             )
         }
         Spacer(modifier = Modifier.height(20.dp))
