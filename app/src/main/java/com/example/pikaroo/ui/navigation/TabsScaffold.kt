@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.testTag
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -273,26 +274,46 @@ data class NavigationItem(
     @StringRes val label: Int
 )
 
+internal val customerNavigationItems = listOf(
+    NavigationItem(AppRoute.Home, Icons.Outlined.Home, R.string.nav_home),
+    NavigationItem(AppRoute.Offers, Icons.Outlined.LocalOffer, R.string.nav_offers),
+    NavigationItem(AppRoute.Order, Icons.Outlined.ShoppingCart, R.string.nav_order),
+    NavigationItem(AppRoute.Products, Icons.Outlined.Inventory2, R.string.nav_products),
+    NavigationItem(AppRoute.User, Icons.Outlined.Person, R.string.nav_user)
+)
+
+internal object BottomNavigationTestTags {
+    fun item(route: AppRoute) = "bottom_navigation_${route.route.substringBefore('/')}"
+}
+
 @Composable
 fun BottomNavigationBar(navController: NavHostController) {
-    val items = listOf(
-        NavigationItem(AppRoute.Home, Icons.Outlined.Home, R.string.nav_home),
-        NavigationItem(AppRoute.Offers, Icons.Outlined.LocalOffer, R.string.nav_offers),
-        NavigationItem(AppRoute.Order, Icons.Outlined.ShoppingCart, R.string.nav_order),
-        NavigationItem(AppRoute.Products, Icons.Outlined.Inventory2, R.string.nav_products),
-        NavigationItem(AppRoute.User, Icons.Outlined.Person, R.string.nav_user)
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route
+
+    PickarooBottomNavigationBar(
+        selectedRoute = currentRoute,
+        onItemSelected = { item ->
+            if (currentRoute != item.route.route) {
+                navController.navigateToTab(item.route.route)
+            }
+        }
     )
-    
+}
+
+@Composable
+internal fun PickarooBottomNavigationBar(
+    selectedRoute: String?,
+    onItemSelected: (NavigationItem) -> Unit,
+) {
     NavigationBar(
         containerColor = Color.White,
         tonalElevation = 0.dp
     ) {
-        val navBackStackEntry by navController.currentBackStackEntryAsState()
-        val currentRoute = navBackStackEntry?.destination?.route
-        
-        items.forEach { item ->
-            val isSelected = currentRoute == item.route.route
+        customerNavigationItems.forEach { item ->
+            val isSelected = selectedRoute == item.route.route
             NavigationBarItem(
+                modifier = Modifier.testTag(BottomNavigationTestTags.item(item.route)),
                 icon = { 
                     Icon(
                         imageVector = item.icon, 
@@ -316,11 +337,7 @@ fun BottomNavigationBar(navController: NavHostController) {
                     unselectedTextColor = PikarooTextGray,
                     indicatorColor = Color.Transparent
                 ),
-                onClick = {
-                    if (currentRoute != item.route.route) {
-                        navController.navigateToTab(item.route.route)
-                    }
-                }
+                onClick = { onItemSelected(item) }
             )
         }
     }

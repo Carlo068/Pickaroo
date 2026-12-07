@@ -4,14 +4,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -55,18 +49,22 @@ fun GuestCatalogView(onRequireLogin: () -> Unit) {
             }
         },
         bottomBar = {
-            NavigationBar {
-                val labels = listOf(R.string.nav_home, R.string.nav_offers, R.string.nav_products)
-                val icons = listOf(Icons.Outlined.Home, Icons.Outlined.LocalOffer, Icons.Outlined.Inventory2)
-                labels.forEachIndexed { index, label ->
-                    NavigationBarItem(
-                        selected = selectedTab == index,
-                        onClick = { selectedTab = index },
-                        icon = { androidx.compose.material3.Icon(icons[index], contentDescription = null) },
-                        label = { Text(stringResource(label)) }
-                    )
+            PickarooBottomNavigationBar(
+                selectedRoute = when (selectedTab) {
+                    0 -> AppRoute.Home.route
+                    1 -> AppRoute.Offers.route
+                    else -> AppRoute.Products.route
+                },
+                onItemSelected = { item ->
+                    when (item.route) {
+                        AppRoute.Home -> selectedTab = 0
+                        AppRoute.Offers -> selectedTab = 1
+                        AppRoute.Products -> selectedTab = 2
+                        AppRoute.Order, AppRoute.User -> onRequireLogin()
+                        else -> onRequireLogin()
+                    }
                 }
-            }
+            )
         }
     ) { padding ->
         androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {

@@ -125,6 +125,32 @@ class RoleNavigationTest {
     }
 
     @Test
+    fun guestCatalogUsesTheSameFiveNavigationItemsAsTheCustomerSession() {
+        composeRule.setContent { AppNavigation() }
+
+        waitForTag("guest_catalog_title")
+        customerNavigationItems.forEach { item ->
+            composeRule.onNodeWithTag(BottomNavigationTestTags.item(item.route)).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun guestOrderAndAccountNavigationRequireLogin() {
+        composeRule.setContent { AppNavigation() }
+
+        waitForTag("guest_catalog_title")
+        composeRule.onNodeWithTag(BottomNavigationTestTags.item(AppRoute.Order)).performClick()
+        waitForTag("login_submit")
+        composeRule.onNodeWithTag("login_submit").assertIsDisplayed()
+
+        composeRule.setContent { AppNavigation() }
+        waitForTag("guest_catalog_title")
+        composeRule.onNodeWithTag(BottomNavigationTestTags.item(AppRoute.User)).performClick()
+        waitForTag("login_submit")
+        composeRule.onNodeWithTag("login_submit").assertIsDisplayed()
+    }
+
+    @Test
     fun ownerCanSwitchToCustomerModeAndBack() {
         relaunchAs("owner1@pickaroo.test", NavTestTags.SHOP_HOME)
 
