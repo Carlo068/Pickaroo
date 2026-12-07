@@ -11,6 +11,8 @@ import com.example.pikaroo.common.mock.MockErrors
 import com.example.pikaroo.common.preferences.AppPreferences
 import com.example.pikaroo.ui.auth.model.RoleMode
 import com.example.pikaroo.ui.navigation.AppNavigation
+import com.example.pikaroo.ui.navigation.AppRoute
+import com.example.pikaroo.ui.navigation.BottomNavigationTestTags
 import com.example.pikaroo.ui.navigation.NavTestTags
 import kotlinx.coroutines.runBlocking
 import org.junit.*
@@ -37,7 +39,7 @@ class RegistrationFlowTest {
             originalSessions = all(SESSIONS).map { it.get("id").asString }.toSet()
         } }
         compose.setContent { AppNavigation() }
-        compose.onNodeWithTag("login_entry").performClick()
+        compose.onNodeWithTag(BottomNavigationTestTags.item(AppRoute.User)).performClick()
         compose.onNodeWithTag("login_tab_register").performClick()
     }
     @After fun cleanup() {

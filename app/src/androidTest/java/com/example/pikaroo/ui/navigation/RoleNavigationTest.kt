@@ -80,7 +80,7 @@ class RoleNavigationTest {
 
     private fun loginAs(email: String, expectedHome: String) {
         composeRule.setContent { AppNavigation() }
-        composeRule.onNodeWithTag("login_entry").performClick()
+        composeRule.onNodeWithTag(BottomNavigationTestTags.item(AppRoute.User)).performClick()
         waitForTag("login_submit")
 
         composeRule.onNodeWithTag("login_email").performTextInput(email)
@@ -128,8 +128,10 @@ class RoleNavigationTest {
     fun withoutASessionTheAppStartsOnGuestCatalog() {
         composeRule.setContent { AppNavigation() }
 
-        waitForTag("guest_catalog_title")
-        composeRule.onNodeWithTag("login_entry").assertIsDisplayed()
+        waitForTag("storefront_header")
+        composeRule.onNodeWithTag("storefront_header").assertIsDisplayed()
+        composeRule.onNodeWithTag("cart_icon_button").assertIsDisplayed()
+        composeRule.onNodeWithTag(BottomNavigationTestTags.item(AppRoute.User)).assertIsDisplayed()
         assertOnlyHome("none")
     }
 
@@ -137,23 +139,50 @@ class RoleNavigationTest {
     fun guestCatalogUsesTheSameFiveNavigationItemsAsTheCustomerSession() {
         composeRule.setContent { AppNavigation() }
 
-        waitForTag("guest_catalog_title")
+        waitForTag("storefront_header")
+        composeRule.onNodeWithTag("storefront_header").assertIsDisplayed()
+        composeRule.onNodeWithTag("cart_icon_button").assertIsDisplayed()
         customerNavigationItems.forEach { item ->
             composeRule.onNodeWithTag(BottomNavigationTestTags.item(item.route)).assertIsDisplayed()
         }
     }
 
     @Test
+    fun guestCatalogAndCustomerSessionUseTheSameStorefrontHeader() {
+        composeRule.setContent { AppNavigation() }
+        waitForTag("storefront_header")
+        composeRule.onNodeWithTag("storefront_header").assertIsDisplayed()
+
+        composeRule.onNodeWithTag(BottomNavigationTestTags.item(AppRoute.User)).performClick()
+        waitForTag("login_submit")
+        composeRule.onNodeWithTag("login_email").performTextInput("customer1@pickaroo.test")
+        composeRule.onNodeWithTag("login_password").performTextInput("demo1234")
+        composeRule.onNodeWithTag("login_submit").performClick()
+        composeRule.waitUntil(20_000) {
+            composeRule.onAllNodesWithTag(NavTestTags.CUSTOMER_HOME).fetchSemanticsNodes().isNotEmpty() ||
+                composeRule.onAllNodesWithTag("biometric_opt_in_skip").fetchSemanticsNodes().isNotEmpty() ||
+                composeRule.onAllNodesWithTag("auth_error").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("auth_error").assertDoesNotExist()
+        if (composeRule.onAllNodesWithTag("biometric_opt_in_skip").fetchSemanticsNodes().isNotEmpty()) {
+            composeRule.onNodeWithTag("biometric_opt_in_skip").performClick()
+        }
+        waitForTag(NavTestTags.CUSTOMER_HOME)
+        composeRule.onNodeWithTag("storefront_header").assertIsDisplayed()
+        composeRule.onNodeWithTag("cart_icon_button").assertIsDisplayed()
+    }
+
+    @Test
     fun guestOrderAndAccountNavigationRequireLogin() {
         composeRule.setContent { AppNavigation() }
 
-        waitForTag("guest_catalog_title")
+        waitForTag("storefront_header")
         composeRule.onNodeWithTag(BottomNavigationTestTags.item(AppRoute.Order)).performClick()
         waitForTag("login_submit")
         composeRule.onNodeWithTag("login_submit").assertIsDisplayed()
 
         composeRule.onNodeWithTag("browse_catalog").performClick()
-        waitForTag("guest_catalog_title")
+        waitForTag("storefront_header")
         composeRule.onNodeWithTag(BottomNavigationTestTags.item(AppRoute.User)).performClick()
         waitForTag("login_submit")
         composeRule.onNodeWithTag("login_submit").assertIsDisplayed()

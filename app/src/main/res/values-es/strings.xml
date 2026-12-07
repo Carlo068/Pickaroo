@@ -11,7 +11,6 @@
     <string name="login_subtitle_register">Regístrate y empieza a comprar</string>
     <string name="login_full_name">Nombre completo</string>
     <string name="login_full_name_placeholder">Tu nombre</string>
-    <string name="guest_catalog_title">Explora Pikaroo</string>
     <string name="login_browse_catalog">Continuar como invitado</string>
     <string name="register_email">Correo electrónico</string>
     <string name="register_verify_email">Si la cuenta puede registrarse, te enviaremos un correo de verificación. Si ya tienes una cuenta, inicia sesión.</string>
