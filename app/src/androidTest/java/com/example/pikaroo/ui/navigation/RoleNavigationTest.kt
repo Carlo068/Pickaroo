@@ -9,7 +9,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.pikaroo.appContainer
 import com.example.pikaroo.common.mock.MockErrors
@@ -83,9 +83,9 @@ class RoleNavigationTest {
         composeRule.onNodeWithTag(BottomNavigationTestTags.item(AppRoute.User)).performClick()
         waitForTag("login_submit")
 
-        composeRule.onNodeWithTag("login_email").performTextInput(email)
-        composeRule.onNodeWithTag("login_password").performTextInput("demo1234")
-        composeRule.onNodeWithTag("login_submit").performClick()
+        composeRule.onNodeWithTag("login_email").performScrollTo().performTextReplacement(email)
+        composeRule.onNodeWithTag("login_password").performScrollTo().performTextReplacement("demo1234")
+        composeRule.onNodeWithTag("login_submit").performScrollTo().performClick()
 
         composeRule.waitUntil(20_000) {
             composeRule.onAllNodesWithTag(expectedHome).fetchSemanticsNodes().isNotEmpty() ||
@@ -175,9 +175,9 @@ class RoleNavigationTest {
 
         composeRule.onNodeWithTag(BottomNavigationTestTags.item(AppRoute.User)).performClick()
         waitForTag("login_submit")
-        composeRule.onNodeWithTag("login_email").performTextInput("customer1@pickaroo.test")
-        composeRule.onNodeWithTag("login_password").performTextInput("demo1234")
-        composeRule.onNodeWithTag("login_submit").performClick()
+        composeRule.onNodeWithTag("login_email").performScrollTo().performTextReplacement("customer1@pickaroo.test")
+        composeRule.onNodeWithTag("login_password").performScrollTo().performTextReplacement("demo1234")
+        composeRule.onNodeWithTag("login_submit").performScrollTo().performClick()
         composeRule.waitUntil(20_000) {
             composeRule.onAllNodesWithTag(NavTestTags.CUSTOMER_HOME).fetchSemanticsNodes().isNotEmpty() ||
                 composeRule.onAllNodesWithTag("biometric_opt_in_skip").fetchSemanticsNodes().isNotEmpty() ||
