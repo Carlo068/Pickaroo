@@ -1,21 +1,11 @@
 package com.example.pikaroo.ui.navigation
 
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.pikaroo.R
 import com.example.pikaroo.ui.home.view.HomeView
 import com.example.pikaroo.ui.offers.view.OffersView
 import com.example.pikaroo.ui.products.viewmodel.ProductsViewModel
@@ -34,20 +24,6 @@ fun GuestCatalogView(onRequireLogin: () -> Unit) {
     }
 
     Scaffold(
-        topBar = {
-            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                Text(
-                    text = stringResource(R.string.guest_catalog_title),
-                    modifier = Modifier.weight(1f).testTag("guest_catalog_title"),
-                    style = androidx.compose.material3.MaterialTheme.typography.titleLarge
-                )
-                Button(
-                    onClick = onRequireLogin,
-                    modifier = Modifier.testTag("login_entry"),
-                    colors = ButtonDefaults.buttonColors(contentColor = androidx.compose.ui.graphics.Color.White)
-                ) { Text(stringResource(R.string.login_submit)) }
-            }
-        },
         bottomBar = {
             PickarooBottomNavigationBar(
                 selectedRoute = when (selectedTab) {
@@ -102,7 +78,7 @@ fun GuestCatalogView(onRequireLogin: () -> Unit) {
                     onToggleFavorite = { product ->
                         if (!productsViewModel.toggleFavorite(product.id)) onRequireLogin()
                     },
-                    showCartButton = false
+                    showCartButton = true
                 )
                 1 -> OffersView(
                     productsViewModel = productsViewModel,

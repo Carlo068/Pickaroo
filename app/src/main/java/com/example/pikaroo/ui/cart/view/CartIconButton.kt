@@ -2,7 +2,7 @@ package com.example.pikaroo.ui.cart.view
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ShoppingBag
+import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -27,7 +27,7 @@ fun CartIconButton(
     modifier: Modifier = Modifier,
     iconSize: Dp = 24.dp
 ) {
-    IconButton(onClick = onClick, modifier = modifier) {
+    IconButton(onClick = onClick, modifier = modifier.testTag("cart_icon_button")) {
         BadgedBox(
             badge = {
                 if (itemCount > 0) {
@@ -44,7 +44,7 @@ fun CartIconButton(
             }
         ) {
             Icon(
-                imageVector = Icons.Outlined.ShoppingBag,
+                imageVector = Icons.Outlined.ShoppingCart,
                 contentDescription = stringResource(R.string.cart_icon_description),
                 tint = Color.Black,
                 modifier = Modifier.size(iconSize)
