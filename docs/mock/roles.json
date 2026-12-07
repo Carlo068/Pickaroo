@@ -16,9 +16,8 @@
       "name": "Personal de tienda",
       "permissions": [
         "catalog:read",
-        "shop:orders:read",
-        "order:status:update",
-        "product:stock:update"
+        "orders:prepare",
+        "stock:manage"
       ]
     },
     {
@@ -26,13 +25,12 @@
       "name": "Dueño de tienda",
       "permissions": [
         "catalog:read",
-        "shop:orders:read",
-        "order:status:update",
-        "product:stock:update",
-        "product:manage",
-        "slots:manage",
+        "orders:prepare",
+        "stock:manage",
+        "catalog:manage",
+        "stores:manage",
         "staff:manage",
-        "shop:stats:read"
+        "reports:view"
       ]
     },
     {

@@ -26,8 +26,8 @@ class MockDataFilesTest {
 
     private val knownPermissions = setOf(
         "catalog:read", "cart:use", "order:create", "order:read:own", "order:cancel:own",
-        "shop:orders:read", "order:status:update", "product:stock:update", "product:manage",
-        "slots:manage", "staff:manage", "shop:stats:read", "orders:deliver"
+        "orders:prepare", "stock:manage", "catalog:manage", "stores:manage",
+        "staff:manage", "reports:view", "orders:deliver"
     )
 
     private val knownStatuses = setOf(
@@ -216,9 +216,9 @@ class MockDataFilesTest {
         }
 
         assertTrue(byId.getValue("owner").containsAll(byId.getValue("staff")))
-        assertFalse("shop:orders:read" in byId.getValue("customer"))
+        assertFalse("orders:prepare" in byId.getValue("customer"))
         assertFalse("order:create" in byId.getValue("driver"))
-        assertFalse("product:manage" in byId.getValue("staff"))
+        assertFalse("catalog:manage" in byId.getValue("staff"))
         assertTrue("orders:deliver" in byId.getValue("driver"))
         assertFalse("orders:deliver" in byId.getValue("owner"))
     }

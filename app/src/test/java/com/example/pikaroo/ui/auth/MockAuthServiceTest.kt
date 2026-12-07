@@ -57,7 +57,7 @@ class MockAuthServiceTest {
         assertEquals("Cliente Demo", response.user.name)
         assertEquals(listOf(RoleAssignment("customer")), response.roles)
         assertTrue("cart:use" in response.permissions)
-        assertFalse("shop:orders:read" in response.permissions)
+        assertFalse("orders:prepare" in response.permissions)
         assertTrue(response.refresh.startsWith("rt_"))
     }
 
@@ -72,7 +72,7 @@ class MockAuthServiceTest {
         val response = login("owner1@pickaroo.test")
 
         assertEquals(listOf(RoleAssignment("owner", "shop_1"), RoleAssignment("customer")), response.roles)
-        assertTrue("product:manage" in response.permissions)
+        assertTrue("catalog:manage" in response.permissions)
         assertTrue("cart:use" in response.permissions)
         assertEquals(response.permissions.size, response.permissions.toSet().size)
     }
@@ -121,7 +121,7 @@ class MockAuthServiceTest {
 
         assertEquals("user_2", me.user.id)
         assertEquals(listOf(RoleAssignment("staff", "shop_1")), me.roles)
-        assertTrue("order:status:update" in me.permissions)
+        assertTrue("orders:prepare" in me.permissions)
     }
 
     @Test

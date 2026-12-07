@@ -110,6 +110,26 @@ class RoleNavigationTest {
     fun ownerRelaunchLandsOnShopHome() = relaunchAs("owner1@pickaroo.test", NavTestTags.SHOP_HOME)
 
     @Test
+    fun adminWithPickarooApiPermissionsRelaunchesIntoProtectedShopHome() {
+        container.sessionRepository.save(
+            LoginResponse(
+                access = "access",
+                refresh = "refresh",
+                user = UserDto("admin-id", "Admin", "admin@pickaroo.test"),
+                roles = listOf(RoleAssignment("admin")),
+                permissions = listOf("orders:prepare", "orders:deliver", "scope:all_stores")
+            )
+        )
+
+        composeRule.setContent { AppNavigation() }
+
+        waitForTag(NavTestTags.SHOP_HOME)
+        assertOnlyHome(NavTestTags.SHOP_HOME)
+        assertTrue(container.sessionRepository.isLoggedIn())
+        assertEquals(RoleMode.SHOP, container.sessionRepository.activeMode())
+    }
+
+    @Test
     fun driverRelaunchLandsOnDriverHome() = relaunchAs("driver1@pickaroo.test", NavTestTags.DRIVER_HOME)
 
     @Test
