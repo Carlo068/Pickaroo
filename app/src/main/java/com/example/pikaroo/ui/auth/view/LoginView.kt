@@ -55,6 +55,7 @@ import com.example.pikaroo.common.ui.PickarooKangaroo
 fun LoginView(
     onLoginSuccess: () -> Unit,
     onBrowseCatalog: () -> Unit = {},
+    onForgotPassword: () -> Unit = {},
     viewModel: LoginViewModel = viewModel()
 ) {
     val isLogin = viewModel.isLoginTab
@@ -258,16 +259,10 @@ fun LoginView(
 
             if (isLogin) {
                 TextButton(
-                    onClick = viewModel::requestPasswordRecovery,
+                    onClick = onForgotPassword,
                     enabled = !uiState.isLoading,
                     modifier = Modifier.align(Alignment.End).padding(top = 4.dp).testTag("login_forgot_password")
                 ) { Text(stringResource(R.string.login_forgot_password), color = PikarooOrange) }
-            }
-
-            if (uiState.passwordRecoverySubmitted) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(stringResource(R.string.login_recovery_email_sent), color = PikarooOrange, fontSize = 14.sp,
-                    modifier = Modifier.fillMaxWidth().testTag("login_recovery_email_sent"))
             }
 
             if (uiState.error != null) {

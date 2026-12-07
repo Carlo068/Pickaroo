@@ -17,6 +17,8 @@ import com.example.pikaroo.common.notifications.CustomerOrderNotificationSchedul
 import com.example.pikaroo.ui.auth.model.Permission
 import com.example.pikaroo.ui.auth.model.RoleMode
 import com.example.pikaroo.ui.auth.view.LoginView
+import com.example.pikaroo.ui.auth.view.PasswordRecoveryView
+import com.example.pikaroo.ui.auth.data.PasswordRecoveryLink
 import com.example.pikaroo.ui.auth.viewmodel.LogoutViewModel
 import com.example.pikaroo.ui.driver.view.DriverHomeView
 import com.example.pikaroo.ui.onboarding.data.OnboardingPreferences
@@ -27,14 +29,21 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun AppNavigation(initialOrderId: String? = null, notificationRequestId: Long = 0L) {
+fun AppNavigation(
+    initialOrderId: String? = null,
+    notificationRequestId: Long = 0L,
+    recoveryLink: PasswordRecoveryLink? = null,
+    recoveryRequestId: Long = 0L,
+    onRecoveryLinkHandled: () -> Unit = {},
+) {
     val rootNavController = rememberNavController()
     val context = LocalContext.current
     val container = remember { context.appContainer() }
     val session = container.sessionRepository
 
-    val startDestination = remember {
+    val startDestination = remember(recoveryRequestId) {
         when {
+            recoveryRequestId > 0L && recoveryLink != null -> AppRoute.PasswordRecovery.route
             container.biometricCredentialStore?.isEnabled() == true -> AppRoute.Login.route
             initialOrderId != null && RoleMode.CUSTOMER in session.availableModes() -> AppRoute.Tabs.route
             session.isLoggedIn() && session.activeMode() != null -> homeRouteFor(session.activeMode())
@@ -112,12 +121,26 @@ fun AppNavigation(initialOrderId: String? = null, notificationRequestId: Long = 
         composable(AppRoute.Login.route) {
             LoginView(
                 onLoginSuccess = { openNotificationOrHome(AppRoute.Login.route) },
+                onForgotPassword = { rootNavController.navigate(AppRoute.PasswordRecovery.route) { launchSingleTop = true } },
                 onBrowseCatalog = {
                     rootNavController.navigate(AppRoute.Catalog.route) {
                         popUpTo(AppRoute.Login.route) { inclusive = true }
                         launchSingleTop = true
                     }
                 }
+            )
+        }
+
+        composable(AppRoute.PasswordRecovery.route) {
+            PasswordRecoveryView(
+                initialLink = recoveryLink,
+                linkRequestId = recoveryRequestId,
+                onLinkHandled = onRecoveryLinkHandled,
+                onBackToLogin = {
+                    if (!rootNavController.popBackStack()) {
+                        rootNavController.navigate(AppRoute.Login.route) { launchSingleTop = true }
+                    }
+                },
             )
         }
 
@@ -189,6 +212,12 @@ fun AppNavigation(initialOrderId: String? = null, notificationRequestId: Long = 
                     )
                 }
             }
+        }
+    }
+
+    LaunchedEffect(recoveryRequestId, recoveryLink) {
+        if (recoveryRequestId > 0L && recoveryLink != null) {
+            rootNavController.navigate(AppRoute.PasswordRecovery.route) { launchSingleTop = true }
         }
     }
 }

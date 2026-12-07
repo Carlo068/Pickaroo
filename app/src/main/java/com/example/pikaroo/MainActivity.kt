@@ -12,16 +12,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import com.example.pikaroo.ui.navigation.AppNavigation
+import com.example.pikaroo.ui.auth.data.PasswordRecoveryLink
+import com.example.pikaroo.ui.auth.data.PasswordRecoveryLinkParser
 import com.example.pikaroo.ui.theme.PikarooTheme
 
 class MainActivity : AppCompatActivity() {
     private var notificationOrderId by mutableStateOf<String?>(null)
     private var notificationRequestId by mutableStateOf(0L)
+    private var recoveryLink by mutableStateOf<PasswordRecoveryLink?>(null)
+    private var recoveryRequestId by mutableStateOf(0L)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         notificationOrderId = intent.getStringExtra(EXTRA_NOTIFICATION_ORDER_ID)
         notificationRequestId = android.os.SystemClock.uptimeMillis()
+        captureRecoveryLink(intent)
         // The app draws behind the system bars on every Android version (Android 15+ forces it
         // anyway). Its screens are light, so the bar icons are dark; screens with an orange header
         // switch the status bar icons to light with LightStatusBarIcons().
@@ -32,7 +37,13 @@ class MainActivity : AppCompatActivity() {
         setContent {
             PikarooTheme(darkTheme = false) {
                 Surface(color = MaterialTheme.colorScheme.background) {
-                    AppNavigation(initialOrderId = notificationOrderId, notificationRequestId = notificationRequestId)
+                    AppNavigation(
+                        initialOrderId = notificationOrderId,
+                        notificationRequestId = notificationRequestId,
+                        recoveryLink = recoveryLink,
+                        recoveryRequestId = recoveryRequestId,
+                        onRecoveryLinkHandled = { recoveryLink = null },
+                    )
                 }
             }
         }
@@ -43,6 +54,13 @@ class MainActivity : AppCompatActivity() {
         setIntent(intent)
         notificationOrderId = intent.getStringExtra(EXTRA_NOTIFICATION_ORDER_ID)
         notificationRequestId = android.os.SystemClock.uptimeMillis()
+        captureRecoveryLink(intent)
+    }
+
+    private fun captureRecoveryLink(intent: android.content.Intent) {
+        val parsed = PasswordRecoveryLinkParser.parse(intent.data?.toString()) ?: return
+        recoveryLink = parsed
+        recoveryRequestId = android.os.SystemClock.uptimeMillis().coerceAtLeast(1L)
     }
 
     companion object {
