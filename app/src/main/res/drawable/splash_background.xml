@@ -3,9 +3,9 @@
     <item android:drawable="@android:color/white" />
     <item>
         <bitmap
-            android:src="@drawable/pickaroo_kangaroo"
+            android:src="@drawable/pickaroo_launch_logo"
             android:gravity="center"
-            android:width="144dp"
-            android:height="144dp" />
+            android:width="232dp"
+            android:height="232dp" />
     </item>
 </layer-list>
