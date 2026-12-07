@@ -2,6 +2,7 @@ package com.example.pikaroo.ui.auth
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.pikaroo.ui.auth.data.PasswordRecoveryLinkParser
@@ -20,6 +21,7 @@ class PasswordRecoveryFlowTest {
         renderRecoveryLink("A".repeat(43))
 
         composeRule.onNodeWithTag("recovery_title").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Pickaroo").assertIsDisplayed()
         composeRule.onNodeWithTag("recovery_password").assertIsDisplayed()
         composeRule.onNodeWithTag("recovery_confirm_password").assertIsDisplayed()
     }
