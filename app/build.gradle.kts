@@ -37,6 +37,7 @@ android {
         // Instrumentation tests use isolated local fixtures, never production accounts.
         create("qa") {
             initWith(getByName("debug"))
+            applicationIdSuffix = ".qa"
             buildConfigField("boolean", "USE_MOCK_API", "true")
             buildConfigField("boolean", "USE_REMOTE_AUTH", "false")
             matchingFallbacks += listOf("debug")

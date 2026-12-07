@@ -26,17 +26,19 @@ run so it can be inspected or reused. Set `ANDROID_AVD_NAME` if the AVD has a di
 `ANDROID_SERIAL` when more than one emulator is connected. Debug builds use the deployed API for
 sign-in and catalog reads so they share identity and products with the web app; other services may
 still use local fixtures. Registration and sign-in therefore contact production. Automated UI tests
-run with the isolated `qa` build type and local fixtures. A production order is allowed only for
-an explicitly approved, clearly tagged test and remains in order and audit history. Do not change
-branch configuration for a test.
+run with the isolated `qa` build type (`com.example.pikaroo.qa`) and local fixtures. QA is installed
+beside the normal app (`com.example.pikaroo`), so instrumentation cannot replace or clear the
+interactive production-connected app. The runner force-stops only the QA package and its test
+package. A production order is allowed only for an explicitly approved, clearly tagged test and
+remains in order and audit history. Do not change branch configuration for a test.
 Set `ANDROID_EMULATOR_TEST_DRY_RUN=1` before the script to check the SDK, AVD name, and boot state
-without starting Gradle tests. The script cold-boots the named AVD before each run to clear stale
-ADB/test-runner state while preserving its app data; use `ANDROID_EMULATOR_COLD_BOOT=0` and
-`ANDROID_SERIAL` to deliberately reuse a currently open emulator. The default emulator allocation
-is 3072 MB with 4 virtual cores, and Gradle uses at most 2 workers. This gives Compose UI tests
-enough CPU and memory while leaving room for Android Studio on an 8 GB workstation. The launcher
-lets the emulator choose a compatible GPU renderer and disables its interactive crash-report
-prompt so unattended cold boots cannot wait for a dialog. If a test run is interrupted, the
+without starting Gradle tests. The script reuses a connected emulator by default; set
+`ANDROID_EMULATOR_COLD_BOOT=1` to restart a matching AVD before the run while preserving its app
+data. `ANDROID_SERIAL` selects a particular connected emulator. The default emulator allocation
+is 2048 MB with 2 virtual cores, host GPU rendering, and one Gradle worker. This configuration
+completed the role-navigation suite on the 8 GB development workstation while leaving room for
+Android Studio. The launcher disables its interactive crash-report prompt so unattended
+cold boots cannot wait for a dialog. If a test run is interrupted, the
 launcher force-stops only the app and instrumentation packages; it does not clear their local
 app data or intentionally shut down the emulator.
 The runner requires 2 GiB of free disk by default and fails before booting the emulator if the

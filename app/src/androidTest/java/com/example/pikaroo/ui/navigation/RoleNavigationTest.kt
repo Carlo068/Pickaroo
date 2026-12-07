@@ -60,7 +60,7 @@ class RoleNavigationTest {
     }
 
     private fun waitForTag(tag: String) {
-        composeRule.waitUntil(10_000) { composeRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+        composeRule.waitUntil(20_000) { composeRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
     }
 
     private fun assertOnlyHome(tag: String) {
@@ -83,10 +83,19 @@ class RoleNavigationTest {
         composeRule.onNodeWithTag("login_entry").performClick()
         waitForTag("login_submit")
 
-        composeRule.onAllNodes(hasSetTextAction())[0].performTextInput(email)
-        composeRule.onAllNodes(hasSetTextAction())[1].performTextInput("demo1234")
+        composeRule.onNodeWithTag("login_email").performTextInput(email)
+        composeRule.onNodeWithTag("login_password").performTextInput("demo1234")
         composeRule.onNodeWithTag("login_submit").performClick()
 
+        composeRule.waitUntil(20_000) {
+            composeRule.onAllNodesWithTag(expectedHome).fetchSemanticsNodes().isNotEmpty() ||
+                composeRule.onAllNodesWithTag("biometric_opt_in_skip").fetchSemanticsNodes().isNotEmpty() ||
+                composeRule.onAllNodesWithTag("auth_error").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("auth_error").assertDoesNotExist()
+        if (composeRule.onAllNodesWithTag("biometric_opt_in_skip").fetchSemanticsNodes().isNotEmpty()) {
+            composeRule.onNodeWithTag("biometric_opt_in_skip").performClick()
+        }
         waitForTag(expectedHome)
         assertOnlyHome(expectedHome)
     }
@@ -143,7 +152,7 @@ class RoleNavigationTest {
         waitForTag("login_submit")
         composeRule.onNodeWithTag("login_submit").assertIsDisplayed()
 
-        composeRule.setContent { AppNavigation() }
+        composeRule.onNodeWithTag("browse_catalog").performClick()
         waitForTag("guest_catalog_title")
         composeRule.onNodeWithTag(BottomNavigationTestTags.item(AppRoute.User)).performClick()
         waitForTag("login_submit")
