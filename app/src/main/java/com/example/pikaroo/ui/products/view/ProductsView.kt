@@ -16,7 +16,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.material.icons.outlined.BrokenImage
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -443,7 +443,7 @@ fun ProductImage(imageUrl: String, contentDescription: String, modifier: Modifie
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.ShoppingCart,
+                    imageVector = Icons.Outlined.BrokenImage,
                     contentDescription = stringResource(R.string.product_no_image),
                     tint = PikarooTextGray,
                     modifier = Modifier.size(42.dp)
