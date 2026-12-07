@@ -121,6 +121,22 @@ class ProductsViewModelTest {
     }
 
     @Test
+    fun `clear search and filters restores the current store catalog`() {
+        val viewModel = ProductsViewModel(FakeProductsRepository(listOf(apple, bread, banana)))
+        viewModel.selectCategory("Panadería")
+        viewModel.searchProducts("sin coincidencias")
+
+        viewModel.clearSearchAndFilters()
+
+        assertEquals("", viewModel.state.searchQuery)
+        assertEquals(ALL_CATEGORIES, viewModel.state.selectedCategory)
+        assertNull(viewModel.state.selectedCollectionId)
+        assertNull(viewModel.state.selectedProductId)
+        assertEquals(listOf(apple, bread, banana), viewModel.state.filteredProducts)
+        assertFalse(viewModel.state.isSearching)
+    }
+
+    @Test
     fun `a failure without a message falls back to a generic error text`() {
         val viewModel = ProductsViewModel(FakeProductsRepository(failure = IllegalStateException()))
 
