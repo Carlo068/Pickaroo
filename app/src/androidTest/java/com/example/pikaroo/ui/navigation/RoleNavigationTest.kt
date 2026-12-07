@@ -2,7 +2,6 @@ package com.example.pikaroo.ui.navigation
 
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -193,15 +192,18 @@ class RoleNavigationTest {
     }
 
     @Test
-    fun guestOrderAndAccountNavigationRequireLogin() {
+    fun guestOrderNavigationRequiresLogin() {
         composeRule.setContent { AppNavigation() }
 
         waitForTag("storefront_header")
         composeRule.onNodeWithTag(BottomNavigationTestTags.item(AppRoute.Order)).performClick()
         waitForTag("login_submit")
         composeRule.onNodeWithTag("login_submit").assertIsDisplayed()
+    }
 
-        composeRule.onNodeWithTag("browse_catalog").performClick()
+    @Test
+    fun guestAccountNavigationRequiresLogin() {
+        composeRule.setContent { AppNavigation() }
         waitForTag("storefront_header")
         composeRule.onNodeWithTag(BottomNavigationTestTags.item(AppRoute.User)).performClick()
         waitForTag("login_submit")
