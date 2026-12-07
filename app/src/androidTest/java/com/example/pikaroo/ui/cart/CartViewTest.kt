@@ -3,9 +3,12 @@ package com.example.pikaroo.ui.cart
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.test.platform.app.InstrumentationRegistry
+import com.example.pikaroo.R
 import com.example.pikaroo.ui.cart.data.CartStorage
 import com.example.pikaroo.ui.cart.model.CartItem
 import com.example.pikaroo.ui.cart.view.CartTestTags
@@ -55,6 +58,15 @@ class CartViewTest {
         composeRule.onNodeWithTag(CartTestTags.SUBTOTAL).assertTextEquals("$8.00")
         composeRule.onNodeWithTag(CartTestTags.DELIVERY_FEE).assertTextEquals("$2.99")
         composeRule.onNodeWithTag(CartTestTags.TOTAL).assertTextEquals("$10.99")
+    }
+
+    @Test
+    fun missingCartImageUsesAccessibleCatalogPlaceholder() {
+        setCart(CartItem("1", "Manzana", 2.50, "", 1))
+
+        val placeholder = InstrumentationRegistry.getInstrumentation()
+            .targetContext.getString(R.string.product_no_image)
+        composeRule.onNodeWithContentDescription(placeholder).assertIsDisplayed()
     }
 
     @Test
