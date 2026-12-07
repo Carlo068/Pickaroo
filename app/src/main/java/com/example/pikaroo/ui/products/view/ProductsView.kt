@@ -63,6 +63,8 @@ fun ProductsView(
 ) {
     val state = viewModel.state
     val searchActive = state.searchQuery.isNotBlank()
+    val filtersApplied = searchActive || state.selectedCategory != ALL_CATEGORIES || state.selectedCollectionId != null
+    val catalogIsEmpty = !filtersApplied && state.products.isEmpty()
     val searchCandidates = if (searchActive) state.searchResults else state.filteredProducts
     val visibleProducts = searchCandidates.filter { product ->
         when (state.selectedCategory) {
@@ -211,9 +213,11 @@ fun ProductsView(
             )
         } else if (visibleProducts.isEmpty() && !(searchActive && visiblePackages.isNotEmpty())) {
             EmptyState(
-                title = stringResource(if (!searchActive && state.products.isEmpty()) R.string.home_products_empty else R.string.home_products_no_results),
-                message = stringResource(if (!searchActive && state.products.isEmpty()) R.string.home_products_empty_hint else R.string.home_products_no_results_hint),
-                search = searchActive || state.products.isNotEmpty(),
+                title = stringResource(if (catalogIsEmpty) R.string.home_products_empty else R.string.home_products_no_results),
+                message = stringResource(if (catalogIsEmpty) R.string.home_products_empty_hint else R.string.home_products_no_results_hint),
+                search = filtersApplied,
+                actionLabel = stringResource(if (catalogIsEmpty) R.string.home_products_retry else R.string.home_products_clear_filters),
+                onAction = if (catalogIsEmpty) viewModel::retry else viewModel::clearSearchAndFilters,
                 modifier = Modifier.weight(1f).fillMaxWidth()
             )
         } else if (visibleProducts.isEmpty()) {

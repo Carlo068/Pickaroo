@@ -179,7 +179,9 @@
     <string name="home_products_empty">No products available</string>
     <string name="home_products_no_results">No products found</string>
     <string name="home_products_empty_hint">New products will appear here when this store adds them.</string>
-    <string name="home_products_no_results_hint">Try another category or choose a different store.</string>
+    <string name="home_products_no_results_hint">Try another search or clear your search and filters.</string>
+    <string name="home_products_clear_filters">Clear search and filters</string>
+    <string name="home_products_retry">Check the store again</string>
     <string name="home_portfolio_weekly_title">Weekly shop</string>
     <string name="home_portfolio_weekly_description">Ideas to stock your pantry</string>
     <string name="home_portfolio_fresh_title">Fresh today</string>

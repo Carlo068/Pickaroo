@@ -179,7 +179,9 @@
     <string name="home_products_empty">No hay productos disponibles</string>
     <string name="home_products_no_results">No se encontraron productos</string>
     <string name="home_products_empty_hint">Aquí aparecerán los productos nuevos de esta sucursal.</string>
-    <string name="home_products_no_results_hint">Prueba otra categoría o elige otra sucursal.</string>
+    <string name="home_products_no_results_hint">Prueba otra búsqueda o limpia la búsqueda y los filtros.</string>
+    <string name="home_products_clear_filters">Limpiar búsqueda y filtros</string>
+    <string name="home_products_retry">Volver a consultar la tienda</string>
     <string name="home_portfolio_weekly_title">Compra semanal</string>
     <string name="home_portfolio_weekly_description">Ideas para llenar tu despensa</string>
     <string name="home_portfolio_fresh_title">Frescos del día</string>

@@ -1,11 +1,14 @@
 package com.example.pikaroo.common.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Refresh
@@ -19,6 +22,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -80,20 +84,40 @@ fun EmptyState(
     message: String,
     modifier: Modifier = Modifier,
     search: Boolean = false,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
 ) {
-    Column(
-        modifier = modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+    val hasAction = actionLabel != null && onAction != null
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = if (hasAction) MaterialTheme.colorScheme.surface else Color.Transparent,
+        shape = MaterialTheme.shapes.large,
+        tonalElevation = if (hasAction) 1.dp else 0.dp,
     ) {
-        Icon(
-            if (search) Icons.Outlined.SearchOff else Icons.Outlined.Inventory2,
-            contentDescription = null,
-            tint = PikarooTextGray
-        )
-        Spacer(Modifier.height(12.dp))
-        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(4.dp))
-        Text(message, color = PikarooTextGray, style = MaterialTheme.typography.bodyMedium)
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(if (hasAction) 24.dp else 0.dp).semantics { liveRegion = LiveRegionMode.Polite },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Surface(shape = CircleShape, color = PikarooOrange.copy(alpha = 0.12f), modifier = Modifier.size(56.dp)) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        if (search) Icons.Outlined.SearchOff else Icons.Outlined.Inventory2,
+                        contentDescription = null,
+                        tint = PikarooOrange
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(4.dp))
+            Text(message, color = PikarooTextGray, style = MaterialTheme.typography.bodyMedium)
+            if (actionLabel != null && onAction != null) {
+                Spacer(Modifier.height(16.dp))
+                Button(onClick = onAction, colors = ButtonDefaults.buttonColors(containerColor = PikarooOrange)) {
+                    Text(actionLabel)
+                }
+            }
+        }
     }
 }

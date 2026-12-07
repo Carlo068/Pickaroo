@@ -162,6 +162,22 @@ class ProductsViewModel(
         }
     }
 
+    fun clearSearchAndFilters() {
+        searchLoad?.cancel()
+        val storeProducts = state.products.filter { state.selectedStoreId == null || it.storeId == state.selectedStoreId }
+        state = state.copy(
+            searchQuery = "",
+            searchResults = emptyList(),
+            hasMoreSearchResults = false,
+            isSearching = false,
+            searchError = null,
+            selectedCategory = ALL_CATEGORIES,
+            selectedCollectionId = null,
+            selectedProductId = null,
+            filteredProducts = storeProducts,
+        )
+    }
+
     fun openCollection(collectionId: String, storeId: String? = state.selectedStoreId) {
         val resolvedStoreId = storeId ?: return
         if (resolvedStoreId != state.selectedStoreId) selectStore(resolvedStoreId)
