@@ -50,10 +50,7 @@ import com.example.pikaroo.ui.auth.model.MeResponse
 import com.example.pikaroo.ui.auth.model.UserDto
 import com.example.pikaroo.ui.auth.model.RoleAssignment
 import com.example.pikaroo.ui.orders.model.OrderNotificationDto
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
+import com.example.pikaroo.common.formatting.localizedDateTime
 import androidx.compose.ui.res.stringResource
 import com.example.pikaroo.R
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -683,10 +680,8 @@ private fun notificationStatusLabel(notification: OrderNotificationDto): String 
     return stringResource(label)
 }
 
-private fun formatNotificationTime(value: String): String = runCatching {
-    Instant.parse(value).atZone(ZoneId.systemDefault())
-        .format(DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.getDefault()))
-}.getOrDefault(value)
+@Composable
+private fun formatNotificationTime(value: String): String = localizedDateTime(value) ?: value
 
 @Preview(showBackground = true)
 @Composable

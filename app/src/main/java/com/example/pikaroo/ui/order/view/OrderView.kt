@@ -16,7 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.platform.testTag
 import com.example.pikaroo.ui.cart.model.CartUiState
-import com.example.pikaroo.ui.cart.model.formatPrice
+import com.example.pikaroo.common.formatting.localizedMxn
 import com.example.pikaroo.common.money.Money
 import com.example.pikaroo.ui.order.model.DeliveryMethod
 import com.example.pikaroo.ui.order.model.OrderState
@@ -31,10 +31,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
+import com.example.pikaroo.common.formatting.localizedDateTime
 import com.example.pikaroo.ui.cart.view.CartIconButton
 import com.example.pikaroo.ui.theme.PikarooTheme
 import com.example.pikaroo.ui.order.viewmodel.OrderViewModel
@@ -75,7 +72,7 @@ fun OrderView(
                         R.string.checkout_review_message,
                         if (state.method == DeliveryMethod.PICKUP) stringResource(R.string.checkout_review_pickup)
                         else stringResource(R.string.checkout_review_delivery, state.address.trim()),
-                        formatPrice(updatedQuoteTotal ?: state.total(cart)),
+                        localizedMxn(updatedQuoteTotal ?: state.total(cart)),
                         stringResource(
                             if (state.method == DeliveryMethod.PICKUP) R.string.checkout_pay_in_store
                             else R.string.checkout_pay_on_delivery
@@ -284,12 +281,12 @@ fun OrderView(
                 Text(stringResource(R.string.checkout_summary_title), style = MaterialTheme.typography.titleLarge)
                 if (cart.isEmpty) Text(stringResource(R.string.checkout_cart_empty))
                 cart.items.forEach { item ->
-                    Text("${item.quantity} × ${item.name} · ${formatPrice(item.lineTotal)}")
+                    Text("${item.quantity} × ${item.name} · ${localizedMxn(item.lineTotal)}")
                 }
                 HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                Text(stringResource(R.string.checkout_subtotal_line, formatPrice(cart.subtotal)))
-                Text(stringResource(R.string.checkout_delivery_line, formatPrice(state.deliveryFee(cart))))
-                Text(stringResource(R.string.checkout_total_line, formatPrice(state.total(cart))),
+                Text(stringResource(R.string.checkout_subtotal_line, localizedMxn(cart.subtotal)))
+                Text(stringResource(R.string.checkout_delivery_line, localizedMxn(state.deliveryFee(cart))))
+                Text(stringResource(R.string.checkout_total_line, localizedMxn(state.total(cart))),
                     modifier = Modifier.testTag("checkout_total"),
                     fontWeight = FontWeight.Bold)
                 if (cart.isServerBacked && (cart.isLoading || cart.quoteMode != state.method)) {
@@ -314,10 +311,9 @@ fun OrderView(
     }
 }
 
-private fun formatPickupSlot(value: String, timeZone: String): String = runCatching {
-    DateTimeFormatter.ofPattern("EEE, d MMM · HH:mm", Locale.getDefault())
-        .format(Instant.parse(value).atZone(ZoneId.of(timeZone)))
-}.getOrDefault(value)
+@Composable
+private fun formatPickupSlot(value: String, timeZone: String): String =
+    localizedDateTime(value, timeZone) ?: value
 
 @Composable
 fun DeliveryMethodCard(

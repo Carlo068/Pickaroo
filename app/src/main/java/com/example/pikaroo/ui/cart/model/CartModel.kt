@@ -3,7 +3,6 @@ package com.example.pikaroo.ui.cart.model
 import com.example.pikaroo.ui.products.model.Product
 import com.example.pikaroo.ui.order.model.DeliveryMethod
 import com.example.pikaroo.common.money.Money
-import java.util.Locale
 
 data class CartItem(
     val productId: String,
@@ -103,6 +102,3 @@ data class UnavailableCartItem(
 ) {
     val cartKey: String get() = packageId?.let { "package:$it" } ?: productId.orEmpty()
 }
-
-fun formatPrice(amount: Money): String = String.format(Locale.US, "$%s", amount.toDecimalString())
-fun formatPrice(amount: Double): String = formatPrice(Money.fromMajorUnits(amount))

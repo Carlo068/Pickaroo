@@ -38,7 +38,7 @@ import com.example.pikaroo.ui.products.model.CatalogGroupDto
 import com.example.pikaroo.ui.products.model.HomeBannerDto
 import com.example.pikaroo.ui.products.data.CatalogGroupMapper
 import com.example.pikaroo.ui.products.viewmodel.ProductsViewModel
-import com.example.pikaroo.ui.products.view.formatMxn
+import com.example.pikaroo.common.formatting.localizedMxn
 import com.example.pikaroo.ui.products.view.ProductImage
 import com.example.pikaroo.ui.products.view.ProductFavoriteButton
 import com.example.pikaroo.ui.products.view.CatalogStoreSelector
@@ -667,7 +667,7 @@ private fun HomeProductCard(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = formatMxn(product.price),
+                            text = localizedMxn(product.price),
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.Black,
@@ -676,7 +676,7 @@ private fun HomeProductCard(
                         )
                         if (product.activeDiscountPercent > 0.0 && (product.originalPrice ?: product.price) > product.price) {
                             Text(
-                                text = formatMxn(product.originalPrice!!),
+                                text = localizedMxn(product.originalPrice!!),
                                 fontSize = 12.sp,
                                 color = PikarooTextGray,
                                 textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough

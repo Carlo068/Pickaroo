@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.pikaroo.ui.cart.model.formatPrice
+import com.example.pikaroo.common.formatting.localizedMxn
 import com.example.pikaroo.ui.orders.model.Fulfilment
 import com.example.pikaroo.ui.orders.model.MapPoint
 import com.example.pikaroo.ui.orders.model.OrderDto
@@ -333,17 +333,17 @@ private fun SummaryCard(order: OrderDto) {
             order.items.forEach { line ->
                 Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                     Text("${line.quantity} × ${line.name}", modifier = Modifier.weight(1f), fontSize = 14.sp)
-                    Text(formatPrice(line.lineTotal), fontSize = 14.sp)
+                    Text(localizedMxn(line.lineTotal), fontSize = 14.sp)
                 }
             }
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = Color(0xFFF0F0F0))
-            SummaryLine(stringResource(R.string.cart_subtotal), formatPrice(order.subtotal))
+            SummaryLine(stringResource(R.string.cart_subtotal), localizedMxn(order.subtotal))
             if (order.fulfilment == Fulfilment.DELIVERY) {
-                SummaryLine(stringResource(R.string.cart_delivery_fee), formatPrice(order.deliveryFee))
+                SummaryLine(stringResource(R.string.cart_delivery_fee), localizedMxn(order.deliveryFee))
                 order.delivery?.let { Text(it.address, fontSize = 12.sp, color = PikarooTextGray) }
             }
             Spacer(modifier = Modifier.height(4.dp))
-            SummaryLine(stringResource(R.string.cart_total), formatPrice(order.total), bold = true)
+            SummaryLine(stringResource(R.string.cart_total), localizedMxn(order.total), bold = true)
         }
     }
 }
