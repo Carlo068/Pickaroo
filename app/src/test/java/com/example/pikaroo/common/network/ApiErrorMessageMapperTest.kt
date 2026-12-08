@@ -32,4 +32,10 @@ class ApiErrorMessageMapperTest {
         val error = MockErrors.http(500, "INTERNAL_SERVER_ERROR", "database password at db.internal")
         assertEquals(UiText.Res(R.string.common_error_server), ApiErrorMessageMapper.fromThrowable(error))
     }
+
+    @Test fun `verification and rate limit codes have their own messages`() {
+        assertEquals(UiText.Res(R.string.login_error_email_not_verified), ApiErrorMessageMapper.fromCode("EMAIL_NOT_VERIFIED"))
+        assertEquals(UiText.Res(R.string.common_error_rate_limited), ApiErrorMessageMapper.fromCode("RATE_LIMITED"))
+        assertEquals(UiText.Res(R.string.common_error_rate_limited), ApiErrorMessageMapper.fromThrowable(retrofit2.HttpException(retrofit2.Response.error<Any>(429, okhttp3.ResponseBody.create(null, "")))))
+    }
 }

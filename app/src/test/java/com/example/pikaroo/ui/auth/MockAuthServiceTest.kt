@@ -206,19 +206,19 @@ class MockAuthServiceTest {
 
     @Test
     fun `register creates a customer without starting a session`() = runTest {
-        val response = service.register(RegisterRequest("Ana Pérez", "ana@pickaroo.test", "secret1"))
+        val response = service.register(RegisterRequest("Ana Pérez", "ana@pickaroo.test", "secret1234"))
 
         assertTrue(response.accepted)
         assertEquals("user_6", response.user.id)
         assertEquals("Ana Pérez", response.user.name)
-        assertEquals("Ana Pérez", service.login(LoginRequest("ana@pickaroo.test", "secret1")).user.name)
+        assertEquals("Ana Pérez", service.login(LoginRequest("ana@pickaroo.test", "secret1234")).user.name)
     }
 
     @Test
     fun `registered users can log in later, even after a restart`() = runTest {
-        service.register(RegisterRequest("Ana Pérez", "ana@pickaroo.test", "secret1"))
+        service.register(RegisterRequest("Ana Pérez", "ana@pickaroo.test", "secret1234"))
 
-        val afterRestart = newService().login(LoginRequest("ANA@pickaroo.test", "secret1"))
+        val afterRestart = newService().login(LoginRequest("ANA@pickaroo.test", "secret1234"))
 
         assertEquals("Ana Pérez", afterRestart.user.name)
         assertEquals(listOf("customer"), JwtPayload.decode(afterRestart.access)!!.roles)
@@ -226,22 +226,22 @@ class MockAuthServiceTest {
 
     @Test
     fun `register does not disclose an existing email`() = runTest {
-        val response = service.register(RegisterRequest("Otro", "CUSTOMER1@pickaroo.test", "secret1"))
+        val response = service.register(RegisterRequest("Otro", "CUSTOMER1@pickaroo.test", "secret1234"))
         assertTrue(response.accepted)
         assertEquals("", response.user.id)
     }
 
     @Test
     fun `register validates every field`() = runTest {
-        expectError(400, "INVALID_NAME") { service.register(RegisterRequest(" ", "ana@pickaroo.test", "secret1")) }
-        expectError(400, "INVALID_EMAIL") { service.register(RegisterRequest("Ana", "not-an-email", "secret1")) }
-        expectError(400, "WEAK_PASSWORD") { service.register(RegisterRequest("Ana", "ana@pickaroo.test", "12345")) }
+        expectError(400, "INVALID_NAME") { service.register(RegisterRequest(" ", "ana@pickaroo.test", "secret1234")) }
+        expectError(400, "INVALID_EMAIL") { service.register(RegisterRequest("Ana", "not-an-email", "secret1234")) }
+        expectError(400, "WEAK_PASSWORD") { service.register(RegisterRequest("Ana", "ana@pickaroo.test", "123456789")) }
     }
 
     @Test
     fun `failed registrations do not create users`() = runTest {
-        runCatching { service.register(RegisterRequest("Ana", "bad", "secret1")) }
+        runCatching { service.register(RegisterRequest("Ana", "bad", "secret1234")) }
 
-        expectError(401, "INVALID_CREDENTIALS") { login("ana@pickaroo.test", "secret1") }
+        expectError(401, "INVALID_CREDENTIALS") { login("ana@pickaroo.test", "secret1234") }
     }
 }

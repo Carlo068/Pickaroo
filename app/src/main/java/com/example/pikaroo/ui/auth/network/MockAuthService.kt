@@ -35,6 +35,10 @@ class MockAuthService(
 
     override suspend fun requestPasswordRecovery(email: String): Boolean = true
 
+    override suspend fun resendCustomerVerification(email: String): Boolean = true
+
+    override suspend fun verifyCustomerEmail(token: String): Boolean = token.isNotBlank()
+
     override suspend fun register(body: RegisterRequest): RegistrationResponse = api.call {
         val name = body.name.trim()
         val email = body.email.trim().lowercase()
@@ -165,7 +169,7 @@ class MockAuthService(
     companion object {
         const val ACCESS_TTL_SECONDS = 15 * 60L
         const val REFRESH_TTL_SECONDS = 7 * 24 * 60 * 60L
-        const val MIN_PASSWORD_LENGTH = 6
+        const val MIN_PASSWORD_LENGTH = 10
         private const val SIGNATURE = MockAuthenticator.SIGNATURE
         private val EMAIL = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
     }

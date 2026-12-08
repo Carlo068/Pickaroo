@@ -34,4 +34,13 @@ class RegistrationValidationTest {
         assertEquals(UiText.Res(R.string.register_error_password_long), registrationErrorMessage("PASSWORD_TOO_LONG"))
         assertEquals(UiText.Res(R.string.register_error_generic), registrationErrorMessage(null))
     }
+
+    @Test fun `rate limit and outage errors are not reported as generic failures`() {
+        assertEquals(UiText.Res(R.string.common_error_rate_limited), registrationErrorMessage("RATE_LIMITED"))
+        assertEquals(UiText.Res(R.string.common_error_service_unavailable), registrationErrorMessage("SERVICE_UNAVAILABLE"))
+    }
+    @Test fun `password over 1024 characters is rejected`() {
+        val long = "a".repeat(1025)
+        assertEquals(UiText.Res(R.string.register_error_password_long), valid.copy(password = long, confirmPassword = long).validationError())
+    }
 }
