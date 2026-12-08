@@ -121,6 +121,23 @@ class LanguageChoiceTest {
     }
 
     @Test
+    fun choosingEnglishKeepsTheCustomerHomeAndCatalogFlowLocalized() {
+        openLanguageDialog()
+        choose(AppLanguage.ENGLISH)
+
+        waitForText("Log out")
+        composeRule.onNodeWithText("Products").performClick()
+        waitForText("Find everything you need")
+        composeRule.onNodeWithText("All").assertExists()
+
+        composeRule.onNodeWithText("Home").performClick()
+        waitForText("Search products...")
+        composeRule.onNodeWithText("Collections").assertExists()
+        assertEquals(AppLanguage.ENGLISH, languages.current())
+        assertTrue(container.sessionRepository.isLoggedIn())
+    }
+
+    @Test
     fun choosingSpanishGoesBackToSpanish() {
         openLanguageDialog()
         choose(AppLanguage.ENGLISH)

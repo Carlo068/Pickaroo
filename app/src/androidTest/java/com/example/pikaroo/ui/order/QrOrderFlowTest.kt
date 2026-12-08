@@ -17,7 +17,8 @@ import com.example.pikaroo.ui.auth.network.MockAuthService
 import com.example.pikaroo.ui.auth.network.MockAuthenticator
 import com.example.pikaroo.ui.cart.data.CartStorage
 import com.example.pikaroo.ui.cart.model.CartItem
-import com.example.pikaroo.ui.cart.model.formatPrice
+import com.example.pikaroo.common.formatting.formatMxn
+import com.example.pikaroo.common.money.Money
 import com.example.pikaroo.ui.cart.viewmodel.CartViewModel
 import com.example.pikaroo.ui.order.view.OrderView
 import com.example.pikaroo.ui.order.viewmodel.OrderViewModel
@@ -39,6 +40,7 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import java.util.concurrent.ConcurrentHashMap
+import java.util.Locale
 
 class QrOrderFlowTest {
     @get:Rule val compose = createComposeRule()
@@ -118,7 +120,9 @@ class QrOrderFlowTest {
         val decoded = QRCodeReader().decode(BinaryBitmap(HybridBinarizer(RGBLuminanceSource(bitmap.width, bitmap.height, pixels)))).text
         assertEquals(id, decoded)
         compose.onNodeWithTag("receipt_scroll").performScrollToNode(hasTestTag("receipt_total"))
-        compose.onNodeWithTag("receipt_total").assertTextEquals("Total: ${formatPrice(if (delivery) 9.99 else 7.0)}")
+        compose.onNodeWithTag("receipt_total").assertTextEquals(
+            "Total: ${formatMxn(Money.fromMajorUnits(if (delivery) 9.99 else 7.0), Locale.forLanguageTag("es-MX"))}"
+        )
         compose.runOnIdle { assertTrue(cart.uiState.value.isEmpty) }
         compose.onNodeWithTag("receipt_scroll").performScrollToNode(hasContentDescription("Volver"))
         compose.onNodeWithContentDescription("Volver").performClick()

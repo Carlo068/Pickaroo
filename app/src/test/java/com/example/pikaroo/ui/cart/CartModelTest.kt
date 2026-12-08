@@ -2,9 +2,10 @@ package com.example.pikaroo.ui.cart
 
 import com.example.pikaroo.ui.cart.model.CartItem
 import com.example.pikaroo.ui.cart.model.CartUiState
-import com.example.pikaroo.ui.cart.model.formatPrice
 import com.example.pikaroo.ui.products.model.Product
 import com.example.pikaroo.common.money.Money
+import com.example.pikaroo.common.formatting.formatMxn
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -115,8 +116,9 @@ class CartModelTest {
 
     @Test
     fun `prices are formatted with two decimals`() {
-        assertEquals("$2.50", formatPrice(2.5))
-        assertEquals("$10.99", formatPrice(10.989))
-        assertEquals("$0.00", formatPrice(0.0))
+        val locale = Locale.forLanguageTag("es-MX")
+        assertEquals("$2.50", formatMxn(Money.fromMajorUnits(2.5), locale))
+        assertEquals("$10.99", formatMxn(Money.fromMajorUnits(10.989), locale))
+        assertEquals("$0.00", formatMxn(Money.ZERO, locale))
     }
 }

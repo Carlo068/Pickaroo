@@ -50,6 +50,7 @@ import com.example.pikaroo.common.ui.EmptyState
 import com.example.pikaroo.common.ui.ErrorState
 import com.example.pikaroo.common.ui.LoadingState
 import com.example.pikaroo.common.text.asString
+import com.example.pikaroo.common.formatting.localizedMxn
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.collect
 
@@ -326,10 +327,10 @@ fun ProductCard(
                         )
                     }
                     Spacer(modifier = Modifier.weight(1f))
-                    Text(text = formatMxn(product.price), fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = Color.Black)
+                    Text(text = localizedMxn(product.price), fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = Color.Black)
                     if (product.activeDiscountPercent > 0.0 && (product.originalPrice ?: product.price) > product.price) {
                         Text(
-                            text = formatMxn(product.originalPrice!!),
+                            text = localizedMxn(product.originalPrice!!),
                             fontSize = 13.sp,
                             color = PikarooTextGray,
                             textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough
@@ -395,7 +396,7 @@ private fun BundleCatalogCard(bundle: ComboDto, onClick: () -> Unit) {
             ProductImage(bundle.imageUrl, bundle.name, Modifier.size(76.dp).clip(RoundedCornerShape(12.dp)))
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                 Text(bundle.name, fontWeight = FontWeight.SemiBold, maxLines = 2)
-                Text(formatMxn(bundle.price), color = PikarooOrange, fontWeight = FontWeight.Bold)
+                Text(localizedMxn(bundle.price), color = PikarooOrange, fontWeight = FontWeight.Bold)
                 Text(
                     text = if (isAvailableForPurchase(bundle.availableStock)) {
                         stringResource(R.string.product_stock_count, bundle.availableStock!!)
