@@ -374,6 +374,7 @@
     <string name="checkout_address_required">Add an address to continue</string>
     <string name="checkout_address_hint">Include the apartment number if there is one</string>
     <string name="checkout_summary_title">Order summary</string>
+    <string name="checkout_browse_products">Browse products</string>
     <string name="checkout_cart_empty">Your cart is empty</string>
     <string name="checkout_subtotal_line">Subtotal: %1$s</string>
     <string name="checkout_delivery_line">Delivery: %1$s</string>

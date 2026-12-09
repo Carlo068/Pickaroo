@@ -54,12 +54,18 @@ fun OrderView(
     onConfirmOrder: ((OrderState) -> Unit)? = null,
     onDeliveryMethodSelected: (DeliveryMethod) -> Unit = {},
     onOpenCart: () -> Unit = {},
+    onBrowseProducts: () -> Unit = {},
     onManageAddresses: () -> Unit = {},
     viewModel: OrderViewModel = viewModel(factory = OrderViewModel.Factory)
 ) {
     val state = viewModel.state
     LaunchedEffect(pickupSlotConflict) {
         if (pickupSlotConflict) viewModel.refreshPickupSlots(clearSelection = true)
+    }
+    // Items added after the method was chosen are quoted for PICKUP by default; re-quote for the selected method.
+    LaunchedEffect(state.method, cart.isEmpty, cart.quoteMode) {
+        val method = state.method
+        if (method != null && cart.needsQuote(method) && !cart.isLoading) onDeliveryMethodSelected(method)
     }
     var showReview by rememberSaveable { mutableStateOf(false) }
     if (showReview && state.canReview(cart)) {
@@ -278,27 +284,35 @@ fun OrderView(
                     }
                 }
                 Spacer(Modifier.height(20.dp))
-                Text(stringResource(R.string.checkout_summary_title), style = MaterialTheme.typography.titleLarge)
-                if (cart.isEmpty) Text(stringResource(R.string.checkout_cart_empty))
-                cart.items.forEach { item ->
-                    Text("${item.quantity} × ${item.name} · ${localizedMxn(item.lineTotal)}")
+                if (cart.isEmpty) {
+                    Text(stringResource(R.string.checkout_cart_empty), style = MaterialTheme.typography.titleLarge, modifier = Modifier.testTag("checkout_empty"))
+                    Text(stringResource(R.string.cart_empty_subtitle), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Button(
+                        onClick = onBrowseProducts,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp).testTag("checkout_browse_products")
+                    ) { Text(stringResource(R.string.checkout_browse_products)) }
+                } else {
+                    Text(stringResource(R.string.checkout_summary_title), style = MaterialTheme.typography.titleLarge)
+                    cart.items.forEach { item ->
+                        Text("${item.quantity} × ${item.name} · ${localizedMxn(item.lineTotal)}")
+                    }
+                    HorizontalDivider(Modifier.padding(vertical = 12.dp))
+                    Text(stringResource(R.string.checkout_subtotal_line, localizedMxn(cart.subtotal)))
+                    Text(stringResource(R.string.checkout_delivery_line, localizedMxn(state.deliveryFee(cart))))
+                    Text(stringResource(R.string.checkout_total_line, localizedMxn(state.total(cart))),
+                        modifier = Modifier.testTag("checkout_total"),
+                        fontWeight = FontWeight.Bold)
+                    if (cart.isQuotePending(state.method)) {
+                        Text(stringResource(R.string.cart_loading_quote), color = Color.Gray)
+                    }
+                    if (cart.quoteError != null) Text(cart.quoteError, color = MaterialTheme.colorScheme.error)
+                    Button(
+                        onClick = { showReview = true },
+                        enabled = !isSaving && state.canReview(cart) && cart.quoteReady && (!cart.isServerBacked || cart.quoteMode == state.method),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp)
+                            .testTag("checkout_review")
+                    ) { Text(if (isSaving) stringResource(R.string.checkout_saving) else stringResource(R.string.checkout_review_button)) }
                 }
-                HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                Text(stringResource(R.string.checkout_subtotal_line, localizedMxn(cart.subtotal)))
-                Text(stringResource(R.string.checkout_delivery_line, localizedMxn(state.deliveryFee(cart))))
-                Text(stringResource(R.string.checkout_total_line, localizedMxn(state.total(cart))),
-                    modifier = Modifier.testTag("checkout_total"),
-                    fontWeight = FontWeight.Bold)
-                if (cart.isServerBacked && (cart.isLoading || cart.quoteMode != state.method)) {
-                    Text(stringResource(R.string.cart_loading_quote), color = Color.Gray)
-                }
-                if (cart.quoteError != null) Text(cart.quoteError, color = MaterialTheme.colorScheme.error)
-                Button(
-                    onClick = { showReview = true },
-                    enabled = !isSaving && state.canReview(cart) && cart.quoteReady && (!cart.isServerBacked || cart.quoteMode == state.method),
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp)
-                        .testTag("checkout_review")
-                ) { Text(if (isSaving) stringResource(R.string.checkout_saving) else stringResource(R.string.checkout_review_button)) }
                 saveError?.let { Text(it.asString(), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("checkout_save_error")) }
                 onLookupOrder?.let { open ->
                     TextButton(onClick = open, enabled = !isSaving) { Text(stringResource(R.string.checkout_lookup_qr)) }
