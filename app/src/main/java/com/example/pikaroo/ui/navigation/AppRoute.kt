@@ -5,6 +5,7 @@ import com.example.pikaroo.ui.auth.model.RoleMode
 sealed class AppRoute(val route: String) {
     object Login : AppRoute("login")
     object PasswordRecovery : AppRoute("password_recovery")
+    object VerifyEmail : AppRoute("verify_email")
     object ShopSelection : AppRoute("shop_selection")
     object Catalog : AppRoute("catalog")
     object Tabs : AppRoute("tabs")
@@ -42,6 +43,10 @@ fun homeRouteFor(mode: RoleMode?): String = when (mode) {
     RoleMode.CUSTOMER -> AppRoute.Tabs.route
     null -> AppRoute.Login.route
 }
+
+/** Where the verification screen leads: the live session's home, or login when there is none. */
+fun verifyEmailExitRoute(isLoggedIn: Boolean, activeMode: RoleMode?): String =
+    if (isLoggedIn && activeMode != null) homeRouteFor(activeMode) else AppRoute.Login.route
 
 object NavTestTags {
     const val CUSTOMER_HOME = "home_customer"

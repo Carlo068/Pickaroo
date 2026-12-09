@@ -34,10 +34,10 @@ class MockAuthServiceInstrumentedTest {
 
     @Test
     fun registeredUserAndSessionsSurviveANewInstance() = runBlocking {
-        val registered = newService().register(RegisterRequest("Ana Pérez", "ana@pickaroo.test", "secret1"))
+        val registered = newService().register(RegisterRequest("Ana Pérez", "ana@pickaroo.test", "secret1234"))
 
         val restarted = newService()
-        val login = restarted.login(LoginRequest("ana@pickaroo.test", "secret1"))
+        val login = restarted.login(LoginRequest("ana@pickaroo.test", "secret1234"))
         val refreshed = restarted.refresh(RefreshRequest(login.refresh))
 
         assertEquals("Ana Pérez", login.user.name)

@@ -73,3 +73,11 @@ mutation RequestPasswordRecovery($email: String!) {
 mutation ResetPassword($token: String!, $newPassword: String!) {
   resetPassword(token: $token, newPassword: $newPassword)
 }
+
+mutation ResendCustomerVerification($email: String!) {
+  resendCustomerVerification(email: $email)
+}
+
+mutation VerifyCustomerEmail($token: String!) {
+  verifyCustomerEmail(token: $token)
+}

@@ -13,6 +13,8 @@ import com.example.pikaroo.graphql.generated.RequestCustomerEmailChangeMutation
 import com.example.pikaroo.graphql.generated.ChangeCustomerPasswordMutation
 import com.example.pikaroo.graphql.generated.RequestPasswordRecoveryMutation
 import com.example.pikaroo.graphql.generated.ResetPasswordMutation
+import com.example.pikaroo.graphql.generated.ResendCustomerVerificationMutation
+import com.example.pikaroo.graphql.generated.VerifyCustomerEmailMutation
 import com.example.pikaroo.graphql.generated.CurrentUserAndAccessQuery
 import com.example.pikaroo.graphql.generated.RegisterCustomerMutation
 import com.example.pikaroo.graphql.generated.type.CreateUserInput
@@ -98,6 +100,12 @@ class GraphQlAuthApi(private val apollo: ApolloClient) : com.example.pikaroo.ui.
         .mutation(ResetPasswordMutation(token = token, newPassword = newPassword))
         .execute().requireData().resetPassword
 
+    override suspend fun resendCustomerVerification(email: String): Boolean = apollo
+        .mutation(ResendCustomerVerificationMutation(email.trim())).execute().requireData().resendCustomerVerification
+
+    override suspend fun verifyCustomerEmail(token: String): Boolean = apollo
+        .mutation(VerifyCustomerEmailMutation(token)).execute().requireData().verifyCustomerEmail
+
     private fun AuthLoginMutation.Login.toLoginResponse() = LoginResponse(
         access = token,
         refresh = refreshToken,
@@ -131,8 +139,9 @@ class GraphQlAuthApi(private val apollo: ApolloClient) : com.example.pikaroo.ui.
         val code = extensions?.get("code")?.toString()?.uppercase(Locale.ROOT) ?: "GRAPHQL_ERROR"
         val status = when (code) {
             "UNAUTHENTICATED", "INVALID_CREDENTIALS", "INVALID_REFRESH_TOKEN", "REFRESH_TOKEN_REUSED" -> 401
-            "FORBIDDEN", "PERMISSION_REQUIRED" -> 403
+            "FORBIDDEN", "PERMISSION_REQUIRED", "EMAIL_NOT_VERIFIED" -> 403
             "NOT_FOUND" -> 404
+            "RATE_LIMITED" -> 429
             "SERVICE_UNAVAILABLE" -> 503
             else -> 400
         }

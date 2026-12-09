@@ -21,6 +21,12 @@ import com.example.pikaroo.ui.auth.model.RegisterRequest
 import com.example.pikaroo.ui.auth.model.validationError
 import com.example.pikaroo.ui.auth.model.registrationErrorMessage
 import com.example.pikaroo.common.mock.toApiError
+import com.example.pikaroo.common.di.AppContainer
+import com.example.pikaroo.common.network.ApiErrorMessageMapper
+import com.example.pikaroo.common.preferences.BiometricCredentialStore
+import com.example.pikaroo.ui.auth.data.BiometricSignInCoordinator
+import com.example.pikaroo.ui.auth.data.SessionRepository
+import com.example.pikaroo.ui.auth.network.AuthApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,13 +46,24 @@ import javax.crypto.Cipher
  * Extiende [AndroidViewModel] para pasarle el Context al contenedor de dependencias
  * sin arriesgar fugas de memoria (mismo criterio que OnboardingViewModel).
  */
-class LoginViewModel(application: Application) : AndroidViewModel(application) {
+class LoginViewModel internal constructor(
+    application: Application,
+    private val authService: AuthApi,
+    private val session: SessionRepository,
+    private val biometricStore: BiometricCredentialStore?,
+    private val biometricSignIn: BiometricSignInCoordinator?
+) : AndroidViewModel(application) {
 
-    private val container = (application as PikarooApp).container
-    private val session = container.sessionRepository
-    private val authService = container.authApi
-    private val biometricStore = container.biometricCredentialStore
-    private val biometricSignIn = container.biometricSignInCoordinator
+    constructor(application: Application) : this(application, (application as PikarooApp).container)
+
+    private constructor(application: Application, container: AppContainer) : this(
+        application,
+        container.authApi,
+        container.sessionRepository,
+        container.biometricCredentialStore,
+        container.biometricSignInCoordinator
+    )
+
     private var pendingBiometricSignIn: PendingBiometricSignIn? = null
 
     private val _uiState = MutableStateFlow(LoginUiState())
@@ -84,7 +101,8 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onLoginPasswordChange(password: String) {
         loginState = loginState.copy(password = password)
-        clearError()
+        // Typing the password must not hide the resend offered for this (unverified) email.
+        if (!_uiState.value.emailNotVerified) clearError()
     }
 
     fun toggleLoginPasswordVisibility() {
@@ -102,12 +120,12 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun onRegisterPasswordChange(password: String) {
-        registerState = registerState.copy(password = password.take(1024))
+        registerState = registerState.copy(password = password)
         clearError()
     }
 
     fun onRegisterConfirmPasswordChange(confirmPassword: String) {
-        registerState = registerState.copy(confirmPassword = confirmPassword.take(1024))
+        registerState = registerState.copy(confirmPassword = confirmPassword)
         clearError()
     }
 
@@ -134,7 +152,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, error = null) }
+            _uiState.update { it.copy(isLoading = true, error = null, emailNotVerified = false, resendNotice = null, registrationSubmitted = false, verificationEmail = null) }
             try {
                 val response = loginWithRetry(LoginRequest(email, password))
                 // One device credential belongs to one account. Re-enrollment is explicit.
@@ -152,8 +170,21 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                         isLoggedIn = !canOfferBiometrics
                     )
                 }
+            } catch (e: CancellationException) { throw e
             } catch (e: HttpException) {
-                _uiState.update { it.copy(isLoading = false, error = messageForHttp(e.code())) }
+                val code = e.toApiError()?.code
+                _uiState.update {
+                    when (code) {
+                        "EMAIL_NOT_VERIFIED" -> it.copy(
+                            isLoading = false,
+                            emailNotVerified = true,
+                            error = ApiErrorMessageMapper.fromCode(code)
+                        )
+                        "RATE_LIMITED", "SERVICE_UNAVAILABLE" ->
+                            it.copy(isLoading = false, error = ApiErrorMessageMapper.fromCode(code))
+                        else -> it.copy(isLoading = false, error = messageForHttp(e.code()))
+                    }
+                }
             } catch (e: SocketTimeoutException) {
                 _uiState.update {
                     it.copy(isLoading = false, error = UiText.Res(R.string.login_error_server_starting))
@@ -166,7 +197,10 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** El registro inicia sesión únicamente después de que el servicio crea la cuenta. */
+    /**
+     * El registro no inicia sesión: la cuenta queda pendiente de verificar el correo y el
+     * usuario entra después, desde la pestaña de inicio de sesión.
+     */
     fun register() {
         if (_uiState.value.isLoading) return
         val fields = registerState
@@ -175,13 +209,17 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         val request = RegisterRequest(fields.name.trim(), fields.email.trim(), fields.password)
-        _uiState.update { it.copy(isLoading = true, error = null) }
+        _uiState.update {
+            it.copy(isLoading = true, error = null, registrationSubmitted = false, verificationEmail = null, resendNotice = null)
+        }
         viewModelScope.launch {
             try {
                 // No se reintenta el registro automáticamente: una respuesta perdida podría duplicar la petición.
                 authService.register(request)
                 registerState = RegisterState()
-                _uiState.update { it.copy(isLoading = false, registrationSubmitted = true) }
+                _uiState.update {
+                    it.copy(isLoading = false, registrationSubmitted = true, verificationEmail = request.email)
+                }
             } catch (e: CancellationException) { throw e
             } catch (e: HttpException) {
                 _uiState.update { it.copy(isLoading = false, error = registrationErrorMessage(e.toApiError()?.code)) }
@@ -191,10 +229,43 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Limpia el mensaje de error (p. ej. cuando el usuario vuelve a escribir). */
+    /**
+     * Reenvía el correo de verificación a la dirección registrada o, en el login, a la escrita.
+     * La API responde true aunque la cuenta no exista, así que el aviso no revela nada.
+     */
+    fun resendVerification() {
+        val state = _uiState.value
+        if (state.isLoading) return
+        // The active tab decides which address: the login field, or the one just registered.
+        val email = (if (isLoginTab) loginState.email else state.verificationEmail.orEmpty()).trim()
+        if (email.isBlank()) return
+        _uiState.update { it.copy(isLoading = true, error = null, resendNotice = null) }
+        viewModelScope.launch {
+            try {
+                authService.resendCustomerVerification(email)
+                _uiState.update { it.copy(isLoading = false, resendNotice = UiText.Res(R.string.verification_resend_sent)) }
+            } catch (e: CancellationException) { throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(isLoading = false, error = ApiErrorMessageMapper.fromThrowable(e), resendNotice = null)
+                }
+            }
+        }
+    }
+
+    /** Limpia el mensaje de error y el aviso de verificación (p. ej. cuando el usuario vuelve a escribir). */
     fun clearError() {
-        if (_uiState.value.error != null) {
-            _uiState.update { it.copy(error = null) }
+        val s = _uiState.value
+        if (s.error != null || s.registrationSubmitted || s.emailNotVerified || s.resendNotice != null || s.verificationEmail != null) {
+            _uiState.update {
+                it.copy(
+                    error = null,
+                    registrationSubmitted = false,
+                    emailNotVerified = false,
+                    resendNotice = null,
+                    verificationEmail = null
+                )
+            }
         }
     }
 

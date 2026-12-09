@@ -38,6 +38,8 @@ interface AuthApi {
     suspend fun changeCustomerPassword(currentPassword: String, newPassword: String): Boolean = throw UnsupportedOperationException("Password changes are not available in this API adapter")
     suspend fun requestPasswordRecovery(email: String): Boolean = throw UnsupportedOperationException("Password recovery is not available in this API adapter")
     suspend fun resetPassword(token: String, newPassword: String): Boolean = throw UnsupportedOperationException("Password recovery is not available in this API adapter")
+    suspend fun resendCustomerVerification(email: String): Boolean = throw UnsupportedOperationException("Email verification is not available in this API adapter")
+    suspend fun verifyCustomerEmail(token: String): Boolean = throw UnsupportedOperationException("Email verification is not available in this API adapter")
 }
 
 class RemoteAuthApi(apollo: ApolloClient) : AuthApi by GraphQlAuthApi(apollo) {
