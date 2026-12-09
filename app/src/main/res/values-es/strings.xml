@@ -375,6 +375,7 @@
     <string name="checkout_address_required">Agrega una dirección para continuar</string>
     <string name="checkout_address_hint">Incluye número interior si corresponde</string>
     <string name="checkout_payment_method_title">Método de pago</string>
+    <string name="checkout_payment_choose_method">Elige primero un método de entrega</string>
     <string name="checkout_summary_title">Resumen del pedido</string>
     <string name="checkout_cart_empty">Tu carrito está vacío</string>
     <string name="checkout_subtotal_line">Subtotal: %1$s</string>

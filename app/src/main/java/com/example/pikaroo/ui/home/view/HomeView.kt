@@ -87,6 +87,7 @@ fun HomeView(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
+        Box(Modifier.padding(horizontal = 16.dp)) {
         CatalogStoreSelector(
             stores = state.stores,
             selectedStoreId = state.selectedStoreId,
@@ -100,6 +101,7 @@ fun HomeView(
                 }
             },
         )
+        }
 
         // Barra superior fija
         Row(

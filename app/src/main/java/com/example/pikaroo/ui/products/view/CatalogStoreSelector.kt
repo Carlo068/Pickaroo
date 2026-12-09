@@ -1,6 +1,7 @@
 package com.example.pikaroo.ui.products.view
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material3.DropdownMenu
@@ -9,6 +10,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,7 +38,7 @@ fun CatalogStoreSelector(
 
     if (stores.size > 1 || (alwaysVisible && stores.isNotEmpty())) {
         Box {
-            TextButton(onClick = { expanded = true }, modifier = Modifier.testTag(CatalogStoreSelectorTestTags.HOME_PICKER)) {
+            TextButton(onClick = { expanded = true }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 8.dp), modifier = Modifier.testTag(CatalogStoreSelectorTestTags.HOME_PICKER)) {
                 Text("${stringResource(R.string.home_store_label)}: $selectedName")
                 Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null)
             }

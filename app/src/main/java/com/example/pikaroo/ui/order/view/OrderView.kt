@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import com.example.pikaroo.ui.theme.PillShape
+import com.example.pikaroo.ui.theme.pikarooButtonColors
 import com.example.pikaroo.ui.cart.model.CartUiState
 import com.example.pikaroo.common.formatting.localizedMxn
 import com.example.pikaroo.common.money.Money
@@ -91,14 +92,18 @@ fun OrderView(
             }
         )
     }
-    val wide = LocalConfiguration.current.screenWidthDp >= 720
+    val configuration = LocalConfiguration.current
+    val wide = configuration.screenWidthDp >= 720
+    // Landscape phones: the search/cart row scrolls away with the content to leave room.
+    val compactHeight = configuration.screenHeightDp < 480
     val canReview = !isSaving && state.canReview(cart) && cart.quoteReady && (!cart.isServerBacked || cart.quoteMode == state.method)
     val reviewButton: @Composable () -> Unit = {
         Button(
             onClick = { showReview = true },
             enabled = canReview,
             modifier = Modifier.fillMaxWidth().height(56.dp).testTag("checkout_review"),
-            shape = PillShape
+            shape = PillShape,
+            colors = pikarooButtonColors()
         ) {
             Text(
                 if (isSaving) stringResource(R.string.checkout_saving) else stringResource(R.string.checkout_review_button),
@@ -149,7 +154,7 @@ fun OrderView(
         }
         Spacer(Modifier.height(16.dp))
 
-        SectionCard {
+        if (state.method != null) SectionCard {
             if (state.method == DeliveryMethod.PICKUP) {
                 Text(stringResource(R.string.checkout_pickup_info), style = MaterialTheme.typography.bodyLarge)
                 if (state.pickupSlotRequired) {
@@ -239,7 +244,7 @@ fun OrderView(
                 }
             }
         }
-        Spacer(Modifier.height(16.dp))
+        if (state.method != null) Spacer(Modifier.height(16.dp))
 
         // Payment method slot: cash only for now, card arrives with PIC-168.
         SectionCard {
@@ -249,7 +254,11 @@ fun OrderView(
                 Icon(Icons.Default.Payments, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
                 Text(
                     stringResource(
-                        if (state.method == DeliveryMethod.PICKUP) R.string.checkout_pickup_payment else R.string.checkout_delivery_payment
+                        when (state.method) {
+                            DeliveryMethod.PICKUP -> R.string.checkout_pickup_payment
+                            DeliveryMethod.DELIVERY -> R.string.checkout_delivery_payment
+                            null -> R.string.checkout_payment_choose_method
+                        }
                     ),
                     style = MaterialTheme.typography.bodyLarge
                 )
@@ -292,13 +301,11 @@ fun OrderView(
         }
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
+    val topRow: @Composable () -> Unit = {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .padding(horizontal = 16.dp, vertical = if (compactHeight) 8.dp else 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 OutlinedTextField(
@@ -320,7 +327,11 @@ fun OrderView(
                 Spacer(modifier = Modifier.width(8.dp))
                 CartIconButton(itemCount = cartItemCount, onClick = onOpenCart)
             }
-        },
+    }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = { if (!compactHeight) topRow() },
         bottomBar = {
             if (!wide) {
                 // Sticky bottom bar with the single black primary action.
@@ -331,22 +342,29 @@ fun OrderView(
         }
     ) { paddingValues ->
         if (wide) {
-            Row(
+            Column(
+                modifier = Modifier.fillMaxSize().padding(paddingValues).imePadding(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+              Row(
                 modifier = Modifier
+                    .widthIn(max = 1000.dp)
                     .fillMaxSize()
-                    .padding(paddingValues)
-                    .imePadding()
                     .padding(horizontal = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(24.dp)
-            ) {
+              ) {
                 Column(Modifier.weight(1.4f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                    if (compactHeight) topRow()
                     sections()
                     footer()
+                    Spacer(Modifier.height(24.dp))
                 }
                 Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
                     Spacer(Modifier.height(4.dp))
                     summary()
+                    Spacer(Modifier.height(24.dp))
                 }
+              }
             }
         } else {
             Column(
@@ -355,12 +373,15 @@ fun OrderView(
                     .padding(paddingValues)
                     .imePadding()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp)
             ) {
-                sections()
-                summary()
-                footer()
-                Spacer(Modifier.height(16.dp))
+                if (compactHeight) topRow()
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    sections()
+                    summary()
+                    footer()
+                    // Clear the sticky CTA bar so the last link is fully reachable.
+                    Spacer(Modifier.height(32.dp))
+                }
             }
         }
     }

@@ -88,6 +88,8 @@ fun ProductsView(
         listOf(ALL_CATEGORIES, FAVORITES_CATEGORY) + state.categories.drop(1)
     }
     val productGridState = rememberLazyGridState()
+    // Landscape phones: drop the big title block so the grid gets most of the screen.
+    val compactHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
 
     LaunchedEffect(productGridState, visibleProducts.size, state.products.size, state.hasMoreProducts, state.hasMoreSearchResults, state.selectedCategory, state.searchQuery) {
         snapshotFlow { productGridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
@@ -107,7 +109,7 @@ fun ProductsView(
             .background(MaterialTheme.colorScheme.background)
             .padding(horizontal = 16.dp)
     ) {
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(if (compactHeight) 0.dp else 16.dp))
 
         CatalogStoreSelector(
             stores = state.stores,
@@ -136,7 +138,7 @@ fun ProductsView(
         Spacer(modifier = Modifier.height(16.dp))
 
         // Header
-        Column(modifier = Modifier.fillMaxWidth()) {
+        if (!compactHeight) Column(modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = state.products.firstOrNull { it.id == state.selectedProductId }?.name
                     ?: state.catalogGroups.firstOrNull { it.id == state.selectedCollectionId }?.name

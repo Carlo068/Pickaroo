@@ -51,6 +51,7 @@ import com.example.pikaroo.ui.products.model.isAvailableForPurchase
 import com.example.pikaroo.ui.products.model.Product
 import com.example.pikaroo.ui.products.viewmodel.ProductDetailViewModel
 import com.example.pikaroo.ui.theme.PillShape
+import com.example.pikaroo.ui.theme.pikarooButtonColors
 import com.example.pikaroo.ui.theme.Positive
 
 object ProductDetailTestTags {
@@ -368,6 +369,7 @@ private fun DetailPurchaseControls(
                 enabled = enabled,
                 modifier = Modifier.fillMaxWidth().height(56.dp).testTag(ProductDetailTestTags.ADD),
                 shape = PillShape,
+                colors = pikarooButtonColors(),
             ) {
                 Text(stringResource(if (enabled) R.string.product_detail_add else R.string.product_out_of_stock),
                     style = MaterialTheme.typography.labelLarge)

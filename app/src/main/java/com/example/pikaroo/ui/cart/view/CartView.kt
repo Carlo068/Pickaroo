@@ -36,6 +36,7 @@ import com.example.pikaroo.common.formatting.localizedMxn
 import com.example.pikaroo.ui.cart.viewmodel.CartViewModel
 import com.example.pikaroo.ui.products.view.ProductImage
 import com.example.pikaroo.ui.theme.PillShape
+import com.example.pikaroo.ui.theme.pikarooButtonColors
 import com.example.pikaroo.ui.theme.Positive
 import com.example.pikaroo.ui.theme.PikarooTheme
 import androidx.compose.ui.res.stringResource
@@ -130,8 +131,9 @@ fun CartContent(
             BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 if (maxWidth >= TWO_COLUMN_MIN_WIDTH) {
                     // Tablets: items on the left, order summary in a card on the right.
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                     Row(
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                        modifier = Modifier.widthIn(max = 1000.dp).fillMaxSize().padding(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(24.dp)
                     ) {
                         CartItemsList(
@@ -144,6 +146,7 @@ fun CartContent(
                         Box(Modifier.weight(1f).padding(vertical = 8.dp)) {
                             CartSummary(state = state, onCheckout = onCheckout, floating = false)
                         }
+                    }
                     }
                 } else {
                     Column(Modifier.fillMaxSize()) {
@@ -174,7 +177,7 @@ private fun CartItemsList(
 ) {
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(vertical = 8.dp),
+        contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items(state.items, key = { it.cartKey }) { item ->
@@ -344,7 +347,7 @@ private fun QuantityStepper(
     Row(
         modifier = Modifier
             .background(MaterialTheme.colorScheme.secondaryContainer, PillShape)
-            .padding(horizontal = 4.dp),
+            .padding(2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         StepperButton(
@@ -387,7 +390,7 @@ private fun StepperButton(
 ) {
     Box(
         modifier = modifier
-            .size(32.dp)
+            .size(28.dp)
             .clip(CircleShape)
             .background(background)
             .clickable(enabled = enabled, onClick = onClick),
@@ -428,7 +431,8 @@ private fun CartSummary(state: CartUiState, onCheckout: () -> Unit, floating: Bo
                     .fillMaxWidth()
                     .height(56.dp)
                     .testTag(CartTestTags.CHECKOUT),
-                shape = PillShape
+                shape = PillShape,
+                colors = pikarooButtonColors()
             ) {
                 Text(
                     text = stringResource(R.string.cart_checkout),

@@ -340,7 +340,7 @@ fun LoginView(
                     .fillMaxWidth()
                     .height(56.dp)
                     .testTag("login_submit"),
-                colors = ButtonDefaults.buttonColors(),
+                colors = pikarooButtonColors(),
                 shape = PillShape
             ) {
                 if (uiState.isLoading) {

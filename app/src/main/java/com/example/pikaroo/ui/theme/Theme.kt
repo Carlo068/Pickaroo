@@ -2,6 +2,7 @@ package com.example.pikaroo.ui.theme
 
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
@@ -73,6 +74,13 @@ private val LightColorScheme = lightColorScheme(
     error = Negative,
     onError = Canvas,
     scrim = Ink
+)
+
+/** Primary pill colours with the spec's disabled style (soft fill, readable Body text). */
+@Composable
+fun pikarooButtonColors() = ButtonDefaults.buttonColors(
+    disabledContainerColor = CanvasSoft,
+    disabledContentColor = Body
 )
 
 @Composable

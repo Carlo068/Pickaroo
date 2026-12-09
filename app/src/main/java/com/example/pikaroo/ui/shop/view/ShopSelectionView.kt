@@ -45,6 +45,7 @@ import com.example.pikaroo.common.ui.PickarooWordmark
 import com.example.pikaroo.common.text.asString
 import com.example.pikaroo.ui.shop.viewmodel.ShopSelectionViewModel
 import com.example.pikaroo.ui.theme.PillShape
+import com.example.pikaroo.ui.theme.pikarooButtonColors
 
 object ShopSelectionScreenTags {
     const val CONTINUE = "onboarding_shop_continue"
@@ -170,6 +171,7 @@ fun ShopSelectionView(
                 enabled = state.selectedShopId != null && !state.isLoading,
                 modifier = Modifier.fillMaxWidth().height(56.dp).testTag(ShopSelectionScreenTags.CONTINUE),
                 shape = PillShape,
+                colors = pikarooButtonColors(),
             ) {
                 Text(stringResource(R.string.shop_selection_continue), style = MaterialTheme.typography.labelLarge)
             }
