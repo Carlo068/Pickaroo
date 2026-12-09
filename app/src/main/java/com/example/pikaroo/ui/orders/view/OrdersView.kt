@@ -58,6 +58,7 @@ import com.example.pikaroo.ui.orders.model.labelRes
 import com.example.pikaroo.ui.orders.viewmodel.OrdersUiState
 import com.example.pikaroo.ui.orders.viewmodel.OrdersViewModel
 import com.example.pikaroo.common.notifications.CustomerOrderNotificationScheduler
+import com.example.pikaroo.ui.theme.InkText
 import com.example.pikaroo.ui.theme.PikarooBackground
 import com.example.pikaroo.ui.theme.PikarooTextGray
 import androidx.compose.ui.res.stringResource
@@ -139,7 +140,7 @@ fun OrdersContent(
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
             }
-            Text(stringResource(R.string.orders_title), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+            Text(stringResource(R.string.orders_title), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = InkText)
         }
 
         if (showNotificationPermission) {

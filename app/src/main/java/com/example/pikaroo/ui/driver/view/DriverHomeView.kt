@@ -72,6 +72,7 @@ import com.example.pikaroo.ui.orders.model.OrderStatus
 import com.example.pikaroo.ui.orders.model.labelRes
 import com.example.pikaroo.ui.orders.view.OsmMapView
 import com.example.pikaroo.ui.orders.view.formatTime
+import com.example.pikaroo.ui.theme.InkText
 import com.example.pikaroo.ui.theme.PikarooBackground
 import com.example.pikaroo.ui.theme.PikarooLightOrange
 import com.example.pikaroo.ui.theme.PikarooOrange
@@ -333,7 +334,7 @@ private fun Header(
     Column {
         PickarooWordmark()
         Spacer(modifier = Modifier.height(12.dp))
-        Text(stringResource(R.string.driver_mode_title), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+        Text(stringResource(R.string.driver_mode_title), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = InkText)
         Text(displayName, fontSize = 14.sp, color = PikarooTextGray)
         Spacer(modifier = Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {

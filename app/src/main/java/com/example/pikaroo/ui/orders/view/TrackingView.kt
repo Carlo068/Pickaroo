@@ -53,6 +53,7 @@ import com.example.pikaroo.ui.orders.model.StepState
 import com.example.pikaroo.ui.orders.model.TimelineStep
 import com.example.pikaroo.ui.orders.viewmodel.TrackingUiState
 import com.example.pikaroo.ui.orders.viewmodel.TrackingViewModel
+import com.example.pikaroo.ui.theme.InkText
 import com.example.pikaroo.ui.theme.PikarooBackground
 import com.example.pikaroo.ui.theme.PikarooLightOrange
 import com.example.pikaroo.ui.theme.PikarooOrange
@@ -106,7 +107,7 @@ fun TrackingContent(state: TrackingUiState, onBack: () -> Unit) {
                 text = if (order != null) stringResource(R.string.order_number, order.number) else stringResource(R.string.tracking_title_loading),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.Black,
+                color = InkText,
                 modifier = Modifier.testTag(TrackingTestTags.TITLE)
             )
         }
@@ -174,7 +175,7 @@ private fun DriverCard(name: String) {
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(stringResource(R.string.tracking_driver_label), fontSize = 13.sp, color = PikarooTextGray)
-            Text(name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color.Black)
+            Text(name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = InkText)
         }
     }
 }
@@ -283,7 +284,7 @@ private fun TimelineRow(step: TimelineStep, isLast: Boolean) {
                 text = stringResource(step.labelRes),
                 fontSize = 16.sp,
                 fontWeight = if (step.state == StepState.CURRENT) FontWeight.Bold else FontWeight.Medium,
-                color = if (step.state == StepState.PENDING) PikarooTextGray else Color.Black
+                color = if (step.state == StepState.PENDING) PikarooTextGray else InkText
             )
             val time = formatTime(step.at)
             if (time != null) {

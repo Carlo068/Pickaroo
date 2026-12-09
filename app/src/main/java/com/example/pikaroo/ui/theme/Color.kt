@@ -2,14 +2,15 @@ package com.example.pikaroo.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Uber-style design system (DESIGN-UBER.md): black and white with soft grey bands.
-val Ink = Color(0xFF000000)
+// Uber-style design system (DESIGN-UBER.md): white and orange with Pickaroo petrol (the orange complement) as the dark colour.
+val Ink = Color(0xFF0F4457)
+val InkText = Color(0xFF0B2530)
 val Canvas = Color(0xFFFFFFFF)
 val CanvasSoft = Color(0xFFEFEFEF)
 val CanvasSofter = Color(0xFFF3F3F3)
 val Pressed = Color(0xFFE2E2E2)
-val BlackElevated = Color(0xFF282828)
-val Body = Color(0xFF5E5E5E)
+val InkElevated = Color(0xFF165B73)
+val Body = Color(0xFF4F5F66)
 val Muted = Color(0xFFAFAFAF)
 
 /** Semantic colours: status only, never decoration. */
@@ -28,7 +29,7 @@ val PikarooSuccess = Positive
 val PikarooBackground = Canvas
 val PikarooSurface = Canvas
 val PikarooBorder = Pressed
-val PikarooDarkBackground = Color(0xFF000000)
+val PikarooDarkBackground = InkText
 val PikarooDarkSurface = Color(0xFF141414)
 val PikarooDarkText = Color(0xFFFFFFFF)
 val PikarooDarkTextGray = Muted

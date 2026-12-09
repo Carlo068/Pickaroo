@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.pikaroo.ui.auth.model.RoleMode
+import com.example.pikaroo.ui.theme.InkText
 import com.example.pikaroo.ui.theme.PikarooOrange
 import com.example.pikaroo.ui.theme.PikarooTextGray
 import androidx.compose.ui.res.stringResource
@@ -44,7 +45,7 @@ fun ModeHomeScreen(
     ) {
         PickarooWordmark()
         Spacer(modifier = Modifier.height(20.dp))
-        Text(text = title, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+        Text(text = title, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = InkText)
         Spacer(modifier = Modifier.height(8.dp))
         Text(text = displayName, fontSize = 16.sp, color = PikarooTextGray)
         Spacer(modifier = Modifier.height(4.dp))
