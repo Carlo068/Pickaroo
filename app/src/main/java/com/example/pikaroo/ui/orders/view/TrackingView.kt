@@ -1,5 +1,6 @@
 package com.example.pikaroo.ui.orders.view
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -115,7 +116,7 @@ fun TrackingContent(state: TrackingUiState, onBack: () -> Unit) {
                 if (state.error != null) {
                     Text(state.error.asString(), color = Color.Red, modifier = Modifier.testTag(TrackingTestTags.ERROR))
                 } else {
-                    CircularProgressIndicator(color = PikarooOrange)
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 }
             }
             return@Column
@@ -308,7 +309,7 @@ private fun PickupCodeCard(order: OrderDto) {
                     text = code,
                     fontSize = 32.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = PikarooOrange,
+                    color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.testTag(TrackingTestTags.PICKUP_CODE)
                 )
             }

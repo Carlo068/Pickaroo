@@ -1,5 +1,6 @@
 package com.example.pikaroo.ui.driver.view
 
+import androidx.compose.material3.MaterialTheme
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -235,7 +236,7 @@ fun DriverHomeContent(
 
             state.isLoading -> item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                    CircularProgressIndicator(color = PikarooOrange)
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 }
             }
 
@@ -265,7 +266,7 @@ fun DriverHomeContent(
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(R.string.driver_history_title), fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    Text(stringResource(R.string.driver_history_total, localizedMxn(state.earningsCents / 100.0)), color = PikarooOrange, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.driver_history_total, localizedMxn(state.earningsCents / 100.0)), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                     Text(stringResource(R.string.driver_history_count, state.deliveredCount), color = PikarooTextGray, fontSize = 13.sp)
                 }
             }
@@ -285,24 +286,24 @@ fun DriverHomeContent(
                             Text(stringResource(order.status.labelRes(order.fulfilment)), color = PikarooTextGray, fontSize = 13.sp)
                             Text(formatTime(order.createdAt).orEmpty(), color = PikarooTextGray, fontSize = 12.sp)
                         }
-                        Text(localizedMxn(if (order.status == OrderStatus.DELIVERED) order.deliveryFee else 0.0), color = PikarooOrange, fontWeight = FontWeight.Bold)
+                        Text(localizedMxn(if (order.status == OrderStatus.DELIVERED) order.deliveryFee else 0.0), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                     }
                 }
             }
         }
         if (state.historyLoading) item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { CircularProgressIndicator(color = PikarooOrange) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { CircularProgressIndicator(color = MaterialTheme.colorScheme.primary) }
         }
         state.historyError?.let { error ->
             item {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                     Text(error.asString(), color = PikarooTextGray)
-                    TextButton(onClick = onLoadMoreHistory) { Text(stringResource(R.string.driver_history_retry), color = PikarooOrange) }
+                    TextButton(onClick = onLoadMoreHistory) { Text(stringResource(R.string.driver_history_retry), color = MaterialTheme.colorScheme.onSurface) }
                 }
             }
         }
         if (state.historyHasMore && state.history.isNotEmpty() && !state.historyLoading) item {
-            TextButton(onClick = onLoadMoreHistory, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.driver_history_load_more), color = PikarooOrange) }
+            TextButton(onClick = onLoadMoreHistory, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.driver_history_load_more), color = MaterialTheme.colorScheme.onSurface) }
         }
 
         item {
@@ -312,7 +313,7 @@ fun DriverHomeContent(
             Button(
                 onClick = onLogout,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = PikarooOrange),
+                colors = ButtonDefaults.buttonColors(),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Text(stringResource(R.string.common_logout), color = Color.White)
@@ -368,7 +369,7 @@ private fun MessageCard(message: UiText, onDismiss: () -> Unit) {
         Row(modifier = Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(message.asString(), modifier = Modifier.weight(1f).testTag(DriverTestTags.MESSAGE), fontSize = 14.sp)
             TextButton(onClick = onDismiss, modifier = Modifier.testTag(DriverTestTags.MESSAGE_DISMISS)) {
-                Text(stringResource(R.string.driver_message_dismiss), color = PikarooOrange)
+                Text(stringResource(R.string.driver_message_dismiss), color = MaterialTheme.colorScheme.onSurface)
             }
         }
     }
@@ -384,7 +385,7 @@ private fun AvailableOrderCard(order: AvailableOrderDto, busy: Boolean, acceptin
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.order_number, order.number), modifier = Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text(stringResource(R.string.driver_earnings, localizedMxn(order.deliveryFee)), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = PikarooOrange)
+                Text(stringResource(R.string.driver_earnings, localizedMxn(order.deliveryFee)), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             }
             Spacer(modifier = Modifier.height(8.dp))
             Text(stringResource(R.string.driver_pickup_at), fontSize = 12.sp, color = PikarooTextGray)
@@ -399,7 +400,7 @@ private fun AvailableOrderCard(order: AvailableOrderDto, busy: Boolean, acceptin
                 onClick = onAccept,
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth().testTag(DriverTestTags.accept(order.id)),
-                colors = ButtonDefaults.buttonColors(containerColor = PikarooOrange),
+                colors = ButtonDefaults.buttonColors(),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Text(stringResource(if (accepting) R.string.driver_accepting else R.string.driver_accept), color = Color.White)
@@ -448,7 +449,7 @@ private fun CurrentDeliveryCard(
                 }
                 Text(stringResource(R.string.driver_current_delivery), fontSize = 14.sp, color = PikarooTextGray)
                 Text(stringResource(R.string.order_number, order.number), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text(stringResource(order.status.labelRes(order.fulfilment)), fontSize = 14.sp, color = PikarooOrange, fontWeight = FontWeight.Medium)
+                Text(stringResource(order.status.labelRes(order.fulfilment)), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     stringResource(if (goingToShop) R.string.driver_go_to_shop else R.string.driver_deliver_at),
@@ -466,7 +467,7 @@ private fun CurrentDeliveryCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag(if (goingToShop) DriverTestTags.PICKUP_BUTTON else DriverTestTags.DELIVER_BUTTON),
-                    colors = ButtonDefaults.buttonColors(containerColor = PikarooOrange),
+                    colors = ButtonDefaults.buttonColors(),
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Text(
@@ -507,7 +508,7 @@ private fun LocationPermissionPrompt(onRequestPermission: () -> Unit) {
         Button(
             onClick = onRequestPermission,
             modifier = Modifier.fillMaxWidth().testTag(DriverTestTags.LOCATION_PERMISSION_BUTTON),
-            colors = ButtonDefaults.buttonColors(containerColor = PikarooOrange),
+            colors = ButtonDefaults.buttonColors(),
             shape = RoundedCornerShape(12.dp)
         ) {
             Text(stringResource(R.string.driver_allow_location), color = Color.White)

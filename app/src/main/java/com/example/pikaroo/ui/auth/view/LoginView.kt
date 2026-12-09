@@ -35,6 +35,7 @@ import androidx.biometric.BiometricPrompt
 import androidx.biometric.BiometricManager
 import androidx.core.content.ContextCompat
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -135,13 +136,13 @@ fun LoginView(
             prompt.authenticate(promptInfo, BiometricPrompt.CryptoObject(cipher))
         }
     }
-    // The orange header is drawn behind the status bar.
+    // The black header is drawn behind the status bar.
     LightStatusBarIcons()
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(MaterialTheme.colorScheme.background)
             .imePadding()
     ) {
         // Header
@@ -149,34 +150,35 @@ fun LoginView(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(220.dp)
-                .background(PikarooOrange)
+                .background(MaterialTheme.colorScheme.primary)
         ) {
             // Background circles decorative
             Surface(
                 modifier = Modifier
                     .size(180.dp)
                     .offset(x = 280.dp, y = (-60).dp),
-                color = Color.White.copy(alpha = 0.1f),
-                shape = RoundedCornerShape(100)
+                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.08f),
+                shape = PillShape
             ) {}
 
             Column(
                 modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .widthIn(max = 480.dp)
+                    .fillMaxWidth()
                     .padding(24.dp)
-                    .align(Alignment.BottomStart)
             ) {
                 PickarooWordmarkWhite(modifier = Modifier.width(144.dp).height(36.dp))
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
                     text = if (isLogin) stringResource(R.string.login_welcome) else stringResource(R.string.login_title_register),
-                    color = Color.White,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    style = MaterialTheme.typography.headlineMedium
                 )
                 Text(
                     text = if (isLogin) stringResource(R.string.login_subtitle) else stringResource(R.string.login_subtitle_register),
-                    color = Color.White.copy(alpha = 0.8f),
-                    fontSize = 14.sp
+                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f),
+                    style = MaterialTheme.typography.bodyMedium
                 )
             }
         }
@@ -192,6 +194,11 @@ fun LoginView(
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+          // Centred, width-limited form so tablets do not stretch it edge to edge.
+          Column(
+            modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+          ) {
             // Tab Selector
             TabSelector(
                 isLogin = isLogin,
@@ -242,8 +249,8 @@ fun LoginView(
             if (!isLogin) {
                 Text(
                     stringResource(R.string.register_password_hint),
-                    color = PikarooTextGray,
-                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp).testTag("register_password_hint")
                 )
             }
@@ -269,7 +276,7 @@ fun LoginView(
                     onClick = onForgotPassword,
                     enabled = !uiState.isLoading,
                     modifier = Modifier.align(Alignment.End).padding(top = 4.dp).testTag("login_forgot_password")
-                ) { Text(stringResource(R.string.login_forgot_password), color = PikarooOrange) }
+                ) { Text(stringResource(R.string.login_forgot_password), color = MaterialTheme.colorScheme.onSurface) }
             }
 
             if (uiState.error != null) {
@@ -306,14 +313,15 @@ fun LoginView(
                     onClick = viewModel::resendVerification,
                     enabled = !uiState.isLoading,
                     modifier = Modifier.align(Alignment.Start).testTag("resend_verification")
-                ) { Text(stringResource(R.string.register_verify_resend), color = PikarooOrange) }
+                ) { Text(stringResource(R.string.register_verify_resend), color = MaterialTheme.colorScheme.onSurface) }
             }
 
             if (isLogin && uiState.biometricEnabled && uiState.biometricAvailable && !uiState.biometricFallbackRequired) {
                 OutlinedButton(
                     onClick = viewModel::beginBiometricSignIn,
                     enabled = !uiState.isLoading,
-                    modifier = Modifier.fillMaxWidth().height(52.dp).testTag("biometric_login")
+                    modifier = Modifier.fillMaxWidth().height(52.dp).testTag("biometric_login"),
+                    shape = PillShape
                 ) {
                     Icon(Icons.Default.Fingerprint, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
@@ -332,28 +340,25 @@ fun LoginView(
                     .fillMaxWidth()
                     .height(56.dp)
                     .testTag("login_submit"),
-                colors = ButtonDefaults.buttonColors(containerColor = PikarooOrange),
-                shape = RoundedCornerShape(12.dp)
+                colors = ButtonDefaults.buttonColors(),
+                shape = PillShape
             ) {
                 if (uiState.isLoading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(22.dp),
                         strokeWidth = 2.dp,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = if (isLogin) stringResource(R.string.login_submit) else stringResource(R.string.register_submit),
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            style = MaterialTheme.typography.labelLarge
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = null,
-                            tint = Color.White
+                            contentDescription = null
                         )
                     }
                 }
@@ -363,8 +368,8 @@ fun LoginView(
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = stringResource(R.string.login_connecting),
-                    color = PikarooTextGray,
-                    fontSize = 12.sp
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
                 )
             }
 
@@ -374,21 +379,22 @@ fun LoginView(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = if (isLogin) stringResource(R.string.login_footer_no_account) else stringResource(R.string.login_footer_has_account),
-                    color = PikarooTextGray,
-                    fontSize = 14.sp
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
                     text = if (isLogin) stringResource(R.string.login_footer_register_link) else stringResource(R.string.login_footer_login_link),
-                    color = PikarooOrange,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.labelMedium,
+                    textDecoration = TextDecoration.Underline,
                     modifier = Modifier.clickable { viewModel.toggleTab(!isLogin) }.testTag("login_footer_link")
                 )
             }
 
             TextButton(onClick = onBrowseCatalog, modifier = Modifier.testTag("browse_catalog")) {
-                Text(text = stringResource(R.string.login_browse_catalog), color = PikarooOrange)
+                Text(text = stringResource(R.string.login_browse_catalog), color = MaterialTheme.colorScheme.onSurface)
             }
+          }
         }
     }
 
@@ -429,8 +435,8 @@ fun TabSelector(isLogin: Boolean, onTabSelected: (Boolean) -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .height(56.dp),
-        color = PikarooGray,
-        shape = RoundedCornerShape(12.dp)
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        shape = PillShape
     ) {
         Row(
             modifier = Modifier
@@ -462,16 +468,14 @@ fun TabItem(text: String, isSelected: Boolean, onClick: () -> Unit, modifier: Mo
             .fillMaxHeight()
             .clickable { onClick() }
             .testTag(testTag),
-        color = if (isSelected) Color.White else Color.Transparent,
-        shape = RoundedCornerShape(8.dp),
-        shadowElevation = if (isSelected) 2.dp else 0.dp
+        color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+        shape = PillShape
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(
                 text = text,
-                color = if (isSelected) Color.Black else PikarooTextGray,
-                fontSize = 14.sp,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMedium
             )
         }
     }
@@ -498,8 +502,7 @@ fun LoginTextField(
     Column(modifier = Modifier.fillMaxWidth().bringIntoViewRequester(bringIntoView)) {
         Text(
             text = label,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(bottom = 8.dp)
         )
         OutlinedTextField(
@@ -509,25 +512,27 @@ fun LoginTextField(
                 if (focus.isFocused) scope.launch { bringIntoView.bringIntoView() }
             },
             enabled = enabled,
-            placeholder = { Text(text = placeholder, color = Color.LightGray) },
-            leadingIcon = { Icon(imageVector = icon, contentDescription = null, tint = PikarooTextGray) },
+            placeholder = { Text(text = placeholder, color = Muted) },
+            leadingIcon = { Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
             trailingIcon = {
                 if (isPassword) {
                     IconButton(onClick = onPasswordToggle) {
                         Icon(
                             imageVector = if (isPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
                             contentDescription = stringResource(if (isPasswordVisible) R.string.password_hide else R.string.password_show),
-                            tint = PikarooTextGray
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
             },
             visualTransformation = if (isPassword && !isPasswordVisible) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-            shape = RoundedCornerShape(12.dp),
+            shape = MaterialTheme.shapes.small,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = PikarooOrange,
-                unfocusedBorderColor = Color.LightGray.copy(alpha = 0.5f)
+                focusedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                unfocusedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = Color.Transparent
             ),
             singleLine = true
         )

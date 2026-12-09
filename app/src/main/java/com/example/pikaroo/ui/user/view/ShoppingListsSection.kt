@@ -32,7 +32,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.pikaroo.R
-import com.example.pikaroo.ui.theme.PikarooOrange
 import com.example.pikaroo.ui.user.model.SavedShoppingList
 import com.example.pikaroo.ui.user.viewmodel.ShoppingListsViewModel
 
@@ -49,7 +48,7 @@ fun ShoppingListsSection(
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.ShoppingCart, contentDescription = null, tint = PikarooOrange)
+            Icon(Icons.Default.ShoppingCart, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.size(8.dp))
             Text(stringResource(R.string.user_lists_title), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
         }
@@ -114,7 +113,7 @@ fun ShoppingListsSection(
                 }
             }
         }
-        state.noticeRes?.let { Text(stringResource(it), color = PikarooOrange, modifier = Modifier.testTag("shopping_lists_notice")) }
+        state.noticeRes?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.testTag("shopping_lists_notice")) }
         state.errorRes?.takeUnless { it == R.string.user_lists_error_load }?.let {
             Text(stringResource(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("shopping_lists_error"))
         }

@@ -1,5 +1,6 @@
 package com.example.pikaroo.ui.orders.view
 
+import androidx.compose.material3.MaterialTheme
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -58,7 +59,6 @@ import com.example.pikaroo.ui.orders.viewmodel.OrdersUiState
 import com.example.pikaroo.ui.orders.viewmodel.OrdersViewModel
 import com.example.pikaroo.common.notifications.CustomerOrderNotificationScheduler
 import com.example.pikaroo.ui.theme.PikarooBackground
-import com.example.pikaroo.ui.theme.PikarooOrange
 import com.example.pikaroo.ui.theme.PikarooTextGray
 import androidx.compose.ui.res.stringResource
 import com.example.pikaroo.R
@@ -147,14 +147,14 @@ fun OrdersContent(
                 Text(stringResource(R.string.order_notifications_permission_title), fontWeight = FontWeight.SemiBold)
                 Text(stringResource(R.string.order_notifications_permission_body), color = PikarooTextGray)
                 TextButton(onClick = onNotificationPermission, modifier = Modifier.testTag(OrderNotificationPermissionTestTags.ACTION)) {
-                    Text(permissionActionLabel, color = PikarooOrange)
+                    Text(permissionActionLabel, color = MaterialTheme.colorScheme.onSurface)
                 }
             }
         }
 
         when {
             state.isLoading && state.orders.isEmpty() -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                CircularProgressIndicator(color = PikarooOrange)
+                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             }
 
             state.error != null && state.orders.isEmpty() -> Box(Modifier.fillMaxSize(), Alignment.Center) {
@@ -199,7 +199,7 @@ private fun OrderRow(order: OrderDto, onClick: () -> Unit) {
                     text = stringResource(order.status.labelRes(order.fulfilment)),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
-                    color = PikarooOrange
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
             Text(localizedMxn(order.total), fontSize = 16.sp, fontWeight = FontWeight.Bold)

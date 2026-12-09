@@ -327,6 +327,7 @@
     <string name="cart_loading_quote">Updating cart quote…</string>
     <string name="cart_remove_unavailable">Remove item</string>
     <string name="cart_refresh">Refresh cart</string>
+    <string name="cart_browse_products">Browse products</string>
     <string name="cart_empty_subtitle">Add products to start your order</string>
     <string name="cart_remove_description">Remove %1$s</string>
     <string name="cart_decrease_description">Remove one</string>
@@ -373,6 +374,7 @@
     <string name="checkout_address_placeholder">Street, number, neighborhood and city</string>
     <string name="checkout_address_required">Add an address to continue</string>
     <string name="checkout_address_hint">Include the apartment number if there is one</string>
+    <string name="checkout_payment_method_title">Payment method</string>
     <string name="checkout_summary_title">Order summary</string>
     <string name="checkout_cart_empty">Your cart is empty</string>
     <string name="checkout_subtotal_line">Subtotal: %1$s</string>

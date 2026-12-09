@@ -59,7 +59,7 @@ fun ModeHomeScreen(
         Button(
             onClick = onLogout,
             modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = PikarooOrange),
+            colors = ButtonDefaults.buttonColors(),
             shape = RoundedCornerShape(12.dp)
         ) {
             Text(stringResource(R.string.common_logout), color = Color.White)

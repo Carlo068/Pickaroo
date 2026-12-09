@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -31,7 +32,6 @@ import com.example.pikaroo.common.text.asString
 import com.example.pikaroo.ui.auth.data.EmailVerificationLink
 import com.example.pikaroo.ui.auth.viewmodel.EmailVerificationStatus
 import com.example.pikaroo.ui.auth.viewmodel.VerifyEmailViewModel
-import com.example.pikaroo.ui.theme.PikarooOrange
 
 /** Shown when the verification link from the email opens the app. */
 @Composable
@@ -67,7 +67,7 @@ fun VerifyEmailView(
         Spacer(Modifier.height(16.dp))
         when (status) {
             EmailVerificationStatus.VERIFYING -> {
-                CircularProgressIndicator(color = PikarooOrange)
+                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.height(12.dp))
                 Text(stringResource(R.string.verify_email_progress), textAlign = TextAlign.Center)
             }
@@ -87,7 +87,7 @@ fun VerifyEmailView(
                 Button(
                     onClick = viewModel::retry,
                     modifier = Modifier.fillMaxWidth().height(52.dp).testTag("verify_email_retry"),
-                    colors = ButtonDefaults.buttonColors(containerColor = PikarooOrange),
+                    colors = ButtonDefaults.buttonColors(),
                 ) { Text(stringResource(R.string.verify_email_retry), color = Color.White) }
             }
             EmailVerificationStatus.FAILED -> Text(
@@ -102,7 +102,7 @@ fun VerifyEmailView(
             Button(
                 onClick = onGoToLogin,
                 modifier = Modifier.fillMaxWidth().height(52.dp).testTag("verify_email_to_login"),
-                colors = ButtonDefaults.buttonColors(containerColor = PikarooOrange),
+                colors = ButtonDefaults.buttonColors(),
             ) { Text(
                 stringResource(if (hasSession) R.string.verify_email_continue else R.string.verify_email_to_login),
                 color = Color.White

@@ -25,19 +25,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.pikaroo.ui.cart.model.CartItem
 import com.example.pikaroo.ui.cart.model.CartUiState
 import com.example.pikaroo.common.formatting.localizedMxn
 import com.example.pikaroo.ui.cart.viewmodel.CartViewModel
 import com.example.pikaroo.ui.products.view.ProductImage
-import com.example.pikaroo.ui.theme.PikarooBackground
-import com.example.pikaroo.ui.theme.PikarooLightOrange
-import com.example.pikaroo.ui.theme.PikarooOrange
-import com.example.pikaroo.ui.theme.PikarooTextGray
+import com.example.pikaroo.ui.theme.PillShape
+import com.example.pikaroo.ui.theme.Positive
+import com.example.pikaroo.ui.theme.PikarooTheme
 import androidx.compose.ui.res.stringResource
 import com.example.pikaroo.R
 import androidx.compose.ui.res.pluralStringResource
@@ -83,12 +83,13 @@ fun CartContent(
     onDecrement: (String) -> Unit,
     onRemove: (String) -> Unit,
     onRetry: () -> Unit = {},
-    onCheckout: () -> Unit
+    onCheckout: () -> Unit,
+    onBrowse: () -> Unit = onBack
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(PikarooBackground)
+            .background(MaterialTheme.colorScheme.background)
     ) {
         Row(
             modifier = Modifier
@@ -101,64 +102,108 @@ fun CartContent(
             }
             Text(
                 text = stringResource(R.string.cart_title),
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.Black,
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.weight(1f)
             )
             if (!state.isEmpty) {
                 Text(
                     text = pluralStringResource(R.plurals.cart_items_count, state.itemCount, state.itemCount),
-                    fontSize = 14.sp,
-                    color = PikarooTextGray,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(end = 16.dp)
                 )
             }
         }
 
-        if (state.isLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (state.isLoading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary)
         if (state.error != null || state.quoteError != null) {
-            Column(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 20.dp, vertical = 8.dp)) {
+            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 20.dp, vertical = 8.dp)) {
                 Text(state.error ?: state.quoteError.orEmpty(), color = MaterialTheme.colorScheme.error)
                 TextButton(onClick = onRetry) { Text(stringResource(R.string.cart_refresh)) }
             }
         }
 
         if (state.isEmpty) {
-            EmptyCart(modifier = Modifier.weight(1f))
+            EmptyCart(onBrowse = onBrowse, modifier = Modifier.weight(1f))
         } else {
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(state.items, key = { it.cartKey }) { item ->
-                    CartItemRow(
-                        item = item,
-                        allowUnknownStock = !state.isServerBacked,
-                        onIncrement = { onIncrement(item.cartKey) },
-                        onDecrement = { onDecrement(item.cartKey) },
-                        onRemove = { onRemove(item.cartKey) }
-                    )
-                }
-                items(state.unavailable, key = { "unavailable:${it.cartKey}" }) { item ->
-                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF3E0))) {
-                        Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                            Text(item.name, fontWeight = FontWeight.SemiBold)
-                            Text("Unavailable: ${item.reason.replace('_', ' ').lowercase()}", color = PikarooTextGray)
-                            Text("Available quantity: ${item.availableQuantity}", color = PikarooTextGray)
-                            TextButton(onClick = { onRemove(item.cartKey) }) { Text(stringResource(R.string.cart_remove_unavailable)) }
+            BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                if (maxWidth >= TWO_COLUMN_MIN_WIDTH) {
+                    // Tablets: items on the left, order summary in a card on the right.
+                    Row(
+                        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(24.dp)
+                    ) {
+                        CartItemsList(
+                            state = state,
+                            onIncrement = onIncrement,
+                            onDecrement = onDecrement,
+                            onRemove = onRemove,
+                            modifier = Modifier.weight(1.4f)
+                        )
+                        Box(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                            CartSummary(state = state, onCheckout = onCheckout, floating = false)
                         }
+                    }
+                } else {
+                    Column(Modifier.fillMaxSize()) {
+                        CartItemsList(
+                            state = state,
+                            onIncrement = onIncrement,
+                            onDecrement = onDecrement,
+                            onRemove = onRemove,
+                            modifier = Modifier.weight(1f).padding(horizontal = 16.dp)
+                        )
+                        CartSummary(state = state, onCheckout = onCheckout, floating = true)
                     }
                 }
             }
-            CartSummary(state = state, onCheckout = onCheckout)
+        }
+    }
+}
+
+private val TWO_COLUMN_MIN_WIDTH = 720.dp
+
+@Composable
+private fun CartItemsList(
+    state: CartUiState,
+    onIncrement: (String) -> Unit,
+    onDecrement: (String) -> Unit,
+    onRemove: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = PaddingValues(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        items(state.items, key = { it.cartKey }) { item ->
+            CartItemRow(
+                item = item,
+                allowUnknownStock = !state.isServerBacked,
+                onIncrement = { onIncrement(item.cartKey) },
+                onDecrement = { onDecrement(item.cartKey) },
+                onRemove = { onRemove(item.cartKey) }
+            )
+        }
+        items(state.unavailable, key = { "unavailable:${it.cartKey}" }) { item ->
+            Card(
+                shape = MaterialTheme.shapes.medium,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text(item.name, style = MaterialTheme.typography.titleSmall)
+                    Text("Unavailable: ${item.reason.replace('_', ' ').lowercase()}", color = MaterialTheme.colorScheme.error)
+                    Text("Available quantity: ${item.availableQuantity}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton(onClick = { onRemove(item.cartKey) }) { Text(stringResource(R.string.cart_remove_unavailable)) }
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun EmptyCart(modifier: Modifier = Modifier) {
+private fun EmptyCart(onBrowse: () -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -170,29 +215,38 @@ private fun EmptyCart(modifier: Modifier = Modifier) {
         Box(
             modifier = Modifier
                 .size(96.dp)
-                .background(PikarooLightOrange, CircleShape),
+                .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Outlined.ShoppingCart,
                 contentDescription = null,
-                tint = PikarooOrange,
+                tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(44.dp).testTag(CartTestTags.EMPTY_ICON)
             )
         }
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(24.dp))
         Text(
             text = stringResource(R.string.cart_empty_title),
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.Black
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center
         )
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = stringResource(R.string.cart_empty_subtitle),
-            fontSize = 14.sp,
-            color = PikarooTextGray
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
         )
+        Spacer(modifier = Modifier.height(24.dp))
+        Button(
+            onClick = onBrowse,
+            shape = PillShape,
+            modifier = Modifier.height(48.dp)
+        ) {
+            Text(stringResource(R.string.cart_browse_products), style = MaterialTheme.typography.labelLarge)
+        }
     }
 }
 
@@ -206,9 +260,9 @@ private fun CartItemRow(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, Color(0xFFEEEEEE))
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
@@ -217,37 +271,36 @@ private fun CartItemRow(
             ProductImage(
                 imageUrl = item.imageUrl,
                 contentDescription = item.name,
-                modifier = Modifier.size(72.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFF5F5F5))
+                modifier = Modifier.size(80.dp).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.secondaryContainer)
             )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = item.name,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color.Black,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = localizedMxn(item.price),
-                    fontSize = 13.sp,
-                    color = if (item.hasDiscount) PikarooOrange else PikarooTextGray,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (item.hasDiscount) Positive else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (item.hasDiscount) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         item.originalPrice?.let { originalPrice ->
                             Text(
                                 text = localizedMxn(originalPrice),
-                                fontSize = 12.sp,
-                                color = PikarooTextGray,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textDecoration = TextDecoration.LineThrough,
                             )
                         }
                         Text(
                             text = stringResource(R.string.product_detail_discount, item.discountPercent.roundToInt()),
-                            fontSize = 12.sp,
-                            color = PikarooOrange,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Positive,
                         )
                     }
                 }
@@ -267,14 +320,14 @@ private fun CartItemRow(
                     Icon(
                         Icons.Default.Delete,
                         contentDescription = stringResource(R.string.cart_remove_description, item.name),
-                        tint = Color(0xFFE57373)
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Text(
                     text = localizedMxn(item.lineTotal),
-                    fontSize = 16.sp,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = Color.Black
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
         }
@@ -290,7 +343,7 @@ private fun QuantityStepper(
 ) {
     Row(
         modifier = Modifier
-            .background(Color(0xFFF5F5F5), RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.secondaryContainer, PillShape)
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -303,22 +356,21 @@ private fun QuantityStepper(
         }
         Text(
             text = item.quantity.toString(),
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.labelLarge,
             modifier = Modifier
                 .padding(horizontal = 8.dp)
                 .testTag(CartTestTags.quantity(item.cartKey))
         )
         StepperButton(
             onClick = onIncrement,
-            background = PikarooOrange,
+            background = MaterialTheme.colorScheme.primary,
             enabled = item.availableQuantity?.let { item.quantity < it } ?: allowUnknownStock,
             modifier = Modifier.testTag(CartTestTags.increment(item.cartKey))
         ) {
             Icon(
                 Icons.Default.Add,
                 contentDescription = stringResource(R.string.cart_increase_description),
-                tint = Color.White,
+                tint = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(16.dp)
             )
         }
@@ -345,14 +397,16 @@ private fun StepperButton(
     }
 }
 
+/** Order summary with the black CTA. [floating] pins it to the bottom of the phone layout. */
 @Composable
-private fun CartSummary(state: CartUiState, onCheckout: () -> Unit) {
+private fun CartSummary(state: CartUiState, onCheckout: () -> Unit, floating: Boolean) {
     Surface(
-        color = Color.White,
-        shadowElevation = 8.dp,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = if (floating) 8.dp else 0.dp,
+        shape = if (floating) RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp) else MaterialTheme.shapes.medium,
+        border = if (floating) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
+        Column(modifier = Modifier.padding(if (floating) 16.dp else 24.dp)) {
             SummaryRow(stringResource(R.string.cart_subtotal), localizedMxn(state.subtotal), CartTestTags.SUBTOTAL)
             if (state.discountTotal > com.example.pikaroo.common.money.Money.ZERO) {
                 Spacer(modifier = Modifier.height(8.dp))
@@ -364,7 +418,7 @@ private fun CartSummary(state: CartUiState, onCheckout: () -> Unit) {
             }
             Spacer(modifier = Modifier.height(8.dp))
             SummaryRow(stringResource(R.string.cart_delivery_fee), localizedMxn(state.deliveryFee), CartTestTags.DELIVERY_FEE)
-            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = Color(0xFFF0F0F0))
+            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outline)
             SummaryRow(stringResource(R.string.cart_total), localizedMxn(state.total), CartTestTags.TOTAL, emphasized = true)
             Spacer(modifier = Modifier.height(16.dp))
             Button(
@@ -374,17 +428,14 @@ private fun CartSummary(state: CartUiState, onCheckout: () -> Unit) {
                     .fillMaxWidth()
                     .height(56.dp)
                     .testTag(CartTestTags.CHECKOUT),
-                colors = ButtonDefaults.buttonColors(containerColor = PikarooOrange),
-                shape = RoundedCornerShape(12.dp)
+                shape = PillShape
             ) {
                 Text(
                     text = stringResource(R.string.cart_checkout),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    style = MaterialTheme.typography.labelLarge
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Color.White)
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
             }
         }
     }
@@ -396,16 +447,47 @@ private fun SummaryRow(label: String, value: String, tag: String, emphasized: Bo
         Text(
             text = label,
             modifier = Modifier.weight(1f),
-            fontSize = if (emphasized) 18.sp else 15.sp,
+            style = if (emphasized) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
             fontWeight = if (emphasized) FontWeight.Bold else FontWeight.Normal,
-            color = if (emphasized) Color.Black else PikarooTextGray
+            color = if (emphasized) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
             text = value,
             modifier = Modifier.testTag(tag),
-            fontSize = if (emphasized) 18.sp else 15.sp,
+            style = if (emphasized) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
             fontWeight = if (emphasized) FontWeight.Bold else FontWeight.Medium,
-            color = Color.Black
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
+}
+
+private val PreviewCart = CartUiState(
+    items = listOf(
+        CartItem("p1", "Fresh bread", 45.0, "", 2, storeId = "s1", availableQuantity = 10),
+        CartItem("p2", "Whole milk 1L", 32.5, "", 1, storeId = "s1", availableQuantity = 5, originalPrice = 40.0, discountPercent = 18.75),
+    ),
+    quoteSubtotal = com.example.pikaroo.common.money.Money.fromMajorUnits(130.0),
+    quoteDiscountTotal = com.example.pikaroo.common.money.Money.fromMajorUnits(7.5),
+    quoteDeliveryFee = com.example.pikaroo.common.money.Money.fromMajorUnits(25.0),
+    quoteTotal = com.example.pikaroo.common.money.Money.fromMajorUnits(147.5),
+    quoteMode = com.example.pikaroo.ui.order.model.DeliveryMethod.PICKUP,
+    quoteId = "q1",
+)
+
+@Preview(name = "Cart phone", widthDp = 360, heightDp = 740, showBackground = true)
+@Composable
+private fun CartPhonePreview() {
+    PikarooTheme { CartContent(PreviewCart, {}, {}, {}, {}, onCheckout = {}) }
+}
+
+@Preview(name = "Cart tablet", widthDp = 840, heightDp = 600, showBackground = true)
+@Composable
+private fun CartTabletPreview() {
+    PikarooTheme { CartContent(PreviewCart, {}, {}, {}, {}, onCheckout = {}) }
+}
+
+@Preview(name = "Cart empty", widthDp = 360, heightDp = 740, showBackground = true)
+@Composable
+private fun CartEmptyPreview() {
+    PikarooTheme { CartContent(CartUiState(), {}, {}, {}, {}, onCheckout = {}) }
 }

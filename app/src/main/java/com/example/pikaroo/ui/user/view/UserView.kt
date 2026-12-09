@@ -309,8 +309,8 @@ fun UserContent(
                 }
             }
             if (state.isLoading) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("profile_loading"))
-            if (state.profileSaved) Text(stringResource(R.string.user_profile_saved), color = PikarooOrange, modifier = Modifier.testTag("profile_saved"))
-            if (state.emailChangeRequested) Text(stringResource(R.string.user_email_verification_pending), color = PikarooOrange)
+            if (state.profileSaved) Text(stringResource(R.string.user_profile_saved), color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.testTag("profile_saved"))
+            if (state.emailChangeRequested) Text(stringResource(R.string.user_email_verification_pending), color = MaterialTheme.colorScheme.onSurface)
             state.error?.let {
                 Text(it.asString(), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("profile_error"))
                 TextButton(onClick = onRetry, enabled = !state.isLoading, modifier = Modifier.testTag("profile_retry")) {
@@ -375,7 +375,7 @@ fun UserContent(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.Fingerprint, contentDescription = null, tint = PikarooOrange)
+                        Icon(Icons.Default.Fingerprint, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(stringResource(R.string.user_biometric_title), fontWeight = FontWeight.Medium)
@@ -496,7 +496,7 @@ private fun LanguageDialog(selected: AppLanguage, onSelect: (AppLanguage) -> Uni
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss, colors = ButtonDefaults.textButtonColors(contentColor = PikarooOrange)) {
+            TextButton(onClick = onDismiss, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
                 Text(stringResource(R.string.common_cancel))
             }
         }
@@ -603,7 +603,7 @@ private fun OrderNotificationsSection(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Icon(Icons.Default.NotificationsNone, contentDescription = null, tint = PikarooOrange, modifier = Modifier.size(28.dp))
+                    Icon(Icons.Default.NotificationsNone, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(28.dp))
                     Text(stringResource(R.string.user_notifications_empty_title), fontWeight = FontWeight.SemiBold)
                     Text(stringResource(R.string.user_notifications_empty_body), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -631,7 +631,7 @@ private fun OrderNotificationsSection(
                         Icon(
                             if (unread) Icons.Default.CircleNotifications else Icons.Default.NotificationsNone,
                             contentDescription = null,
-                            tint = PikarooOrange
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {

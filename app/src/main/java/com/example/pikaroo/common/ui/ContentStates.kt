@@ -33,8 +33,6 @@ import androidx.compose.ui.unit.dp
 import com.example.pikaroo.R
 import com.example.pikaroo.common.text.UiText
 import com.example.pikaroo.common.text.asString
-import com.example.pikaroo.ui.theme.PikarooOrange
-import com.example.pikaroo.ui.theme.PikarooTextGray
 
 @Composable
 fun LoadingState(
@@ -46,9 +44,9 @@ fun LoadingState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        CircularProgressIndicator(color = PikarooOrange)
+        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(12.dp))
-        Text(message, color = PikarooTextGray, style = MaterialTheme.typography.bodyMedium)
+        Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -59,19 +57,19 @@ fun ErrorState(
     modifier: Modifier = Modifier,
     title: String = stringResource(R.string.common_error_title),
 ) {
-    Surface(modifier = modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large, tonalElevation = 1.dp) {
+    Surface(modifier = modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large, tonalElevation = 0.dp) {
         Column(
             Modifier.padding(24.dp).semantics { liveRegion = LiveRegionMode.Polite },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Icon(Icons.Outlined.Refresh, contentDescription = null, tint = PikarooOrange)
+            Icon(Icons.Outlined.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(12.dp))
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(title, style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(6.dp))
-            Text(message.asString(), color = PikarooTextGray, style = MaterialTheme.typography.bodyMedium)
+            Text(message.asString(), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(16.dp))
-            Button(onClick = onRetry, colors = ButtonDefaults.buttonColors(containerColor = PikarooOrange)) {
+            Button(onClick = onRetry) {
                 Text(stringResource(R.string.common_retry))
             }
         }
@@ -99,22 +97,22 @@ fun EmptyState(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Surface(shape = CircleShape, color = PikarooOrange.copy(alpha = 0.12f), modifier = Modifier.size(56.dp)) {
+            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(56.dp)) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         if (search) Icons.Outlined.SearchOff else Icons.Outlined.Inventory2,
                         contentDescription = null,
-                        tint = PikarooOrange
+                        tint = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
             Spacer(Modifier.height(12.dp))
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(title, style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(4.dp))
-            Text(message, color = PikarooTextGray, style = MaterialTheme.typography.bodyMedium)
+            Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             if (actionLabel != null && onAction != null) {
                 Spacer(Modifier.height(16.dp))
-                Button(onClick = onAction, colors = ButtonDefaults.buttonColors(containerColor = PikarooOrange)) {
+                Button(onClick = onAction) {
                     Text(actionLabel)
                 }
             }

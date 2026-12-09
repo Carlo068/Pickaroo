@@ -167,7 +167,7 @@ fun PasswordRecoveryView(
                     if (state.requestSubmitted) {
                         Text(
                             stringResource(R.string.recovery_request_submitted),
-                            color = PikarooOrange,
+                            color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp).testTag("recovery_request_submitted"),
                         )
                     }
@@ -195,7 +195,7 @@ private fun RecoveryActionButton(label: String, isLoading: Boolean, onClick: () 
     Button(
         onClick = onClick,
         enabled = !isLoading,
-        colors = ButtonDefaults.buttonColors(containerColor = PikarooOrange),
+        colors = ButtonDefaults.buttonColors(),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(52.dp).testTag(tag),
     ) {
         if (isLoading) CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.height(22.dp))

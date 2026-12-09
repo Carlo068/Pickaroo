@@ -38,7 +38,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.pikaroo.R
-import com.example.pikaroo.ui.theme.PikarooOrange
 import com.example.pikaroo.ui.user.model.AddressBookState
 import com.example.pikaroo.ui.user.model.SavedAddress
 import com.example.pikaroo.ui.user.viewmodel.AddressBookViewModel
@@ -135,7 +134,7 @@ fun AddressBookContent(
             } else if (state.addresses.isEmpty()) {
                 Card(Modifier.fillMaxWidth().testTag("address_book_empty"), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                     Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Default.Home, null, tint = PikarooOrange, modifier = Modifier.size(32.dp))
+                        Icon(Icons.Default.Home, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(32.dp))
                         Text(stringResource(R.string.address_empty_title), fontWeight = FontWeight.SemiBold)
                         Text(stringResource(R.string.address_empty_body), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -147,7 +146,7 @@ fun AddressBookContent(
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(address.label, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                if (address.isDefault) Text(stringResource(R.string.address_default_badge), color = PikarooOrange, fontWeight = FontWeight.SemiBold)
+                                if (address.isDefault) Text(stringResource(R.string.address_default_badge), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                             }
                             Text(address.displayAddress, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -160,7 +159,7 @@ fun AddressBookContent(
                 }
                 if (state.addresses.size < 25) Button(onClick = onCreate, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.address_add_title)) }
             }
-            state.noticeRes?.let { Text(stringResource(it), color = PikarooOrange, modifier = Modifier.testTag("address_book_notice")) }
+            state.noticeRes?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.testTag("address_book_notice")) }
             if (state.errorRes != null && state.errorRes != R.string.address_error_load) Text(stringResource(state.errorRes), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("address_book_error"))
             Spacer(Modifier.padding(bottom = 8.dp))
         }

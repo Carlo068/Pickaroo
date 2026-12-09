@@ -307,7 +307,7 @@ internal fun PickarooBottomNavigationBar(
     onItemSelected: (NavigationItem) -> Unit,
 ) {
     NavigationBar(
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp
     ) {
         customerNavigationItems.forEach { item ->
@@ -333,9 +333,9 @@ internal fun PickarooBottomNavigationBar(
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = PikarooOrange,
                     selectedTextColor = PikarooOrange,
-                    unselectedIconColor = PikarooTextGray,
-                    unselectedTextColor = PikarooTextGray,
-                    indicatorColor = Color.Transparent
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer
                 ),
                 onClick = { onItemSelected(item) }
             )

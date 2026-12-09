@@ -31,7 +31,6 @@ import com.example.pikaroo.ui.products.model.Product
 import com.example.pikaroo.ui.products.view.ProductCard
 import com.example.pikaroo.ui.offers.viewmodel.OffersViewModel
 import com.example.pikaroo.ui.products.viewmodel.ProductsViewModel
-import com.example.pikaroo.ui.theme.PikarooOrange
 
 @Composable
 fun OffersView(
@@ -82,7 +81,7 @@ fun OffersView(
 
         when {
             state.isLoading || offersState.isLoading -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = PikarooOrange)
+                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             }
             state.error != null || offersState.error != null -> Column(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -96,7 +95,7 @@ fun OffersView(
                 androidx.compose.material3.TextButton(
                     onClick = if (offersState.error == null) productsViewModel::retry else offersViewModel::retry,
                 ) {
-                    Text(stringResource(R.string.common_retry), color = PikarooOrange)
+                    Text(stringResource(R.string.common_retry), color = MaterialTheme.colorScheme.onSurface)
                 }
             }
             offersState.products.isEmpty() -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
