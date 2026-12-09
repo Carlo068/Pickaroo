@@ -18,7 +18,8 @@ import com.example.pikaroo.ui.auth.data.PendingBiometricSignIn
 import com.example.pikaroo.ui.auth.model.RegisterState
 import com.example.pikaroo.PikarooApp
 import com.example.pikaroo.ui.auth.model.RegisterRequest
-import com.example.pikaroo.ui.auth.model.validationError
+import com.example.pikaroo.ui.auth.model.AuthField
+import com.example.pikaroo.ui.auth.model.fieldErrors
 import com.example.pikaroo.ui.auth.model.registrationErrorMessage
 import com.example.pikaroo.common.mock.toApiError
 import com.example.pikaroo.common.di.AppContainer
@@ -91,16 +92,19 @@ class LoginViewModel internal constructor(
     fun toggleTab(isLogin: Boolean) {
         if (_uiState.value.isLoading) return
         isLoginTab = isLogin
+        _uiState.update { it.copy(fieldErrors = emptyMap()) }
         clearError()
     }
 
     fun onLoginEmailChange(email: String) {
         loginState = loginState.copy(email = email)
+        clearFieldError(AuthField.EMAIL)
         clearError()
     }
 
     fun onLoginPasswordChange(password: String) {
         loginState = loginState.copy(password = password)
+        clearFieldError(AuthField.PASSWORD)
         // Typing the password must not hide the resend offered for this (unverified) email.
         if (!_uiState.value.emailNotVerified) clearError()
     }
@@ -111,26 +115,61 @@ class LoginViewModel internal constructor(
 
     fun onRegisterNameChange(name: String) {
         registerState = registerState.copy(name = name)
+        clearFieldError(AuthField.NAME)
         clearError()
     }
 
     fun onRegisterEmailChange(email: String) {
         registerState = registerState.copy(email = email)
+        clearFieldError(AuthField.EMAIL)
         clearError()
     }
 
     fun onRegisterPasswordChange(password: String) {
         registerState = registerState.copy(password = password)
+        clearFieldError(AuthField.PASSWORD)
+        // The other password may match this one now.
+        clearFieldError(AuthField.CONFIRM)
         clearError()
     }
 
     fun onRegisterConfirmPasswordChange(confirmPassword: String) {
         registerState = registerState.copy(confirmPassword = confirmPassword)
+        clearFieldError(AuthField.CONFIRM)
         clearError()
     }
 
     fun toggleRegisterPasswordVisibility() {
         registerState = registerState.copy(isPasswordVisible = !registerState.isPasswordVisible)
+    }
+
+    /** Checks one field when the user leaves it. Empty fields wait for the submit. */
+    fun validateField(field: AuthField) {
+        val isBlank = when (field) {
+            AuthField.NAME -> registerState.name
+            AuthField.EMAIL -> if (isLoginTab) loginState.email else registerState.email
+            AuthField.PASSWORD -> if (isLoginTab) loginState.password else registerState.password
+            AuthField.CONFIRM -> registerState.confirmPassword
+        }.isBlank()
+        if (isBlank) return
+        val error = currentFieldErrors()[field] ?: return
+        _uiState.update { it.copy(fieldErrors = it.fieldErrors + (field to error)) }
+    }
+
+    private fun currentFieldErrors() = if (isLoginTab) loginState.fieldErrors() else registerState.fieldErrors()
+
+    private fun clearFieldError(field: AuthField) {
+        _uiState.update { it.copy(fieldErrors = it.fieldErrors - field) }
+    }
+
+    /** Shows every problem of the form and returns true when there is at least one. */
+    private fun blockSubmit(): Boolean {
+        val errors = currentFieldErrors()
+        _uiState.update {
+            if (errors.isEmpty()) it.copy(fieldErrors = errors)
+            else it.copy(fieldErrors = errors, error = null, blockedSubmits = it.blockedSubmits + 1)
+        }
+        return errors.isNotEmpty()
     }
 
     /**
@@ -143,13 +182,9 @@ class LoginViewModel internal constructor(
      */
     fun login() {
         if (_uiState.value.isLoading) return
+        if (blockSubmit()) return
         val email = loginState.email.trim()
         val password = loginState.password
-
-        if (email.isBlank() || password.isBlank()) {
-            _uiState.update { it.copy(error = UiText.Res(R.string.login_error_empty)) }
-            return
-        }
 
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null, emailNotVerified = false, resendNotice = null, registrationSubmitted = false, verificationEmail = null) }
@@ -203,11 +238,8 @@ class LoginViewModel internal constructor(
      */
     fun register() {
         if (_uiState.value.isLoading) return
+        if (blockSubmit()) return
         val fields = registerState
-        fields.validationError()?.let { message ->
-            _uiState.update { it.copy(error = message) }
-            return
-        }
         val request = RegisterRequest(fields.name.trim(), fields.email.trim(), fields.password)
         _uiState.update {
             it.copy(isLoading = true, error = null, registrationSubmitted = false, verificationEmail = null, resendNotice = null)
@@ -543,7 +575,7 @@ class LoginViewModel internal constructor(
     private fun messageForHttp(code: Int): UiText = when (code) {
         401 -> UiText.Res(R.string.login_error_invalid_credentials)
         400 -> UiText.Res(R.string.login_error_bad_request)
-        else -> UiText.Res.of(R.string.login_error_generic, code)
+        else -> UiText.Res(R.string.login_error_generic)
     }
 
     private companion object {

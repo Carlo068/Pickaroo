@@ -109,7 +109,7 @@ class QrOrderFlowTest {
         compose.onNodeWithText(if (delivery) "Domicilio" else "Pickup").performClick()
         if (delivery) compose.onNodeWithTag("checkout_address").performScrollTo()
             .performTextInput("Calle Primera 123, Centro, Chihuahua")
-        compose.onNodeWithTag("checkout_review").performScrollTo().performClick()
+        compose.onNodeWithTag("checkout_review").performClick()
         compose.onNodeWithText("Confirmar pedido").performClick()
         compose.waitUntil(30_000) { compose.onAllNodesWithTag("order_qr").fetchSemanticsNodes().isNotEmpty() }
         val id = compose.onNodeWithTag("receipt_id").fetchSemanticsNode().config[SemanticsProperties.Text].single().text

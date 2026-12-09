@@ -46,10 +46,13 @@ class CheckoutTest {
                     onConfirmOrder = { confirmed = it })
             }
         }
-        compose.onNodeWithTag("checkout_review").assertIsNotEnabled()
-        compose.onNodeWithText("Pickup").performClick()
+        // Without a method the button says what is missing instead of opening the review.
+        compose.onNodeWithTag("checkout_review").performClick()
+        compose.onNodeWithTag("checkout_problem").assertTextEquals("Elige pickup o domicilio para continuar.")
+        compose.onNodeWithText("Pickup").performScrollTo().performClick()
+        compose.onNodeWithTag("checkout_problem").assertDoesNotExist()
         compose.onNodeWithTag("checkout_total").performScrollTo().assertTextEquals("Total: $7.00")
-        compose.onNodeWithTag("checkout_review").performScrollTo().performClick()
+        compose.onNodeWithTag("checkout_review").performClick()
         compose.onNodeWithText("Revisa tu pedido").assertIsDisplayed()
         compose.onNodeWithText("Confirmar pedido").performClick()
         compose.runOnIdle { assertEquals(DeliveryMethod.PICKUP, confirmed?.method) }
@@ -59,7 +62,9 @@ class CheckoutTest {
         val viewModel = OrderViewModel()
         compose.setContent { MaterialTheme { OrderView(cart = cart, viewModel = viewModel) } }
         compose.onNodeWithText("Domicilio").performClick()
-        compose.onNodeWithTag("checkout_review").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithTag("checkout_review").performClick()
+        compose.onNodeWithText("Revisa tu pedido").assertDoesNotExist()
+        compose.onNodeWithTag("checkout_address").assertTextContains("Agrega una dirección para continuar.")
         compose.onNodeWithTag("checkout_total").assertTextEquals("Total: $9.99")
     }
 
@@ -70,8 +75,11 @@ class CheckoutTest {
         compose.waitUntil(5_000) { viewModel.pickupAvailability.slots.size == 2 }
 
         compose.onNodeWithTag("pickup_slot_0").assertIsNotEnabled()
-        compose.onNodeWithTag("checkout_review").assertIsNotEnabled()
-        compose.onNodeWithTag("pickup_slot_1").performClick()
+        compose.onNodeWithTag("checkout_review").performClick()
+        compose.onNodeWithText("Revisa tu pedido").assertDoesNotExist()
+        compose.onNodeWithTag("checkout_problem").assertExists()
+        compose.onNodeWithTag("pickup_slot_1").performScrollTo().performClick()
+        compose.onNodeWithTag("checkout_problem").assertDoesNotExist()
         compose.onNodeWithTag("checkout_review").assertIsEnabled()
         compose.runOnIdle { assertEquals("2026-12-06T18:00:00Z", viewModel.state.pickupSlotStart) }
     }

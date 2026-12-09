@@ -84,8 +84,43 @@ class LoginViewModelTest {
         fillRegisterForm("a".repeat(1025))
         assertEquals(1025, vm.registerState.password.length)
         vm.register()
-        assertEquals(UiText.Res(R.string.register_error_password_long), vm.uiState.value.error)
+        assertEquals(UiText.Res(R.string.register_error_password_long), vm.uiState.value.fieldErrors[AuthField.PASSWORD])
         assertTrue(api.registered.isEmpty())
+    }
+
+    @Test fun `a blocked submit reports each field and sends nothing`() {
+        vm.toggleTab(false)
+        vm.onRegisterEmailChange("ana@example.test")
+        vm.register()
+        assertEquals(listOf(AuthField.NAME, AuthField.PASSWORD, AuthField.CONFIRM), vm.uiState.value.fieldErrors.keys.toList())
+        assertEquals(1, vm.uiState.value.blockedSubmits)
+        assertTrue(api.registered.isEmpty())
+        // A second try must move the focus again.
+        vm.register()
+        assertEquals(2, vm.uiState.value.blockedSubmits)
+    }
+
+    @Test fun `editing a field clears only its own message`() {
+        vm.login()
+        assertEquals(setOf(AuthField.EMAIL, AuthField.PASSWORD), vm.uiState.value.fieldErrors.keys)
+        vm.onLoginEmailChange("a")
+        assertEquals(setOf(AuthField.PASSWORD), vm.uiState.value.fieldErrors.keys)
+    }
+
+    @Test fun `leaving a field checks it unless it is still empty`() {
+        vm.toggleTab(false)
+        vm.validateField(AuthField.EMAIL)
+        assertTrue(vm.uiState.value.fieldErrors.isEmpty())
+        vm.onRegisterEmailChange("bad")
+        assertTrue(vm.uiState.value.fieldErrors.isEmpty())
+        vm.validateField(AuthField.EMAIL)
+        assertEquals(mapOf(AuthField.EMAIL to UiText.Res(R.string.register_error_email)), vm.uiState.value.fieldErrors)
+    }
+
+    @Test fun `switching tab clears the field messages`() {
+        vm.login()
+        vm.toggleTab(false)
+        assertTrue(vm.uiState.value.fieldErrors.isEmpty())
     }
 
     @Test fun `editing a field resets the registration notice`() {

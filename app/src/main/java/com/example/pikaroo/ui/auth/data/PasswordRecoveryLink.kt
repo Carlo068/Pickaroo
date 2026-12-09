@@ -1,5 +1,8 @@
 package com.example.pikaroo.ui.auth.data
 
+import com.example.pikaroo.ui.auth.model.AuthField
+import com.example.pikaroo.common.text.UiText
+import com.example.pikaroo.R
 import java.net.URI
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
@@ -43,4 +46,11 @@ object PasswordRecoveryRules {
         email.trim().length <= 320 && Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$").matches(email.trim())
 
     fun isValidPassword(password: String): Boolean = password.length in 10..1024
+
+    /** What stops the new password from being saved, per field; empty when it is ready. */
+    fun resetErrors(password: String, confirmation: String): Map<AuthField, UiText> = buildMap {
+        if (!isValidPassword(password)) put(AuthField.PASSWORD, UiText.Res(R.string.recovery_password_invalid))
+        if (password != confirmation) put(AuthField.CONFIRM, UiText.Res(R.string.recovery_password_mismatch))
+        else if (confirmation.isEmpty()) put(AuthField.CONFIRM, UiText.Res(R.string.register_error_confirm_empty))
+    }
 }

@@ -1,11 +1,20 @@
 package com.example.pikaroo.ui.orders.view
 
+import androidx.compose.runtime.remember
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import com.example.pikaroo.common.ui.SecondaryButton
+import com.example.pikaroo.common.ui.PrimaryButton
+import com.example.pikaroo.common.ui.PickarooTextField
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -47,26 +56,33 @@ fun OrderLookupContent(
     onScan: () -> Unit,
     onBack: () -> Unit
 ) {
+    val inputFocus = remember { FocusRequester() }
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_return)) }
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.common_return)) }
             Text(stringResource(R.string.lookup_title), style = MaterialTheme.typography.titleLarge)
         }
         Text(stringResource(R.string.lookup_instructions))
-        OutlinedButton(onClick = onScan, enabled = !state.isLoading, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.lookup_scan))
-        }
+        SecondaryButton(stringResource(R.string.lookup_scan), onScan, Modifier.fillMaxWidth(), enabled = !state.isLoading)
         state.notice?.let { Text(it.asString()) }
-        OutlinedTextField(
+        PickarooTextField(
             value = state.input, onValueChange = onInput, enabled = !state.isLoading,
-            label = { Text(stringResource(R.string.order_id_label)) }, placeholder = { Text("order_…") },
-            singleLine = true, modifier = Modifier.fillMaxWidth().testTag("order_lookup_id")
+            label = stringResource(R.string.order_id_label),
+            error = state.error,
+            supportModifier = Modifier.testTag("order_lookup_error"),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { onLookup() }),
+            modifier = Modifier.focusRequester(inputFocus).testTag("order_lookup_id")
         )
-        Button(onClick = onLookup, enabled = !state.isLoading && state.input.isNotBlank(),
-            modifier = Modifier.fillMaxWidth().testTag("order_lookup_search")) {
-            Text(if (state.isLoading) stringResource(R.string.lookup_searching) else stringResource(R.string.lookup_search))
-        }
-        state.error?.let { Text(it.asString(), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("order_lookup_error")) }
+        PrimaryButton(
+            stringResource(if (state.isLoading) R.string.lookup_searching else R.string.lookup_search),
+            {
+                onLookup()
+                if (state.input.isBlank()) inputFocus.requestFocus()
+            },
+            Modifier.fillMaxWidth().testTag("order_lookup_search"),
+            loading = state.isLoading,
+        )
     }
 }

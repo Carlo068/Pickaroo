@@ -1,5 +1,6 @@
 package com.example.pikaroo.ui.user
 
+import com.example.pikaroo.ui.user.model.AccountField
 import com.example.pikaroo.R
 import com.example.pikaroo.common.text.UiText
 import com.example.pikaroo.MainDispatcherRule
@@ -33,8 +34,12 @@ class UserViewModelTest {
         var gate: CompletableDeferred<Unit>? = null
         override suspend fun me(): MeResponse { calls++; gate?.await(); failure?.let { throw it }; return profile }
         override suspend fun updateCustomerProfile(name: String) = profile.user.copy(name = name)
-        override suspend fun requestCustomerEmailChange(email: String) = true
-        override suspend fun changeCustomerPassword(currentPassword: String, newPassword: String) = true
+        val emails = mutableListOf<String>()
+        val passwords = mutableListOf<Pair<String, String>>()
+        override suspend fun requestCustomerEmailChange(email: String): Boolean { failure?.let { throw it }; emails += email; return true }
+        override suspend fun changeCustomerPassword(currentPassword: String, newPassword: String): Boolean {
+            failure?.let { throw it }; passwords += currentPassword to newPassword; return true
+        }
     }
 
     private class Notifications : OrderNotificationRepository {
@@ -217,5 +222,66 @@ class UserViewModelTest {
         vm.dismissLanguageDialog()
         assertFalse(vm.state.showLanguageDialog)
         assertEquals(emptyList<AppLanguage>(), store.writes)
+    }
+
+    @Test fun `a blocked password change reports both fields and sends nothing`() = runTest {
+        val r = Repository(); val vm = UserViewModel(r, FakeLanguageStore()); runCurrent()
+        vm.openPasswordDialog()
+        vm.setNewPassword("short")
+        vm.updatePassword(); runCurrent()
+        assertEquals(setOf(AccountField.CURRENT_PASSWORD, AccountField.NEW_PASSWORD), vm.state.fieldErrors.keys)
+        assertEquals(1, vm.state.blockedSaves)
+        assertTrue(vm.state.showPasswordDialog)
+        assertTrue(r.passwords.isEmpty())
+
+        vm.setCurrentPassword("old-secret")
+        assertEquals(setOf(AccountField.NEW_PASSWORD), vm.state.fieldErrors.keys)
+        vm.setNewPassword("secret-pass-123")
+        vm.updatePassword(); runCurrent()
+        assertEquals(listOf("old-secret" to "secret-pass-123"), r.passwords)
+        assertTrue(vm.state.passwordChanged)
+        assertEquals("", vm.state.newPassword)
+    }
+
+    @Test fun `a failed password change stays in the dialog with its own message`() = runTest {
+        val r = Repository(); val vm = UserViewModel(r, FakeLanguageStore()); runCurrent()
+        r.failure = IllegalStateException("Offline")
+        vm.openPasswordDialog(); vm.setCurrentPassword("old-secret"); vm.setNewPassword("secret-pass-123")
+        vm.updatePassword(); runCurrent()
+        assertTrue(vm.state.showPasswordDialog)
+        assertFalse(vm.state.isSavingPassword)
+        assertFalse(vm.state.passwordChanged)
+        assertEquals(UiText.Res(R.string.user_change_password_error), vm.state.dialogError)
+        assertNull(vm.state.error)
+        vm.setCurrentPassword("other")
+        assertNull(vm.state.dialogError)
+    }
+
+    @Test fun `email is checked on leaving the field and before it is sent`() = runTest {
+        val r = Repository(); val vm = UserViewModel(r, FakeLanguageStore()); runCurrent()
+        vm.openEmailDialog()
+        vm.setEmailInput("")
+        vm.validateField(AccountField.EMAIL)
+        assertTrue(vm.state.fieldErrors.isEmpty())
+        vm.setEmailInput("ana@")
+        assertTrue(vm.state.fieldErrors.isEmpty())
+        vm.validateField(AccountField.EMAIL)
+        assertEquals(UiText.Res(R.string.register_error_email), vm.state.fieldErrors[AccountField.EMAIL])
+        vm.requestEmailChange(); runCurrent()
+        assertTrue(r.emails.isEmpty())
+        vm.setEmailInput(" ana@example.test "); vm.requestEmailChange(); runCurrent()
+        assertEquals(listOf("ana@example.test"), r.emails)
+        assertTrue(vm.state.emailChangeRequested)
+        assertFalse(vm.state.showEmailDialog)
+    }
+
+    @Test fun `a name that is too short is reported in the profile dialog`() = runTest {
+        val vm = viewModel(); runCurrent()
+        vm.openProfileDialog(); vm.setNameInput("A"); vm.saveProfile(); runCurrent()
+        assertEquals(UiText.Res(R.string.user_profile_error_name), vm.state.fieldErrors[AccountField.NAME])
+        assertTrue(vm.state.showProfileDialog)
+        vm.setNameInput("Ana"); vm.saveProfile(); runCurrent()
+        assertFalse(vm.state.showProfileDialog)
+        assertEquals("Ana", vm.state.profile?.user?.name)
     }
 }

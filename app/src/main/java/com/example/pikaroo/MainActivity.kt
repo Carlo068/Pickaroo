@@ -37,7 +37,7 @@ class MainActivity : AppCompatActivity() {
             captureVerificationLink(intent)
         }
         // The app draws behind the system bars on every Android version (Android 15+ forces it
-        // anyway). Its screens are light, so the bar icons are dark; screens with an orange header
+        // anyway). Its screens are light, so the bar icons are dark; screens with a dark header
         // switch the status bar icons to light with LightStatusBarIcons().
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, DARK_SCRIM),

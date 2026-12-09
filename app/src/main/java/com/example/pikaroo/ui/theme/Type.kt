@@ -16,11 +16,6 @@ private val OnestStaticFamily = FontFamily(
     Font(R.font.onest_bold, FontWeight.W700)
 )
 
-private val BricolageStaticFamily = FontFamily(
-    Font(R.font.bricolage_grotesque_regular, FontWeight.W400),
-    Font(R.font.bricolage_grotesque_bold, FontWeight.W700)
-)
-
 @OptIn(ExperimentalTextApi::class)
 private fun onestVariable(weight: FontWeight) = Font(
     resId = R.font.onest_variable,
@@ -29,67 +24,39 @@ private fun onestVariable(weight: FontWeight) = Font(
 )
 
 @OptIn(ExperimentalTextApi::class)
-private fun bricolageVariable(weight: FontWeight) = Font(
-    resId = R.font.bricolage_grotesque_variable,
-    weight = weight,
-    variationSettings = FontVariation.Settings(
-        FontVariation.weight(weight.weight),
-        FontVariation.width(100f),
-        FontVariation.opticalSizing(14.sp)
-    )
-)
-
-@OptIn(ExperimentalTextApi::class)
 private val OnestFamily = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
     FontFamily(
         onestVariable(FontWeight.W400),
         onestVariable(FontWeight.W500),
-        onestVariable(FontWeight.W600),
-        onestVariable(FontWeight.W700),
-        onestVariable(FontWeight.W800)
+        onestVariable(FontWeight.W700)
     )
 } else {
     OnestStaticFamily
 }
 
-@OptIn(ExperimentalTextApi::class)
-private val BricolageFamily = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-    FontFamily(
-        bricolageVariable(FontWeight.W400),
-        bricolageVariable(FontWeight.W500),
-        bricolageVariable(FontWeight.W600),
-        bricolageVariable(FontWeight.W700),
-        bricolageVariable(FontWeight.W800)
-    )
-} else {
-    BricolageStaticFamily
-}
-
-private val BaseTypography = Typography(
-    bodyLarge = TextStyle(
-        fontFamily = OnestFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.5.sp
-    )
+private fun style(size: Int, line: Int, weight: FontWeight) = TextStyle(
+    fontFamily = OnestFamily,
+    fontWeight = weight,
+    fontSize = size.sp,
+    lineHeight = line.sp,
+    letterSpacing = 0.sp
 )
 
-// Keep display and headings expressive while commerce details and controls stay easy to scan.
-val Typography = BaseTypography.copy(
-    displayLarge = BaseTypography.displayLarge.copy(fontFamily = BricolageFamily, fontWeight = FontWeight.ExtraBold),
-    displayMedium = BaseTypography.displayMedium.copy(fontFamily = BricolageFamily, fontWeight = FontWeight.Bold),
-    displaySmall = BaseTypography.displaySmall.copy(fontFamily = BricolageFamily, fontWeight = FontWeight.Bold),
-    headlineLarge = BaseTypography.headlineLarge.copy(fontFamily = BricolageFamily, fontWeight = FontWeight.Bold),
-    headlineMedium = BaseTypography.headlineMedium.copy(fontFamily = BricolageFamily, fontWeight = FontWeight.SemiBold),
-    headlineSmall = BaseTypography.headlineSmall.copy(fontFamily = BricolageFamily, fontWeight = FontWeight.SemiBold),
-    titleLarge = BaseTypography.titleLarge.copy(fontFamily = BricolageFamily, fontWeight = FontWeight.SemiBold),
-    titleMedium = BaseTypography.titleMedium.copy(fontFamily = BricolageFamily, fontWeight = FontWeight.SemiBold),
-    titleSmall = BaseTypography.titleSmall.copy(fontFamily = BricolageFamily, fontWeight = FontWeight.Medium),
-    bodyLarge = BaseTypography.bodyLarge.copy(fontFamily = OnestFamily),
-    bodyMedium = BaseTypography.bodyMedium.copy(fontFamily = OnestFamily),
-    bodySmall = BaseTypography.bodySmall.copy(fontFamily = OnestFamily),
-    labelLarge = BaseTypography.labelLarge.copy(fontFamily = OnestFamily),
-    labelMedium = BaseTypography.labelMedium.copy(fontFamily = OnestFamily),
-    labelSmall = BaseTypography.labelSmall.copy(fontFamily = OnestFamily)
+// Uber-style scale: bold sentence-case display, 400/500 text, no letter-spacing.
+val Typography = Typography(
+    displayLarge = style(52, 64, FontWeight.Bold),
+    displayMedium = style(36, 44, FontWeight.Bold),
+    displaySmall = style(32, 40, FontWeight.Bold),
+    headlineLarge = style(32, 40, FontWeight.Bold),
+    headlineMedium = style(28, 36, FontWeight.Bold),
+    headlineSmall = style(24, 32, FontWeight.Bold),
+    titleLarge = style(20, 28, FontWeight.Bold),
+    titleMedium = style(18, 24, FontWeight.Medium),
+    titleSmall = style(16, 20, FontWeight.Medium),
+    bodyLarge = style(16, 24, FontWeight.Normal),
+    bodyMedium = style(14, 20, FontWeight.Normal),
+    bodySmall = style(12, 20, FontWeight.Normal),
+    labelLarge = style(16, 20, FontWeight.Medium),
+    labelMedium = style(14, 16, FontWeight.Medium),
+    labelSmall = style(12, 16, FontWeight.Medium)
 )

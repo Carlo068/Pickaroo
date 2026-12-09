@@ -1,5 +1,7 @@
 package com.example.pikaroo.ui.shop
 
+import com.example.pikaroo.common.text.UiText
+import com.example.pikaroo.R
 import com.example.pikaroo.MainDispatcherRule
 import com.example.pikaroo.ui.shop.data.ShopRepository
 import com.example.pikaroo.ui.shop.model.Shop
@@ -15,7 +17,8 @@ class ShopSelectionViewModelTest {
     private class Repository : ShopRepository {
         val shops = listOf(Shop("shop_1", "Pickaroo Centro"), Shop("shop_2", "Pickaroo Norte"))
         var selected: String? = null
-        override suspend fun getActiveShops() = shops
+        var failure: Exception? = null
+        override suspend fun getActiveShops(): List<Shop> { failure?.let { throw it }; return shops }
         override fun selectedShopId() = selected
         override fun selectShop(shopId: String) { selected = shopId }
         override fun clearSelection() { selected = null }
@@ -39,5 +42,16 @@ class ShopSelectionViewModelTest {
 
         assertEquals(null, repository.selectedShopId())
         assertEquals(null, viewModel.state.value.selectedShopId)
+    }
+
+    @Test fun `a failed load shows a translated message instead of the technical one`() {
+        val repository = Repository().apply { failure = java.io.IOException("Unable to resolve host") }
+        val viewModel = ShopSelectionViewModel(repository)
+        assertEquals(UiText.Res(R.string.common_error_network), viewModel.state.value.error)
+
+        repository.failure = null
+        viewModel.loadShops()
+        assertEquals(null, viewModel.state.value.error)
+        assertEquals(repository.shops, viewModel.state.value.shops)
     }
 }

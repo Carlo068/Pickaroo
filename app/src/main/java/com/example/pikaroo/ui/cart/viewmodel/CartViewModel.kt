@@ -1,5 +1,6 @@
 package com.example.pikaroo.ui.cart.viewmodel
 
+import com.example.pikaroo.common.network.ApiErrorMessageMapper
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -161,7 +162,7 @@ class CartViewModel(private val storage: CartStorage, private val remote: Shoppe
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                _uiState.value = _uiState.value.copy(isLoading = false, error = error.message ?: "Unable to update cart")
+                _uiState.value = _uiState.value.copy(isLoading = false, error = ApiErrorMessageMapper.fromThrowable(error))
             }
         }
     }

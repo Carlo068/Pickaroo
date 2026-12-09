@@ -6,6 +6,7 @@ import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,7 +15,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.pikaroo.ui.theme.PikarooOrange
 import androidx.compose.ui.res.stringResource
 import com.example.pikaroo.R
 
@@ -32,8 +32,8 @@ fun CartIconButton(
             badge = {
                 if (itemCount > 0) {
                     Badge(
-                        containerColor = PikarooOrange,
-                        contentColor = Color.White
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     ) {
                         Text(
                             text = if (itemCount > 99) "99+" else itemCount.toString(),
@@ -46,7 +46,7 @@ fun CartIconButton(
             Icon(
                 imageVector = Icons.Outlined.ShoppingCart,
                 contentDescription = stringResource(R.string.cart_icon_description),
-                tint = Color.Black,
+                tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(iconSize)
             )
         }

@@ -6,6 +6,9 @@ import com.example.pikaroo.common.text.UiText
 import com.example.pikaroo.ui.auth.model.MeResponse
 import com.example.pikaroo.ui.orders.model.OrderNotificationDto
 
+/** The inputs of the profile, email and password dialogs. */
+enum class AccountField { NAME, EMAIL, CURRENT_PASSWORD, NEW_PASSWORD }
+
 data class UserState(
     val title: UiText = UiText.Res(R.string.user_title),
     val isLoading: Boolean = false,
@@ -18,7 +21,13 @@ data class UserState(
     val showPasswordDialog: Boolean = false,
     val isSavingProfile: Boolean = false,
     val profileSaved: Boolean = false,
-    val profileEditError: UiText? = null,
+    val isSavingEmail: Boolean = false,
+    val isSavingPassword: Boolean = false,
+    /** What the server answered when the open dialog was saved. */
+    val dialogError: UiText? = null,
+    val fieldErrors: Map<AccountField, UiText> = emptyMap(),
+    /** Goes up with each save stopped by [fieldErrors], so the dialog can focus the first one. */
+    val blockedSaves: Int = 0,
     val nameInput: String = "",
     val emailInput: String = "",
     val currentPassword: String = "",

@@ -1,5 +1,6 @@
 package com.example.pikaroo.ui.user
 
+import com.example.pikaroo.ui.user.model.AddressField
 import com.example.pikaroo.MainDispatcherRule
 import com.example.pikaroo.R
 import com.example.pikaroo.ui.user.data.SavedAddressRepository
@@ -71,5 +72,21 @@ class AddressBookViewModelTest {
         assertEquals(R.string.address_error_required, vm.state.errorRes)
         assertTrue(vm.state.showEditor)
         assertTrue(vm.state.addresses.isEmpty())
+    }
+
+    @Test fun `a blocked save marks each missing field until it is filled`() = runTest {
+        val repository = Repository()
+        val vm = AddressBookViewModel(repository)
+        runCurrent()
+        vm.create(); vm.setStreet("  "); vm.save(); runCurrent()
+        assertEquals(setOf(AddressField.LABEL, AddressField.STREET, AddressField.CITY), vm.state.missingFields)
+        assertEquals(1, vm.state.blockedSaves)
+        assertNull(repository.lastDraft)
+
+        vm.setLabel("Casa")
+        assertEquals(setOf(AddressField.STREET, AddressField.CITY), vm.state.missingFields)
+
+        vm.dismissEditor(); vm.create()
+        assertTrue(vm.state.missingFields.isEmpty())
     }
 }

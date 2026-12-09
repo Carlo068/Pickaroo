@@ -1,21 +1,45 @@
 package com.example.pikaroo.ui.user.view
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import com.example.pikaroo.ui.user.model.AccountField
+import com.example.pikaroo.ui.theme.pikarooOutlinedButtonColors
+import com.example.pikaroo.common.text.UiText
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.BorderStroke
+import com.example.pikaroo.common.ui.SkeletonGroup
+import com.example.pikaroo.common.ui.SkeletonBox
+import com.example.pikaroo.common.ui.SignOutDialog
+import com.example.pikaroo.common.ui.PickarooTextField
+import com.example.pikaroo.common.ui.PickarooPasswordField
+import com.example.pikaroo.common.ui.PickarooCard
+import com.example.pikaroo.common.ui.ListSkeleton
+import com.example.pikaroo.common.ui.LinkButton
+import com.example.pikaroo.common.ui.EmptyState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.biometric.BiometricManager
@@ -29,19 +53,15 @@ import androidx.compose.ui.semantics.Role
 import com.example.pikaroo.common.locale.AppLanguage
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.pikaroo.ui.auth.model.RoleMode
 import com.example.pikaroo.ui.auth.view.ModeSwitchButtons
 import com.example.pikaroo.ui.cart.view.CartIconButton
-import com.example.pikaroo.ui.theme.PikarooOrange
 import com.example.pikaroo.ui.theme.PikarooTheme
 import com.example.pikaroo.ui.user.viewmodel.UserViewModel
 import com.example.pikaroo.ui.user.viewmodel.ShoppingListsViewModel
@@ -53,7 +73,6 @@ import com.example.pikaroo.ui.orders.model.OrderNotificationDto
 import com.example.pikaroo.common.formatting.localizedDateTime
 import androidx.compose.ui.res.stringResource
 import com.example.pikaroo.R
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.annotation.StringRes
 import com.example.pikaroo.common.text.asString
 import com.example.pikaroo.common.ui.PickarooWordmark
@@ -88,6 +107,7 @@ fun UserView(
     cartStoreId: String? = null,
     cartStoreName: String? = null,
     onCartUpdated: () -> Unit = {},
+    onBrowseProducts: () -> Unit = {},
     viewModel: UserViewModel = viewModel(factory = UserViewModel.Factory)
 ) {
     val shoppingListsViewModel: ShoppingListsViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
@@ -169,6 +189,8 @@ fun UserView(
         cartStoreId = cartStoreId,
         cartStoreName = cartStoreName,
         onCartUpdated = onCartUpdated,
+        onBrowseProducts = onBrowseProducts,
+        onValidateField = viewModel::validateField,
         shoppingListsViewModel = shoppingListsViewModel,
     )
 }
@@ -202,9 +224,15 @@ fun UserContent(
     cartStoreId: String? = null,
     cartStoreName: String? = null,
     onCartUpdated: () -> Unit = {},
+    onBrowseProducts: () -> Unit = {},
+    onValidateField: (AccountField) -> Unit = {},
     shoppingListsViewModel: ShoppingListsViewModel? = null,
 ) {
     val biometricLabel = stringResource(R.string.user_biometric_title)
+    var confirmSignOut by rememberSaveable { mutableStateOf(false) }
+    if (confirmSignOut) {
+        SignOutDialog(onConfirm = { confirmSignOut = false; onLogout() }, onDismiss = { confirmSignOut = false })
+    }
     if (state.showLanguageDialog) {
         LanguageDialog(
             selected = state.language,
@@ -212,9 +240,9 @@ fun UserContent(
             onDismiss = onDismissLanguageDialog
         )
     }
-    if (state.showProfileDialog) ProfileEditDialog(state, onNameChange, onSaveProfile, onDismissProfileDialog)
-    if (state.showEmailDialog) TextEntryDialog(stringResource(R.string.user_change_email_title), state.emailInput, onEmailChange, onRequestEmailChange, onDismissEmailDialog)
-    if (state.showPasswordDialog) PasswordChangeDialog(state, onCurrentPasswordChange, onNewPasswordChange, onUpdatePassword, onDismissPasswordDialog)
+    if (state.showProfileDialog) ProfileEditDialog(state, onNameChange, onValidateField, onSaveProfile, onDismissProfileDialog)
+    if (state.showEmailDialog) EmailChangeDialog(state, onEmailChange, onValidateField, onRequestEmailChange, onDismissEmailDialog)
+    if (state.showPasswordDialog) PasswordChangeDialog(state, onCurrentPasswordChange, onNewPasswordChange, onValidateField, onUpdatePassword, onDismissPasswordDialog)
     Scaffold(
         topBar = {
             Row(
@@ -224,24 +252,7 @@ fun UserContent(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 PickarooWordmark()
-                Spacer(modifier = Modifier.width(8.dp))
-                OutlinedTextField(
-                    value = "",
-                    onValueChange = {},
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(56.dp),
-                    placeholder = { Text(stringResource(R.string.user_search_lists_placeholder)) },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    shape = RoundedCornerShape(28.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Color(0xFFF5F5F5),
-                        unfocusedContainerColor = Color(0xFFF5F5F5),
-                        focusedBorderColor = Color.Transparent,
-                        unfocusedBorderColor = Color.Transparent
-                    )
-                )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.weight(1f))
                 CartIconButton(itemCount = cartItemCount, onClick = onOpenCart)
             }
         }
@@ -260,70 +271,59 @@ fun UserContent(
                     .padding(vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box {
-                    Surface(
-                        modifier = Modifier.size(80.dp),
-                        shape = CircleShape,
-                        color = Color.LightGray
-                    ) {
-                        // Placeholder for image
-                        Icon(
-                            Icons.Default.Person,
-                            contentDescription = null,
-                            modifier = Modifier.padding(16.dp)
-                        )
-                    }
-                    Surface(
-                        modifier = Modifier
-                            .size(24.dp)
-                            .align(Alignment.BottomEnd),
-                        shape = CircleShape,
-                        color = Color.White,
-                        shadowElevation = 2.dp
-                    ) {
-                        Icon(
-                            Icons.Default.CameraAlt,
-                            contentDescription = null,
-                            modifier = Modifier.padding(4.dp),
-                            tint = Color.Gray
-                        )
-                    }
+                Surface(
+                    modifier = Modifier.size(72.dp),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.secondaryContainer
+                ) {
+                    Icon(
+                        Icons.Outlined.Person,
+                        contentDescription = null,
+                        modifier = Modifier.padding(16.dp),
+                        tint = MaterialTheme.colorScheme.onSurface
+                    )
                 }
                 Spacer(modifier = Modifier.width(16.dp))
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     val profile = state.profile
                     if (profile != null) {
-                        Text(profile.user.name, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.testTag("profile_name"))
-                        Text(profile.user.email, color = Color.Gray, fontSize = 14.sp, modifier = Modifier.testTag("profile_email"))
+                        Text(profile.user.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.testTag("profile_name"))
+                        Text(
+                            profile.user.email,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.testTag("profile_email")
+                        )
                         Text(
                             profile.roles.map { assignment ->
                                 roleLabelRes(assignment.role)?.let { stringResource(it) } ?: assignment.role
                             }.distinct().joinToString(" · "),
-                            color = Color.Gray,
-                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.testTag("profile_roles")
                         )
+                    } else if (state.isLoading) {
+                        SkeletonGroup(Modifier.testTag("profile_loading"), stringResource(R.string.user_profile_loading)) {
+                            SkeletonBox(Modifier.fillMaxWidth(0.6f).height(20.dp))
+                            SkeletonBox(Modifier.fillMaxWidth(0.8f).height(16.dp))
+                        }
                     } else {
-                        Text(stringResource(if (state.isLoading) R.string.user_profile_loading else R.string.user_profile_placeholder), fontSize = 20.sp)
+                        Text(stringResource(R.string.user_profile_placeholder), style = MaterialTheme.typography.titleLarge)
                     }
                 }
             }
-            if (state.isLoading) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("profile_loading"))
-            if (state.profileSaved) Text(stringResource(R.string.user_profile_saved), color = PikarooOrange, modifier = Modifier.testTag("profile_saved"))
-            if (state.emailChangeRequested) Text(stringResource(R.string.user_email_verification_pending), color = PikarooOrange)
+            if (state.profileSaved) Text(stringResource(R.string.user_profile_saved), color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.testTag("profile_saved"))
+            if (state.emailChangeRequested) Text(stringResource(R.string.user_email_verification_pending), color = MaterialTheme.colorScheme.onSurface)
             state.error?.let {
                 Text(it.asString(), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("profile_error"))
-                TextButton(onClick = onRetry, enabled = !state.isLoading, modifier = Modifier.testTag("profile_retry")) {
-                    Text(stringResource(R.string.user_profile_retry))
-                }
+                LinkButton(stringResource(R.string.user_profile_retry), onRetry, Modifier.testTag("profile_retry"), enabled = !state.isLoading)
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
             // Action Cards
             ProfileActionCard(
-                icon = Icons.Default.Receipt,
-                iconTint = Color(0xFFF15A24),
+                icon = Icons.AutoMirrored.Outlined.ReceiptLong,
                 title = stringResource(R.string.user_orders_title),
                 subtitle = stringResource(R.string.user_orders_subtitle),
                 onClick = onOpenOrders,
@@ -335,21 +335,20 @@ fun UserContent(
                     state = state,
                     onOpenNotification = onOpenNotification,
                     onRetry = onRefreshNotifications,
+                    onOpenOrders = onOpenOrders,
                     onLoadMore = onLoadMoreNotifications
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
             ProfileActionCard(
-                icon = Icons.Default.Person,
-                iconTint = Color(0xFFF15A24),
+                icon = Icons.Outlined.Person,
                 title = stringResource(R.string.user_edit_profile_title),
                 subtitle = stringResource(R.string.user_edit_profile_subtitle),
                 onClick = onOpenProfileDialog
             )
             Spacer(modifier = Modifier.height(8.dp))
             ProfileActionCard(
-                icon = Icons.Default.LocationOn,
-                iconTint = Color(0xFFF15A24),
+                icon = Icons.Outlined.LocationOn,
                 title = stringResource(R.string.address_book_title),
                 subtitle = stringResource(R.string.address_book_description),
                 onClick = onOpenAddresses,
@@ -357,29 +356,23 @@ fun UserContent(
             )
             Spacer(modifier = Modifier.height(8.dp))
             ProfileActionCard(
-                icon = Icons.Default.Lock,
-                iconTint = Color(0xFFF15A24),
+                icon = Icons.Outlined.Lock,
                 title = stringResource(R.string.user_change_password_title),
                 subtitle = stringResource(R.string.user_change_password_subtitle),
                 onClick = onOpenPasswordDialog
             )
             if (state.biometricEnabled) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Card(
-                    modifier = Modifier.fillMaxWidth().testTag(UserTestTags.BIOMETRIC_TOGGLE),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                ) {
+                PickarooCard(Modifier.fillMaxWidth().testTag(UserTestTags.BIOMETRIC_TOGGLE)) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.Fingerprint, contentDescription = null, tint = PikarooOrange)
+                        Icon(Icons.Outlined.Fingerprint, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(stringResource(R.string.user_biometric_title), fontWeight = FontWeight.Medium)
-                            Text(stringResource(R.string.user_biometric_subtitle), color = Color.Gray, fontSize = 13.sp)
+                            Text(stringResource(R.string.user_biometric_title), style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.user_biometric_subtitle), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                         }
                         Switch(
                             checked = state.biometricEnabled,
@@ -398,8 +391,7 @@ fun UserContent(
             }
             Spacer(modifier = Modifier.height(8.dp))
             ProfileActionCard(
-                icon = Icons.Default.Email,
-                iconTint = Color(0xFFF15A24),
+                icon = Icons.Outlined.Email,
                 title = stringResource(R.string.user_change_email_title),
                 subtitle = stringResource(R.string.user_change_email_subtitle),
                 onClick = onOpenEmailDialog
@@ -407,8 +399,7 @@ fun UserContent(
 
             Spacer(modifier = Modifier.height(8.dp))
             ProfileActionCard(
-                icon = Icons.Default.Language,
-                iconTint = Color(0xFFF15A24),
+                icon = Icons.Outlined.Language,
                 title = stringResource(R.string.user_language_title),
                 subtitle = stringResource(state.language.labelRes()),
                 onClick = onOpenLanguageDialog,
@@ -422,6 +413,7 @@ fun UserContent(
                     cartStoreId = cartStoreId,
                     cartStoreName = cartStoreName,
                     onCartUpdated = onCartUpdated,
+                    onBrowseProducts = onBrowseProducts,
                     viewModel = it,
                 )
             }
@@ -434,15 +426,14 @@ fun UserContent(
             }
 
             OutlinedButton(
-                onClick = onLogout,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFF15A24)),
-                contentPadding = PaddingValues(vertical = 12.dp)
+                onClick = { confirmSignOut = true },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                colors = pikarooOutlinedButtonColors(),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
             ) {
-                Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null)
+                Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(text = stringResource(R.string.common_logout), fontWeight = FontWeight.Medium)
+                Text(text = stringResource(R.string.common_logout))
             }
 
             Spacer(modifier = Modifier.height(32.dp))
@@ -479,14 +470,13 @@ private fun LanguageDialog(selected: AppLanguage, onSelect: (AppLanguage) -> Uni
                         modifier = Modifier
                             .fillMaxWidth()
                             .selectable(selected = language == selected, role = Role.RadioButton, onClick = { onSelect(language) })
-                            .padding(vertical = 4.dp)
+                            .heightIn(min = 48.dp)
                             .testTag(UserTestTags.languageOption(language)),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         RadioButton(
                             selected = language == selected,
-                            onClick = null,
-                            colors = RadioButtonDefaults.colors(selectedColor = PikarooOrange)
+                            onClick = null
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(stringResource(language.labelRes()))
@@ -496,81 +486,126 @@ private fun LanguageDialog(selected: AppLanguage, onSelect: (AppLanguage) -> Uni
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss, colors = ButtonDefaults.textButtonColors(contentColor = PikarooOrange)) {
-                Text(stringResource(R.string.common_cancel))
-            }
+            LinkButton(stringResource(R.string.common_cancel), onDismiss, color = MaterialTheme.colorScheme.onSurface)
         }
     )
 }
 
 @Composable
-private fun ProfileEditDialog(state: UserState, onName: (String) -> Unit, onSave: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.user_edit_profile_title)) },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(state.nameInput, onName, label = { Text(stringResource(R.string.user_profile_name)) }, singleLine = true, enabled = !state.isSavingProfile, isError = state.profileEditError != null)
-            state.profileEditError?.let { Text(it.asString(), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("profile_edit_error")) }
-        } },
-        confirmButton = { TextButton(onClick = onSave, enabled = !state.isSavingProfile && state.nameInput.trim().length in 2..120) { Text(stringResource(if (state.isSavingProfile) R.string.user_profile_saving else R.string.common_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !state.isSavingProfile) { Text(stringResource(R.string.common_cancel)) } })
+private fun ProfileEditDialog(state: UserState, onName: (String) -> Unit, onValidate: (AccountField) -> Unit, onSave: () -> Unit, onDismiss: () -> Unit) {
+    val focus = rememberErrorFocus(state, listOf(AccountField.NAME))
+    AccountDialog(stringResource(R.string.user_edit_profile_title), state.isSavingProfile, state.dialogError, onSave, onDismiss) {
+        PickarooTextField(
+            state.nameInput, onName,
+            label = stringResource(R.string.user_profile_name),
+            modifier = Modifier.focusRequester(focus.getValue(AccountField.NAME)),
+            error = state.fieldErrors[AccountField.NAME],
+            enabled = !state.isSavingProfile,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onSave() }),
+            onBlur = { onValidate(AccountField.NAME) },
+        )
+    }
 }
 
 @Composable
-private fun TextEntryDialog(title: String, value: String, onChange: (String) -> Unit, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(title) },
-        text = { OutlinedTextField(value, onChange, label = { Text(stringResource(R.string.user_change_email_new_label)) }, singleLine = true) },
-        confirmButton = { TextButton(onClick = onConfirm, enabled = value.contains('@')) { Text(stringResource(R.string.common_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } })
+private fun EmailChangeDialog(state: UserState, onEmail: (String) -> Unit, onValidate: (AccountField) -> Unit, onSave: () -> Unit, onDismiss: () -> Unit) {
+    val focus = rememberErrorFocus(state, listOf(AccountField.EMAIL))
+    AccountDialog(stringResource(R.string.user_change_email_title), state.isSavingEmail, state.dialogError, onSave, onDismiss) {
+        PickarooTextField(
+            state.emailInput, onEmail,
+            label = stringResource(R.string.user_change_email_new_label),
+            modifier = Modifier.focusRequester(focus.getValue(AccountField.EMAIL)),
+            error = state.fieldErrors[AccountField.EMAIL],
+            enabled = !state.isSavingEmail,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onSave() }),
+            onBlur = { onValidate(AccountField.EMAIL) },
+        )
+    }
 }
 
 @Composable
-private fun PasswordChangeDialog(state: UserState, onCurrent: (String) -> Unit, onNew: (String) -> Unit, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.user_change_password_title)) },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(state.currentPassword, onCurrent, label = { Text(stringResource(R.string.user_current_password)) }, singleLine = true, visualTransformation = PasswordVisualTransformation())
-            OutlinedTextField(state.newPassword, onNew, label = { Text(stringResource(R.string.user_new_password)) }, singleLine = true, visualTransformation = PasswordVisualTransformation())
-        } },
-        confirmButton = { TextButton(onClick = onConfirm, enabled = state.currentPassword.isNotEmpty() && state.newPassword.length >= 10) { Text(stringResource(R.string.common_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } })
+private fun PasswordChangeDialog(state: UserState, onCurrent: (String) -> Unit, onNew: (String) -> Unit, onValidate: (AccountField) -> Unit, onSave: () -> Unit, onDismiss: () -> Unit) {
+    val focus = rememberErrorFocus(state, listOf(AccountField.CURRENT_PASSWORD, AccountField.NEW_PASSWORD))
+    AccountDialog(stringResource(R.string.user_change_password_title), state.isSavingPassword, state.dialogError, onSave, onDismiss) {
+        PickarooPasswordField(
+            state.currentPassword, onCurrent,
+            label = stringResource(R.string.user_current_password),
+            modifier = Modifier.focusRequester(focus.getValue(AccountField.CURRENT_PASSWORD)),
+            error = state.fieldErrors[AccountField.CURRENT_PASSWORD],
+            enabled = !state.isSavingPassword,
+        )
+        PickarooPasswordField(
+            state.newPassword, onNew,
+            label = stringResource(R.string.user_new_password),
+            modifier = Modifier.focusRequester(focus.getValue(AccountField.NEW_PASSWORD)),
+            error = state.fieldErrors[AccountField.NEW_PASSWORD],
+            hint = stringResource(R.string.user_new_password_hint),
+            enabled = !state.isSavingPassword,
+            imeAction = ImeAction.Done,
+            keyboardActions = KeyboardActions(onDone = { onSave() }),
+            onBlur = { onValidate(AccountField.NEW_PASSWORD) },
+        )
+    }
+}
+
+/** One requester per field; a save stopped by an error moves the focus to the first wrong field. */
+@Composable
+private fun rememberErrorFocus(state: UserState, fields: List<AccountField>): Map<AccountField, FocusRequester> {
+    val requesters = remember { fields.associateWith { FocusRequester() } }
+    val blockedBefore = remember { state.blockedSaves }
+    LaunchedEffect(state.blockedSaves) {
+        if (state.blockedSaves != blockedBefore) fields.firstOrNull { it in state.fieldErrors }?.let { requesters.getValue(it).requestFocus() }
+    }
+    return requesters
+}
+
+@Composable
+private fun AccountDialog(
+    title: String,
+    isSaving: Boolean,
+    error: UiText?,
+    onSave: () -> Unit,
+    onDismiss: () -> Unit,
+    fields: @Composable ColumnScope.() -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                fields()
+                error?.let { Text(it.asString(), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("profile_edit_error")) }
+            }
+        },
+        confirmButton = { LinkButton(stringResource(if (isSaving) R.string.user_profile_saving else R.string.common_save), onSave, loading = isSaving) },
+        dismissButton = { LinkButton(stringResource(R.string.common_cancel), onDismiss, enabled = !isSaving, color = MaterialTheme.colorScheme.onSurface) }
+    )
 }
 
 @Composable
 fun ProfileActionCard(
     icon: ImageVector,
-    iconTint: Color,
     title: String,
     subtitle: String,
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
+    PickarooCard(modifier.fillMaxWidth(), onClick = onClick) {
         Row(
             modifier = Modifier
                 .padding(16.dp)
                 .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(iconTint.copy(alpha = 0.1f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
-            }
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, fontWeight = FontWeight.Medium, fontSize = 16.sp)
-                Text(text = subtitle, color = Color.Gray, fontSize = 12.sp)
+                Text(text = title, style = MaterialTheme.typography.titleSmall)
+                Text(text = subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
-            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Color.Gray)
+            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -580,58 +615,45 @@ private fun OrderNotificationsSection(
     state: UserState,
     onOpenNotification: (String, String) -> Unit,
     onRetry: () -> Unit,
+    onOpenOrders: () -> Unit,
     onLoadMore: () -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxWidth().testTag(UserTestTags.NOTIFICATIONS_SECTION),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text(stringResource(R.string.user_notifications_title), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.user_notifications_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         if (state.orderNotificationsLoading && state.orderNotifications.isEmpty()) {
-            LinearProgressIndicator(Modifier.fillMaxWidth().testTag("user_notifications_loading"))
+            ListSkeleton(Modifier.testTag("user_notifications_loading"), rows = 2)
         } else if (state.orderNotificationsError != null && state.orderNotifications.isEmpty()) {
             Text(state.orderNotificationsError.asString(), color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = onRetry) { Text(stringResource(R.string.user_profile_retry)) }
+            LinkButton(stringResource(R.string.user_profile_retry), onRetry)
         } else if (state.orderNotifications.isEmpty()) {
-            Card(
-                modifier = Modifier.fillMaxWidth().testTag(UserTestTags.NOTIFICATIONS_EMPTY),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(Icons.Default.NotificationsNone, contentDescription = null, tint = PikarooOrange, modifier = Modifier.size(28.dp))
-                    Text(stringResource(R.string.user_notifications_empty_title), fontWeight = FontWeight.SemiBold)
-                    Text(stringResource(R.string.user_notifications_empty_body), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+            PickarooCard(Modifier.fillMaxWidth().testTag(UserTestTags.NOTIFICATIONS_EMPTY)) {
+                EmptyState(
+                    title = stringResource(R.string.user_notifications_empty_title),
+                    message = stringResource(R.string.user_notifications_empty_body),
+                    icon = Icons.Outlined.Notifications,
+                    actionLabel = stringResource(R.string.user_notifications_empty_action),
+                    onAction = onOpenOrders,
+                    primaryAction = false,
+                )
             }
         } else {
             state.orderNotifications.forEach { notification ->
                 val unread = notification.id !in state.readOrderNotificationIds
-                Card(
-                    modifier = Modifier.fillMaxWidth().clickable {
-                        onOpenNotification(notification.id, notification.orderId)
-                    }.testTag(if (unread) UserTestTags.NOTIFICATIONS_UNREAD else "user_order_notification_read"),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (unread) PikarooOrange.copy(alpha = 0.09f) else MaterialTheme.colorScheme.surface
-                    ),
-                    shape = RoundedCornerShape(14.dp),
-                    border = androidx.compose.foundation.BorderStroke(
-                        1.dp,
-                        if (unread) PikarooOrange.copy(alpha = 0.35f) else MaterialTheme.colorScheme.outlineVariant
-                    )
+                PickarooCard(
+                    modifier = Modifier.fillMaxWidth().testTag(if (unread) UserTestTags.NOTIFICATIONS_UNREAD else "user_order_notification_read"),
+                    onClick = { onOpenNotification(notification.id, notification.orderId) }
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            if (unread) Icons.Default.CircleNotifications else Icons.Default.NotificationsNone,
-                            contentDescription = null,
-                            tint = PikarooOrange
+                            if (unread) Icons.Filled.Notifications else Icons.Outlined.Notifications,
+                            contentDescription = if (unread) stringResource(R.string.user_notification_unread) else null,
+                            tint = if (unread) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
@@ -639,28 +661,25 @@ private fun OrderNotificationsSection(
                             Text(
                                 stringResource(R.string.user_notification_order, notification.orderNumber),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontSize = 13.sp
+                                style = MaterialTheme.typography.bodyMedium
                             )
-                            notification.storeName?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
+                            notification.storeName?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
                             Text(
                                 formatNotificationTime(notification.occurredAt),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontSize = 12.sp
+                                style = MaterialTheme.typography.bodySmall
                             )
                         }
-                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
             if (state.orderNotificationsError != null) {
                 Text(state.orderNotificationsError.asString(), color = MaterialTheme.colorScheme.error)
-                TextButton(onClick = onRetry) { Text(stringResource(R.string.user_profile_retry)) }
+                LinkButton(stringResource(R.string.user_profile_retry), onRetry)
             }
             if (state.orderNotificationsNextCursor != null) {
-                TextButton(onClick = onLoadMore, enabled = !state.orderNotificationsLoadingMore) {
-                    if (state.orderNotificationsLoadingMore) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                    else Text(stringResource(R.string.user_notifications_load_more))
-                }
+                LinkButton(stringResource(R.string.user_notifications_load_more), onLoadMore, loading = state.orderNotificationsLoadingMore)
             }
         }
     }

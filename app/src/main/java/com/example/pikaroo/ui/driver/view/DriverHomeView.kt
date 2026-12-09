@@ -1,5 +1,19 @@
 package com.example.pikaroo.ui.driver.view
 
+import com.example.pikaroo.ui.theme.positive
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.Icons
+import com.example.pikaroo.common.ui.TonalButton
+import com.example.pikaroo.common.ui.SignOutDialog
+import com.example.pikaroo.common.ui.SecondaryButton
+import com.example.pikaroo.common.ui.PrimaryButton
+import com.example.pikaroo.common.ui.PickarooCard
+import com.example.pikaroo.common.ui.ListSkeleton
+import com.example.pikaroo.common.ui.LinkButton
+import com.example.pikaroo.common.ui.EmptyState
+import androidx.compose.material3.MaterialTheme
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -23,16 +37,8 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -42,14 +48,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -71,10 +74,6 @@ import com.example.pikaroo.ui.orders.model.OrderStatus
 import com.example.pikaroo.ui.orders.model.labelRes
 import com.example.pikaroo.ui.orders.view.OsmMapView
 import com.example.pikaroo.ui.orders.view.formatTime
-import com.example.pikaroo.ui.theme.PikarooBackground
-import com.example.pikaroo.ui.theme.PikarooLightOrange
-import com.example.pikaroo.ui.theme.PikarooOrange
-import com.example.pikaroo.ui.theme.PikarooTextGray
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import com.example.pikaroo.R
@@ -203,10 +202,14 @@ fun DriverHomeContent(
     onRequestPermission: () -> Unit = {},
     onSimulateChange: (Boolean) -> Unit = {}
 ) {
+    var confirmSignOut by rememberSaveable { mutableStateOf(false) }
+    if (confirmSignOut) {
+        SignOutDialog(onConfirm = { confirmSignOut = false; onLogout() }, onDismiss = { confirmSignOut = false })
+    }
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(PikarooBackground)
+            .background(MaterialTheme.colorScheme.background)
             .safeDrawingPadding(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -217,7 +220,7 @@ fun DriverHomeContent(
             item { MessageCard(message, onDismissMessage) }
         }
         state.error?.let { error ->
-            item { Text(error.asString(), color = PikarooTextGray, fontSize = 13.sp, modifier = Modifier.testTag(DriverTestTags.ERROR)) }
+            item { Text(error.asString(), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag(DriverTestTags.ERROR)) }
         }
 
         when {
@@ -226,24 +229,23 @@ fun DriverHomeContent(
             }
 
             !state.isOnline -> item {
-                Text(
-                    stringResource(R.string.driver_offline_hint),
-                    color = PikarooTextGray,
-                    modifier = Modifier.testTag(DriverTestTags.OFFLINE)
+                EmptyState(
+                    title = stringResource(R.string.driver_offline_title),
+                    message = stringResource(R.string.driver_offline_hint),
+                    modifier = Modifier.testTag(DriverTestTags.OFFLINE),
+                    icon = Icons.Outlined.CloudOff,
+                    actionLabel = stringResource(R.string.driver_go_online),
+                    onAction = { onOnlineChange(true) },
                 )
             }
 
-            state.isLoading -> item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                    CircularProgressIndicator(color = PikarooOrange)
-                }
-            }
+            state.isLoading -> item { ListSkeleton(rows = 2) }
 
             state.available.isEmpty() -> item {
-                Text(
-                    stringResource(R.string.driver_no_orders),
-                    color = PikarooTextGray,
-                    modifier = Modifier.testTag(DriverTestTags.EMPTY)
+                EmptyState(
+                    title = stringResource(R.string.driver_no_orders),
+                    message = stringResource(R.string.driver_no_orders_hint),
+                    modifier = Modifier.testTag(DriverTestTags.EMPTY),
                 )
             }
 
@@ -258,65 +260,57 @@ fun DriverHomeContent(
         }
 
         item {
-            Card(
-                modifier = Modifier.fillMaxWidth().testTag(DriverTestTags.EARNINGS),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                shape = RoundedCornerShape(16.dp)
-            ) {
+            PickarooCard(Modifier.fillMaxWidth().testTag(DriverTestTags.EARNINGS)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(stringResource(R.string.driver_history_title), fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    Text(stringResource(R.string.driver_history_total, localizedMxn(state.earningsCents / 100.0)), color = PikarooOrange, fontWeight = FontWeight.Bold)
-                    Text(stringResource(R.string.driver_history_count, state.deliveredCount), color = PikarooTextGray, fontSize = 13.sp)
+                    Text(stringResource(R.string.driver_history_title), style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.driver_history_total, localizedMxn(state.earningsCents / 100.0)), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.driver_history_count, state.deliveredCount), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
         if (state.history.isEmpty() && !state.historyLoading) {
-            item { Text(stringResource(R.string.driver_history_empty), color = PikarooTextGray, modifier = Modifier.testTag(DriverTestTags.HISTORY)) }
+            item {
+                EmptyState(
+                    title = stringResource(R.string.driver_history_empty_title),
+                    message = stringResource(R.string.driver_history_empty),
+                    modifier = Modifier.testTag(DriverTestTags.HISTORY),
+                    icon = Icons.Outlined.History,
+                )
+            }
         } else {
             items(state.history, key = { "history_${it.id}" }) { order ->
-                Card(
-                    modifier = Modifier.fillMaxWidth().testTag(DriverTestTags.HISTORY),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                PickarooCard(Modifier.fillMaxWidth().testTag(DriverTestTags.HISTORY)) {
+                    Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column {
                             Text("#${order.number}", fontWeight = FontWeight.Bold)
-                            Text(stringResource(order.status.labelRes(order.fulfilment)), color = PikarooTextGray, fontSize = 13.sp)
-                            Text(formatTime(order.createdAt).orEmpty(), color = PikarooTextGray, fontSize = 12.sp)
+                            Text(stringResource(order.status.labelRes(order.fulfilment)), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                            Text(formatTime(order.createdAt).orEmpty(), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                         }
-                        Text(localizedMxn(if (order.status == OrderStatus.DELIVERED) order.deliveryFee else 0.0), color = PikarooOrange, fontWeight = FontWeight.Bold)
+                        Text(localizedMxn(if (order.status == OrderStatus.DELIVERED) order.deliveryFee else 0.0), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                     }
                 }
             }
         }
         if (state.historyLoading) item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { CircularProgressIndicator(color = PikarooOrange) }
+            ListSkeleton(rows = 2)
         }
         state.historyError?.let { error ->
             item {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                    Text(error.asString(), color = PikarooTextGray)
-                    TextButton(onClick = onLoadMoreHistory) { Text(stringResource(R.string.driver_history_retry), color = PikarooOrange) }
+                    Text(error.asString(), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                    LinkButton(stringResource(R.string.driver_history_retry), onLoadMoreHistory)
                 }
             }
         }
         if (state.historyHasMore && state.history.isNotEmpty() && !state.historyLoading) item {
-            TextButton(onClick = onLoadMoreHistory, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.driver_history_load_more), color = PikarooOrange) }
+            LinkButton(stringResource(R.string.driver_history_load_more), onLoadMoreHistory, Modifier.fillMaxWidth())
         }
 
         item {
             Spacer(modifier = Modifier.height(8.dp))
             ModeSwitchButtons(modes = otherModes, onSwitch = onSwitchMode)
             Spacer(modifier = Modifier.height(8.dp))
-            Button(
-                onClick = onLogout,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = PikarooOrange),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Text(stringResource(R.string.common_logout), color = Color.White)
-            }
+            SecondaryButton(stringResource(R.string.common_logout), { confirmSignOut = true }, Modifier.fillMaxWidth())
         }
     }
 }
@@ -332,25 +326,23 @@ private fun Header(
     Column {
         PickarooWordmark()
         Spacer(modifier = Modifier.height(12.dp))
-        Text(stringResource(R.string.driver_mode_title), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.Black)
-        Text(displayName, fontSize = 14.sp, color = PikarooTextGray)
+        Text(stringResource(R.string.driver_mode_title), style = MaterialTheme.typography.headlineSmall)
+        Text(displayName, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(modifier = Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.driver_available), modifier = Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.Medium)
+            Text(stringResource(R.string.driver_available), modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
             Switch(
                 checked = isOnline,
                 onCheckedChange = onOnlineChange,
-                colors = SwitchDefaults.colors(checkedTrackColor = PikarooOrange),
                 modifier = Modifier.testTag(DriverTestTags.ONLINE_SWITCH)
             )
         }
         if (tracking.showSimulateToggle) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.driver_simulate_route), modifier = Modifier.weight(1f), fontSize = 13.sp, color = PikarooTextGray)
+                Text(stringResource(R.string.driver_simulate_route), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Switch(
                     checked = tracking.simulate,
                     onCheckedChange = onSimulateChange,
-                    colors = SwitchDefaults.colors(checkedTrackColor = PikarooOrange),
                     modifier = Modifier.testTag(DriverTestTags.SIMULATE_SWITCH)
                 )
             }
@@ -360,50 +352,38 @@ private fun Header(
 
 @Composable
 private fun MessageCard(message: UiText, onDismiss: () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = PikarooLightOrange)
-    ) {
+    PickarooCard(Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(message.asString(), modifier = Modifier.weight(1f).testTag(DriverTestTags.MESSAGE), fontSize = 14.sp)
-            TextButton(onClick = onDismiss, modifier = Modifier.testTag(DriverTestTags.MESSAGE_DISMISS)) {
-                Text(stringResource(R.string.driver_message_dismiss), color = PikarooOrange)
-            }
+            Text(message.asString(), modifier = Modifier.weight(1f).padding(vertical = 12.dp).testTag(DriverTestTags.MESSAGE), style = MaterialTheme.typography.bodyMedium)
+            LinkButton(stringResource(R.string.driver_message_dismiss), onDismiss, Modifier.testTag(DriverTestTags.MESSAGE_DISMISS))
         }
     }
 }
 
 @Composable
 private fun AvailableOrderCard(order: AvailableOrderDto, busy: Boolean, accepting: Boolean, onAccept: () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth().testTag(DriverTestTags.available(order.id)),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White)
-    ) {
+    PickarooCard(Modifier.fillMaxWidth().testTag(DriverTestTags.available(order.id))) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.order_number, order.number), modifier = Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text(stringResource(R.string.driver_earnings, localizedMxn(order.deliveryFee)), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = PikarooOrange)
+                Text(stringResource(R.string.order_number, order.number), modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.driver_earnings, localizedMxn(order.deliveryFee)), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             }
             Spacer(modifier = Modifier.height(8.dp))
-            Text(stringResource(R.string.driver_pickup_at), fontSize = 12.sp, color = PikarooTextGray)
-            Text("${order.shop.name} · ${order.shop.address}", fontSize = 14.sp)
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(stringResource(R.string.driver_deliver_to), fontSize = 12.sp, color = PikarooTextGray)
-            Text(order.delivery.address, fontSize = 14.sp)
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(pluralStringResource(R.plurals.driver_items_count, order.itemsCount, order.itemsCount), fontSize = 12.sp, color = PikarooTextGray)
+            Text(stringResource(R.string.driver_pickup_at), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("${order.shop.name} · ${order.shop.address}", style = MaterialTheme.typography.bodyMedium)
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(stringResource(R.string.driver_deliver_to), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(order.delivery.address, style = MaterialTheme.typography.bodyMedium)
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(pluralStringResource(R.plurals.driver_items_count, order.itemsCount, order.itemsCount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(modifier = Modifier.height(12.dp))
-            Button(
-                onClick = onAccept,
+            TonalButton(
+                stringResource(if (accepting) R.string.driver_accepting else R.string.driver_accept),
+                onAccept,
+                Modifier.fillMaxWidth().testTag(DriverTestTags.accept(order.id)),
                 enabled = !busy,
-                modifier = Modifier.fillMaxWidth().testTag(DriverTestTags.accept(order.id)),
-                colors = ButtonDefaults.buttonColors(containerColor = PikarooOrange),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Text(stringResource(if (accepting) R.string.driver_accepting else R.string.driver_accept), color = Color.White)
-            }
+                loading = accepting,
+            )
         }
     }
 }
@@ -421,11 +401,7 @@ private fun CurrentDeliveryCard(
     val shop = order.shop
     val destination = order.delivery
 
-    Card(
-        modifier = Modifier.fillMaxWidth().testTag(DriverTestTags.current(order.id)),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = PikarooLightOrange)
-    ) {
+    PickarooCard(Modifier.fillMaxWidth().testTag(DriverTestTags.current(order.id))) {
         Column {
             if (shop != null && destination?.lat != null && destination.lng != null) {
                 OsmMapView(
@@ -435,7 +411,6 @@ private fun CurrentDeliveryCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(220.dp)
-                        .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
                 )
             }
             Column(modifier = Modifier.padding(16.dp)) {
@@ -446,38 +421,34 @@ private fun CurrentDeliveryCard(
                     SharingIndicator()
                     Spacer(modifier = Modifier.height(12.dp))
                 }
-                Text(stringResource(R.string.driver_current_delivery), fontSize = 14.sp, color = PikarooTextGray)
-                Text(stringResource(R.string.order_number, order.number), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text(stringResource(order.status.labelRes(order.fulfilment)), fontSize = 14.sp, color = PikarooOrange, fontWeight = FontWeight.Medium)
+                Text(stringResource(R.string.driver_current_delivery), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.order_number, order.number), style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(order.status.labelRes(order.fulfilment)), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     stringResource(if (goingToShop) R.string.driver_go_to_shop else R.string.driver_deliver_at),
-                    fontSize = 12.sp,
-                    color = PikarooTextGray
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = if (goingToShop) shop?.let { "${it.name} · ${it.address}" }.orEmpty() else destination?.address.orEmpty(),
-                    fontSize = 15.sp
+                    style = MaterialTheme.typography.bodyLarge
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                Button(
+                PrimaryButton(
+                    text = stringResource(
+                        when {
+                            acting -> R.string.driver_saving
+                            goingToShop -> R.string.driver_picked_up_button
+                            else -> R.string.driver_delivered_button
+                        }
+                    ),
                     onClick = if (goingToShop) onPickup else onDeliver,
-                    enabled = !acting,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag(if (goingToShop) DriverTestTags.PICKUP_BUTTON else DriverTestTags.DELIVER_BUTTON),
-                    colors = ButtonDefaults.buttonColors(containerColor = PikarooOrange),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text(
-                        text = when {
-                            acting -> stringResource(R.string.driver_saving)
-                            goingToShop -> stringResource(R.string.driver_picked_up_button)
-                            else -> stringResource(R.string.driver_delivered_button)
-                        },
-                        color = Color.White
-                    )
-                }
+                    loading = acting,
+                )
             }
         }
     }
@@ -489,9 +460,9 @@ private fun SharingIndicator() {
         modifier = Modifier.testTag(DriverTestTags.TRACKING_ACTIVE),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(10.dp).background(Color(0xFF43A047), CircleShape))
+        Box(Modifier.size(10.dp).background(MaterialTheme.colorScheme.positive, CircleShape))
         Spacer(modifier = Modifier.width(8.dp))
-        Text(stringResource(R.string.driver_sharing_location), fontSize = 13.sp, color = Color(0xFF2E7D32))
+        Text(stringResource(R.string.driver_sharing_location), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.positive)
     }
 }
 
@@ -500,17 +471,14 @@ private fun LocationPermissionPrompt(onRequestPermission: () -> Unit) {
     Column {
         Text(
             stringResource(R.string.driver_location_prompt),
-            fontSize = 14.sp,
+            style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.testTag(DriverTestTags.LOCATION_PERMISSION)
         )
         Spacer(modifier = Modifier.height(8.dp))
-        Button(
-            onClick = onRequestPermission,
-            modifier = Modifier.fillMaxWidth().testTag(DriverTestTags.LOCATION_PERMISSION_BUTTON),
-            colors = ButtonDefaults.buttonColors(containerColor = PikarooOrange),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Text(stringResource(R.string.driver_allow_location), color = Color.White)
-        }
+        SecondaryButton(
+            stringResource(R.string.driver_allow_location),
+            onRequestPermission,
+            Modifier.fillMaxWidth().testTag(DriverTestTags.LOCATION_PERMISSION_BUTTON),
+        )
     }
 }

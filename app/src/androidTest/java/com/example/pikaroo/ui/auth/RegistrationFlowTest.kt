@@ -65,10 +65,17 @@ class RegistrationFlowTest {
         compose.onNodeWithTag(NavTestTags.CUSTOMER_HOME).assertDoesNotExist()
     }
 
-    @Test fun emptyFieldsShowRequiredMessage() { submit(); error("Completa todos los campos") }
-    @Test fun invalidEmailShowsMessage() { fill(targetEmail = "bad"); submit(); error("Ingresa un correo electrónico válido") }
-    @Test fun shortPasswordShowsMessage() { fill(password = "12345"); submit(); error("La contraseña debe tener al menos 10 caracteres") }
-    @Test fun mismatchedPasswordsShowMessage() { fill(confirm = "other12"); submit(); error("Las contraseñas no coinciden") }
+    private fun fieldError(tag: String, message: String) {
+        compose.waitForIdle()
+        compose.onNodeWithTag(tag).performScrollTo().assertTextContains(message)
+        assertFalse(container.sessionRepository.isLoggedIn())
+        compose.onNodeWithTag(NavTestTags.CUSTOMER_HOME).assertDoesNotExist()
+    }
+
+    @Test fun emptyFieldsShowRequiredMessage() { submit(); fieldError("register_name", "Ingresa tu nombre") }
+    @Test fun invalidEmailShowsMessage() { fill(targetEmail = "bad"); submit(); fieldError("register_email", "Ingresa un correo electrónico válido") }
+    @Test fun shortPasswordShowsMessage() { fill(password = "12345"); submit(); fieldError("register_password", "La contraseña debe tener al menos 10 caracteres") }
+    @Test fun mismatchedPasswordsShowMessage() { fill(confirm = "other12"); submit(); fieldError("register_confirm", "Las contraseñas no coinciden") }
     @Test fun duplicateEmailGetsGenericAcceptedResponse() {
         fill(targetEmail = "customer1@pickaroo.test"); submit()
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("register_verify_email").fetchSemanticsNodes().isNotEmpty() }

@@ -17,11 +17,13 @@ class PikarooApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        // osmdroid exige un user agent propio y, desde Android 10, carpetas dentro de la app.
+        // La política de OpenStreetMap pide un user agent que identifique a la app; osmdroid necesita,
+        // desde Android 10, carpetas dentro de la app.
         Configuration.getInstance().apply {
-            userAgentValue = packageName
+            userAgentValue = "Pickaroo-Android/${BuildConfig.VERSION_NAME}"
             osmdroidBasePath = File(cacheDir, "osmdroid")
-            osmdroidTileCache = File(cacheDir, "osmdroid/tiles")
+            // "tiles" a secas puede tener guardadas las imágenes de "Access blocked".
+            osmdroidTileCache = File(cacheDir, "osmdroid/tiles-v2")
         }
     }
     val locationSourceFactory: LocationSourceFactory by lazy {

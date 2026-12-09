@@ -4,27 +4,36 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import com.example.pikaroo.R
 import com.example.pikaroo.ui.orders.model.MapPoint
+import java.util.Locale
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polyline
-import java.util.Locale
-import com.example.pikaroo.R
 
 const val OSM_MAP_TAG = "osm_map"
 
@@ -70,16 +79,30 @@ fun OsmMapView(
         }
     }
 
-    AndroidView(
-        factory = { map },
-        modifier = modifier
-            .testTag(OSM_MAP_TAG)
-            .semantics { stateDescription = describe(shop, destination, driver) },
-        update = {
-            overlays.update(shop, destination, driver)
-            fitState.fitOnce(map, listOfNotNull(shop, destination, driver), key = listOf(shop, destination))
-        }
-    )
+    // osmdroid pinta los mosaicos completos: sin recortar, los del borde taparían lo que hay alrededor.
+    Box(modifier.clipToBounds()) {
+        AndroidView(
+            factory = { map },
+            modifier = Modifier
+                .matchParentSize()
+                .testTag(OSM_MAP_TAG)
+                .semantics { stateDescription = describe(shop, destination, driver) },
+            update = {
+                overlays.update(shop, destination, driver)
+                fitState.fitOnce(map, listOfNotNull(shop, destination, driver), key = listOf(shop, destination))
+            }
+        )
+        // OpenStreetMap pide que la atribución se vea sobre el mapa.
+        Text(
+            stringResource(R.string.map_attribution),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(horizontal = 6.dp, vertical = 2.dp)
+        )
+    }
 }
 
 /** Texto con las posiciones actuales; sirve a las pruebas y a los lectores de pantalla. */

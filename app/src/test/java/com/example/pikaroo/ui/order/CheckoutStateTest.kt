@@ -1,5 +1,6 @@
 package com.example.pikaroo.ui.order
 
+import com.example.pikaroo.ui.order.model.CheckoutProblem
 import com.example.pikaroo.ui.cart.model.CartItem
 import com.example.pikaroo.ui.cart.model.CartUiState
 import com.example.pikaroo.ui.order.model.DeliveryMethod
@@ -29,6 +30,21 @@ class CheckoutStateTest {
         assertFalse(state.copy(address = "   ").canReview(cart))
         assertTrue(state.copy(address = "Calle 1").canReview(cart))
         assertEquals(Money.fromMajorUnits(9.99), state.total(cart))
+    }
+
+    @Test fun firstProblemNamesWhatIsMissing() {
+        assertEquals(CheckoutProblem.METHOD, OrderState().firstProblem(cart))
+        val pickup = OrderState(DeliveryMethod.PICKUP, pickupSlotRequired = true)
+        assertEquals(CheckoutProblem.PICKUP_SLOT, pickup.firstProblem(cart))
+        assertNull(pickup.copy(pickupSlotStart = "2026-12-06T18:00:00Z").firstProblem(cart))
+        assertNull(OrderState(DeliveryMethod.PICKUP).firstProblem(cart))
+        val delivery = OrderState(DeliveryMethod.DELIVERY)
+        assertEquals(CheckoutProblem.ADDRESS, delivery.copy(address = "  ").firstProblem(cart))
+        assertNull(delivery.copy(address = "Calle 1").firstProblem(cart))
+        // A signed-in customer chooses a saved address: text alone is not enough.
+        val server = cart.copy(isServerBacked = true)
+        assertEquals(CheckoutProblem.ADDRESS, delivery.copy(address = "Calle 1").firstProblem(server))
+        assertNull(delivery.copy(addressId = "a1").firstProblem(server))
     }
 
     @Test fun changingMethodPreservesAddressAndRecalculatesTotal() {
