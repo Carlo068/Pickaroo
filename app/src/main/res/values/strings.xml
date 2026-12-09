@@ -377,6 +377,7 @@
     <string name="checkout_payment_method_title">Payment method</string>
     <string name="checkout_payment_choose_method">Choose a delivery method first</string>
     <string name="checkout_summary_title">Order summary</string>
+    <string name="checkout_browse_products">Browse products</string>
     <string name="checkout_cart_empty">Your cart is empty</string>
     <string name="checkout_subtotal_line">Subtotal: %1$s</string>
     <string name="checkout_delivery_line">Delivery: %1$s</string>

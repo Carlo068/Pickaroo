@@ -87,6 +87,11 @@ data class CartUiState(
     val isEmpty: Boolean get() = itemCount == 0
     val quoteReady: Boolean get() = !isServerBacked || (quoteId != null && unavailable.isEmpty() && quoteError == null)
 
+    /** A server-backed cart with items has no quote for [method] yet; an empty cart never requests one. */
+    fun needsQuote(method: DeliveryMethod?): Boolean = isServerBacked && !isEmpty && quoteMode != method
+    /** True only while a quote request is in flight or a quote for [method] is still missing for a non-empty cart. */
+    fun isQuotePending(method: DeliveryMethod?): Boolean = isServerBacked && (isLoading || (!isEmpty && quoteMode != method))
+
     companion object {
         val DELIVERY_FEE = Money.fromCents(299)
     }

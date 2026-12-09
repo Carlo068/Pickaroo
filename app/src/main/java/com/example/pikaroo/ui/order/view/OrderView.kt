@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -54,12 +55,18 @@ fun OrderView(
     onConfirmOrder: ((OrderState) -> Unit)? = null,
     onDeliveryMethodSelected: (DeliveryMethod) -> Unit = {},
     onOpenCart: () -> Unit = {},
+    onBrowseProducts: () -> Unit = {},
     onManageAddresses: () -> Unit = {},
     viewModel: OrderViewModel = viewModel(factory = OrderViewModel.Factory)
 ) {
     val state = viewModel.state
     LaunchedEffect(pickupSlotConflict) {
         if (pickupSlotConflict) viewModel.refreshPickupSlots(clearSelection = true)
+    }
+    // Items added after the method was chosen are quoted for PICKUP by default; re-quote for the selected method.
+    LaunchedEffect(state.method, cart.isEmpty, cart.quoteMode) {
+        val method = state.method
+        if (method != null && cart.needsQuote(method) && !cart.isLoading) onDeliveryMethodSelected(method)
     }
     var showReview by rememberSaveable { mutableStateOf(false) }
     if (showReview && state.canReview(cart)) {
@@ -267,10 +274,37 @@ fun OrderView(
         Spacer(Modifier.height(16.dp))
     }
     val summary: @Composable () -> Unit = {
-        SectionCard(highlight = true) {
+        if (cart.isEmpty) {
+            // Empty cart: centred empty state with the black "Browse products" pill.
+            SectionCard {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        stringResource(R.string.checkout_cart_empty),
+                        style = MaterialTheme.typography.headlineSmall,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.testTag("checkout_empty")
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        stringResource(R.string.cart_empty_subtitle),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(Modifier.height(24.dp))
+                    Button(
+                        onClick = onBrowseProducts,
+                        shape = PillShape,
+                        modifier = Modifier.height(48.dp).testTag("checkout_browse_products")
+                    ) { Text(stringResource(R.string.checkout_browse_products), style = MaterialTheme.typography.labelLarge) }
+                }
+            }
+        } else SectionCard(highlight = true) {
             Text(stringResource(R.string.checkout_summary_title), style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(8.dp))
-            if (cart.isEmpty) Text(stringResource(R.string.checkout_cart_empty))
             cart.items.forEach { item ->
                 Text("${item.quantity} × ${item.name} · ${localizedMxn(item.lineTotal)}", style = MaterialTheme.typography.bodyLarge)
             }
@@ -281,7 +315,7 @@ fun OrderView(
                 modifier = Modifier.testTag("checkout_total"),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold)
-            if (cart.isServerBacked && (cart.isLoading || cart.quoteMode != state.method)) {
+            if (cart.isQuotePending(state.method)) {
                 Text(stringResource(R.string.cart_loading_quote), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (cart.quoteError != null) Text(cart.quoteError, color = MaterialTheme.colorScheme.error)
@@ -333,7 +367,7 @@ fun OrderView(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = { if (!compactHeight) topRow() },
         bottomBar = {
-            if (!wide) {
+            if (!wide && !cart.isEmpty) {
                 // Sticky bottom bar with the single black primary action.
                 Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 8.dp) {
                     Box(Modifier.fillMaxWidth().padding(16.dp)) { reviewButton() }

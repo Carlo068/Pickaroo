@@ -38,4 +38,20 @@ class CheckoutStateTest {
         assertEquals(Money.fromMajorUnits(7.0), pickup.total(cart))
         assertEquals(Money.fromMajorUnits(9.99), pickup.copy(method = DeliveryMethod.DELIVERY).total(cart))
     }
+
+    @Test fun emptyServerCartNeverShowsPendingQuote() {
+        val empty = CartUiState(isServerBacked = true)
+        assertFalse(empty.isQuotePending(DeliveryMethod.PICKUP))
+        assertFalse(empty.needsQuote(DeliveryMethod.DELIVERY))
+        assertTrue(empty.copy(isLoading = true).isQuotePending(DeliveryMethod.PICKUP))
+    }
+
+    @Test fun serverCartWithItemsIsPendingUntilQuoteMatchesMethod() {
+        val server = cart.copy(isServerBacked = true, serverItemCount = 2, quoteMode = DeliveryMethod.PICKUP)
+        assertFalse(server.isQuotePending(DeliveryMethod.PICKUP))
+        assertTrue(server.isQuotePending(DeliveryMethod.DELIVERY))
+        assertTrue(server.needsQuote(DeliveryMethod.DELIVERY))
+        assertFalse(server.needsQuote(DeliveryMethod.PICKUP))
+        assertFalse(cart.isQuotePending(DeliveryMethod.DELIVERY))
+    }
 }
