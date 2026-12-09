@@ -644,11 +644,7 @@ private fun OrderNotificationsSection(
                 val unread = notification.id !in state.readOrderNotificationIds
                 PickarooCard(
                     modifier = Modifier.fillMaxWidth().testTag(if (unread) UserTestTags.NOTIFICATIONS_UNREAD else "user_order_notification_read"),
-                    onClick = { onOpenNotification(notification.id, notification.orderId) },
-                    border = BorderStroke(
-                        1.dp,
-                        if (unread) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-                    )
+                    onClick = { onOpenNotification(notification.id, notification.orderId) }
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -656,7 +652,7 @@ private fun OrderNotificationsSection(
                     ) {
                         Icon(
                             if (unread) Icons.Filled.Notifications else Icons.Outlined.Notifications,
-                            contentDescription = null,
+                            contentDescription = if (unread) stringResource(R.string.user_notification_unread) else null,
                             tint = if (unread) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(Modifier.width(12.dp))

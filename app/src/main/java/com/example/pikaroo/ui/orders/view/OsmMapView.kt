@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.testTag
@@ -72,7 +73,9 @@ fun OsmMapView(
 
     AndroidView(
         factory = { map },
+        // osmdroid pinta los mosaicos completos: sin recortar, los del borde taparían lo que hay alrededor.
         modifier = modifier
+            .clipToBounds()
             .testTag(OSM_MAP_TAG)
             .semantics { stateDescription = describe(shop, destination, driver) },
         update = {

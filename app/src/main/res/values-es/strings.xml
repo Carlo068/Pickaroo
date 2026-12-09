@@ -112,7 +112,7 @@
     <string name="shop_action_ready">Marcar como listo</string>
     <string name="shop_confirm_pickup">Confirmar recogida</string>
     <string name="shop_confirm_pickup_message">¿El cliente ya recibió el pedido #%1$s?</string>
-    <string name="shop_confirm">Confirmar</string>
+    <string name="shop_confirm">Marcar como recogido</string>
     <string name="shop_error_changed">El pedido cambió. Actualiza la lista antes de continuar.</string>
     <string name="shop_error_update">No pudimos actualizar el pedido. Inténtalo de nuevo.</string>
     <string name="shop_error_forbidden">Esta cuenta no puede ver los pedidos de esta tienda. Inicia sesión con otra.</string>
@@ -548,4 +548,5 @@
     <string name="shop_orders_empty_hint">Aquí verás los pedidos nuevos de esta sucursal.</string>
     <string name="shop_selection_required">Elige una tienda para continuar.</string>
     <string name="shop_picker_empty_title">No hay tiendas disponibles</string>
+    <string name="user_notification_unread">Sin leer</string>
 </resources>

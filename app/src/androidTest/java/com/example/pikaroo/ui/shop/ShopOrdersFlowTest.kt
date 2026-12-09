@@ -63,7 +63,7 @@ class ShopOrdersFlowTest {
         compose.onNodeWithText("Volver").performClick()
         compose.onNodeWithTag(ShopTestTags.order("order_1001", OrderStatus.READY)).assertExists()
         compose.onNodeWithTag(ShopTestTags.advance("order_1001")).performScrollTo().performClick()
-        compose.onNodeWithText("Confirmar", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("Marcar como recogido", useUnmergedTree = true).performClick()
         compose.waitUntil(10_000) {
             runBlocking { container.shopOrdersRepository.orders().first { it.id == "order_1001" }.status == OrderStatus.PICKED_UP }
         }

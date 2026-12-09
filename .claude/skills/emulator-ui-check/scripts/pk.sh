@@ -15,7 +15,7 @@ PK_HERE="$(cd "$(dirname "$PK_SOURCE")" && pwd)"
 . "$PK_HERE/../../../scripts/android-env.sh"
 ADB="${ADB:-$(pickaroo_adb 2>/dev/null || true)}"
 PYTHON="${PYTHON:-$(command -v python3 || command -v python || true)}"
-PK=com.example.pikaroo
+PK="${PK:-com.example.pikaroo}"
 SHOTS="${SHOTS:-${TMPDIR:-/tmp}/pickaroo-shots}"
 mkdir -p "$SHOTS"
 
@@ -55,7 +55,7 @@ pk_tap_text() {   # pk_tap_text TEXT [seconds=40]: wait for it, then tap its cen
 
 pk_launch() {   # restart the app keeping its data (session, onboarding) and wait for the first screen
   "$ADB" shell am force-stop "$PK"
-  "$ADB" shell am start -n "$PK/.MainActivity" >/dev/null
+  "$ADB" shell am start -n "$PK/com.example.pikaroo.MainActivity" >/dev/null
   pk_wait_text "" 60
 }
 pk_fresh() {    # wipe data (logged out, onboarding shown) and start
@@ -63,10 +63,10 @@ pk_fresh() {    # wipe data (logged out, onboarding shown) and start
   pk_launch
 }
 pk_skip_onboarding() {   # from onboarding to the login screen
-  pk_tap_text "Saltar" && pk_wait_text "Iniciar Sesión" 40
+  pk_tap_text "Saltar" && pk_wait_text "Iniciar sesión" 40
 }
 pk_login() {    # pk_login USER PASSWORD (login screen showing)
-  pk_wait_text "Iniciar Sesión" 20 || return 1
+  pk_wait_text "Iniciar sesión" 20 || return 1
   pk_tap 545 1029; sleep 1; pk_text "$1"      # the fields keep the same place on every phone size used here
   pk_tap 545 1301; sleep 1; pk_text "$2"
   "$ADB" shell input keyevent 111; sleep 1    # hide the keyboard
