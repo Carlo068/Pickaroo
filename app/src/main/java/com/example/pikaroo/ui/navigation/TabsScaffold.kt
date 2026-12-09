@@ -155,7 +155,8 @@ fun TabsScaffold(
                     onDeliveryMethodSelected = cartViewModel::refresh,
                     onManageAddresses = { nestedNavController.navigate(AppRoute.AddressBook.route) { launchSingleTop = true } },
                     cartItemCount = cartState.itemCount,
-                    onOpenCart = openCart
+                    onOpenCart = openCart,
+                    onBrowseProducts = { nestedNavController.navigateToTab(AppRoute.Products.route) }
                 )
             }
 
