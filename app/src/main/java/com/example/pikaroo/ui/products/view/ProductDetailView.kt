@@ -42,6 +42,7 @@ import com.example.pikaroo.R
 import com.example.pikaroo.common.ui.EmptyState
 import com.example.pikaroo.common.ui.ErrorState
 import com.example.pikaroo.common.ui.LoadingState
+import com.example.pikaroo.common.formatting.localizedMxn
 import com.example.pikaroo.ui.cart.model.ComboDto
 import com.example.pikaroo.ui.products.model.isAvailableForPurchase
 import com.example.pikaroo.ui.products.model.Product
@@ -169,10 +170,10 @@ fun ProductDetailContent(
             Text(product.category, style = MaterialTheme.typography.bodySmall, color = PikarooTextGray)
             Spacer(Modifier.height(16.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(formatMxn(product.price), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                Text(localizedMxn(product.price), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
                     color = PikarooOrange, modifier = Modifier.testTag(ProductDetailTestTags.PRICE))
                 if (product.activeDiscountPercent > 0.0 && (product.originalPrice ?: product.price) > product.price) {
-                    Text(formatMxn(requireNotNull(product.originalPrice)), color = PikarooTextGray,
+                    Text(localizedMxn(requireNotNull(product.originalPrice)), color = PikarooTextGray,
                         textDecoration = TextDecoration.LineThrough, style = MaterialTheme.typography.bodyMedium)
                     Surface(color = PikarooOrange, shape = RoundedCornerShape(12.dp)) {
                         Text(stringResource(R.string.product_detail_discount, product.activeDiscountPercent.toInt()),
@@ -233,11 +234,11 @@ private fun BundleDetailContent(
             Text(bundle.shopName, style = MaterialTheme.typography.bodyMedium, color = PikarooTextGray)
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(formatMxn(bundle.price), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                Text(localizedMxn(bundle.price), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
                     color = PikarooOrange, modifier = Modifier.testTag(ProductDetailTestTags.PRICE))
                 bundle.savings?.takeIf { it.cents > 0 }?.let { saved ->
                     Surface(color = PikarooOrange, shape = RoundedCornerShape(12.dp)) {
-                        Text(stringResource(R.string.product_detail_bundle_savings, formatMxn(saved)),
+                        Text(stringResource(R.string.product_detail_bundle_savings, localizedMxn(saved)),
                             color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp).testTag(ProductDetailTestTags.SAVINGS))
                     }

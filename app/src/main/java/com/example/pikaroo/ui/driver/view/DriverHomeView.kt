@@ -58,7 +58,7 @@ import com.example.pikaroo.BuildConfig
 import com.example.pikaroo.appContainer
 import com.example.pikaroo.ui.auth.model.RoleMode
 import com.example.pikaroo.ui.auth.view.ModeSwitchButtons
-import com.example.pikaroo.ui.cart.model.formatPrice
+import com.example.pikaroo.common.formatting.localizedMxn
 import com.example.pikaroo.ui.driver.location.DeliveryTrackingService
 import com.example.pikaroo.ui.driver.location.LocationMode
 import com.example.pikaroo.ui.driver.location.toMapPoint
@@ -265,7 +265,7 @@ fun DriverHomeContent(
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(R.string.driver_history_title), fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    Text(stringResource(R.string.driver_history_total, formatPrice(state.earningsCents / 100.0)), color = PikarooOrange, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.driver_history_total, localizedMxn(state.earningsCents / 100.0)), color = PikarooOrange, fontWeight = FontWeight.Bold)
                     Text(stringResource(R.string.driver_history_count, state.deliveredCount), color = PikarooTextGray, fontSize = 13.sp)
                 }
             }
@@ -285,7 +285,7 @@ fun DriverHomeContent(
                             Text(stringResource(order.status.labelRes(order.fulfilment)), color = PikarooTextGray, fontSize = 13.sp)
                             Text(formatTime(order.createdAt).orEmpty(), color = PikarooTextGray, fontSize = 12.sp)
                         }
-                        Text(formatPrice(if (order.status == OrderStatus.DELIVERED) order.deliveryFee else 0.0), color = PikarooOrange, fontWeight = FontWeight.Bold)
+                        Text(localizedMxn(if (order.status == OrderStatus.DELIVERED) order.deliveryFee else 0.0), color = PikarooOrange, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -384,7 +384,7 @@ private fun AvailableOrderCard(order: AvailableOrderDto, busy: Boolean, acceptin
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.order_number, order.number), modifier = Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text(stringResource(R.string.driver_earnings, formatPrice(order.deliveryFee)), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = PikarooOrange)
+                Text(stringResource(R.string.driver_earnings, localizedMxn(order.deliveryFee)), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = PikarooOrange)
             }
             Spacer(modifier = Modifier.height(8.dp))
             Text(stringResource(R.string.driver_pickup_at), fontSize = 12.sp, color = PikarooTextGray)

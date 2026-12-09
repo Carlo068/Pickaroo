@@ -22,7 +22,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.pikaroo.ui.cart.model.formatPrice
+import com.example.pikaroo.common.formatting.localizedMxn
 import com.example.pikaroo.ui.orders.model.Fulfilment
 import com.example.pikaroo.ui.orders.model.labelRes
 import com.example.pikaroo.ui.orders.qr.encodeOrderQr
@@ -107,13 +107,13 @@ fun ReceiptContent(
                 }
                 item { HorizontalDivider(); Text(stringResource(R.string.receipt_products), fontWeight = FontWeight.Bold) }
                 items(order.items) { line ->
-                    Text("${line.quantity} × ${line.name} · ${formatPrice(line.lineTotal)}")
+                    Text("${line.quantity} × ${line.name} · ${localizedMxn(line.lineTotal)}")
                 }
                 item {
                     HorizontalDivider()
-                    Text(stringResource(R.string.checkout_subtotal_line, formatPrice(order.subtotal)))
-                    Text(stringResource(R.string.checkout_delivery_line, formatPrice(order.deliveryFee)))
-                    Text(stringResource(R.string.checkout_total_line, formatPrice(order.total)), Modifier.testTag("receipt_total"),
+                    Text(stringResource(R.string.checkout_subtotal_line, localizedMxn(order.subtotal)))
+                    Text(stringResource(R.string.checkout_delivery_line, localizedMxn(order.deliveryFee)))
+                    Text(stringResource(R.string.checkout_total_line, localizedMxn(order.total)), Modifier.testTag("receipt_total"),
                         style = MaterialTheme.typography.headlineSmall)
                     TextButton(onClick = { onTracking(order.id) }) { Text(stringResource(R.string.receipt_track)) }
                     if (canCancel && !state.cancelBlocked && order.status == com.example.pikaroo.ui.orders.model.OrderStatus.PLACED) {

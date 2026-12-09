@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.pikaroo.ui.cart.model.CartItem
 import com.example.pikaroo.ui.cart.model.CartUiState
-import com.example.pikaroo.ui.cart.model.formatPrice
+import com.example.pikaroo.common.formatting.localizedMxn
 import com.example.pikaroo.ui.cart.viewmodel.CartViewModel
 import com.example.pikaroo.ui.products.view.ProductImage
 import com.example.pikaroo.ui.theme.PikarooBackground
@@ -230,7 +230,7 @@ private fun CartItemRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = formatPrice(item.price),
+                    text = localizedMxn(item.price),
                     fontSize = 13.sp,
                     color = if (item.hasDiscount) PikarooOrange else PikarooTextGray,
                 )
@@ -238,7 +238,7 @@ private fun CartItemRow(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         item.originalPrice?.let { originalPrice ->
                             Text(
-                                text = formatPrice(originalPrice),
+                                text = localizedMxn(originalPrice),
                                 fontSize = 12.sp,
                                 color = PikarooTextGray,
                                 textDecoration = TextDecoration.LineThrough,
@@ -271,7 +271,7 @@ private fun CartItemRow(
                     )
                 }
                 Text(
-                    text = formatPrice(item.lineTotal),
+                    text = localizedMxn(item.lineTotal),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.Black
@@ -353,19 +353,19 @@ private fun CartSummary(state: CartUiState, onCheckout: () -> Unit) {
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
-            SummaryRow(stringResource(R.string.cart_subtotal), formatPrice(state.subtotal), CartTestTags.SUBTOTAL)
+            SummaryRow(stringResource(R.string.cart_subtotal), localizedMxn(state.subtotal), CartTestTags.SUBTOTAL)
             if (state.discountTotal > com.example.pikaroo.common.money.Money.ZERO) {
                 Spacer(modifier = Modifier.height(8.dp))
                 SummaryRow(
                     stringResource(R.string.cart_discount_total),
-                    "−${formatPrice(state.discountTotal)}",
+                    "−${localizedMxn(state.discountTotal)}",
                     CartTestTags.DISCOUNT_TOTAL,
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
-            SummaryRow(stringResource(R.string.cart_delivery_fee), formatPrice(state.deliveryFee), CartTestTags.DELIVERY_FEE)
+            SummaryRow(stringResource(R.string.cart_delivery_fee), localizedMxn(state.deliveryFee), CartTestTags.DELIVERY_FEE)
             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = Color(0xFFF0F0F0))
-            SummaryRow(stringResource(R.string.cart_total), formatPrice(state.total), CartTestTags.TOTAL, emphasized = true)
+            SummaryRow(stringResource(R.string.cart_total), localizedMxn(state.total), CartTestTags.TOTAL, emphasized = true)
             Spacer(modifier = Modifier.height(16.dp))
             Button(
                 onClick = onCheckout,

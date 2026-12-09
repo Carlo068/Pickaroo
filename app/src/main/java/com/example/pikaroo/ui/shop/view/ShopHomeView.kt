@@ -17,7 +17,7 @@ import com.example.pikaroo.ui.auth.view.ModeSwitchButtons
 import androidx.compose.ui.res.stringResource
 import com.example.pikaroo.R
 import com.example.pikaroo.common.text.asString
-import com.example.pikaroo.ui.cart.model.formatPrice
+import com.example.pikaroo.common.formatting.localizedMxn
 import com.example.pikaroo.ui.orders.model.*
 import com.example.pikaroo.ui.shop.model.nextShopStatus
 import com.example.pikaroo.ui.shop.viewmodel.ShopOrdersState
@@ -94,7 +94,7 @@ fun ShopOrdersContent(
                                 Text(stringResource(order.status.labelRes(order.fulfilment)))
                                 order.items.forEach { Text("${it.quantity} × ${it.name}") }
                                 order.delivery?.let { Text(it.address) }
-                                Text(stringResource(R.string.shop_order_total, formatPrice(order.total)))
+                                Text(stringResource(R.string.shop_order_total, localizedMxn(order.total)))
                                 nextShopStatus(order.status, order.fulfilment)?.let { next ->
                                     Button(
                                         onClick = { if (next == OrderStatus.PICKED_UP) confirmPickup = order else onAdvance(order) },

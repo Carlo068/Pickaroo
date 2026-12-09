@@ -1,19 +1,13 @@
 package com.example.pikaroo.ui.orders.view
 
-import java.text.SimpleDateFormat
+import androidx.compose.runtime.Composable
+import com.example.pikaroo.common.formatting.localizedDateTime
 import java.util.Locale
-import java.util.TimeZone
 
-/** "2026-10-20T14:10:00Z" -> "dd/MM HH:mm" en la hora del teléfono; null si no se puede leer. */
-fun formatTime(iso: String?): String? {
-    if (iso == null) return null
-    return try {
-        val parser = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply {
-            timeZone = TimeZone.getTimeZone("UTC")
-        }
-        val date = parser.parse(iso) ?: return null
-        SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()).format(date)
-    } catch (_: Exception) {
-        null
-    }
-}
+/** Formats server timestamps with the selected app language and the device's local time zone. */
+@Composable
+fun formatTime(iso: String?): String? = localizedDateTime(iso)
+
+/** Pure overload for focused formatting tests and non-Compose callers. */
+fun formatTime(iso: String?, locale: Locale, timeZoneId: String? = null): String? =
+    com.example.pikaroo.common.formatting.formatLocalizedDateTime(iso, locale, timeZoneId)

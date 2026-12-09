@@ -50,7 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.pikaroo.ui.cart.model.formatPrice
+import com.example.pikaroo.common.formatting.localizedMxn
 import com.example.pikaroo.ui.orders.model.Fulfilment
 import com.example.pikaroo.ui.orders.model.OrderDto
 import com.example.pikaroo.ui.orders.model.labelRes
@@ -202,7 +202,7 @@ private fun OrderRow(order: OrderDto, onClick: () -> Unit) {
                     color = PikarooOrange
                 )
             }
-            Text(formatPrice(order.total), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(localizedMxn(order.total), fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
