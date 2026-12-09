@@ -549,4 +549,5 @@
     <string name="shop_selection_required">Choose a shop to continue.</string>
     <string name="shop_picker_empty_title">No shops available</string>
     <string name="user_notification_unread">Unread</string>
+    <string name="map_attribution">© OpenStreetMap contributors</string>
 </resources>

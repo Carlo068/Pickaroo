@@ -549,4 +549,5 @@
     <string name="shop_selection_required">Elige una tienda para continuar.</string>
     <string name="shop_picker_empty_title">No hay tiendas disponibles</string>
     <string name="user_notification_unread">Sin leer</string>
+    <string name="map_attribution">© Colaboradores de OpenStreetMap</string>
 </resources>
