@@ -1,5 +1,11 @@
 package com.example.pikaroo.ui.home.view
 
+import com.example.pikaroo.ui.products.view.AddToCartButton
+import com.example.pikaroo.common.ui.SearchField
+import com.example.pikaroo.common.ui.ProductGridSkeleton
+import com.example.pikaroo.common.ui.LinkButton
+import com.example.pikaroo.common.ui.ConfirmDialog
+import com.example.pikaroo.common.ui.CardStripSkeleton
 import androidx.compose.foundation.BorderStroke
 import com.example.pikaroo.ui.products.model.ALL_CATEGORIES
 import com.example.pikaroo.ui.products.model.FAVORITES_CATEGORY
@@ -13,23 +19,18 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.pikaroo.ui.cart.view.CartIconButton
 import com.example.pikaroo.ui.products.model.Product
@@ -45,13 +46,10 @@ import com.example.pikaroo.ui.products.view.DiscountBadge
 import androidx.compose.ui.draw.clip
 import com.example.pikaroo.ui.products.view.ProductFavoriteButton
 import com.example.pikaroo.ui.products.view.CatalogStoreSelector
-import com.example.pikaroo.ui.theme.PillShape
-import com.example.pikaroo.ui.theme.PikarooTextGray
 import androidx.compose.ui.res.stringResource
 import com.example.pikaroo.R
 import com.example.pikaroo.common.ui.EmptyState
 import com.example.pikaroo.common.ui.ErrorState
-import com.example.pikaroo.common.ui.LoadingState
 import com.example.pikaroo.common.ui.PickarooWordmark
 
 @Composable
@@ -113,31 +111,10 @@ fun HomeView(
         ) {
             PickarooWordmark()
             Spacer(modifier = Modifier.width(8.dp))
-            OutlinedTextField(
+            SearchField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it; viewModel.searchProducts(it) },
                 modifier = Modifier.weight(1f),
-                placeholder = {
-                    Text(
-                        text = stringResource(R.string.home_search_placeholder),
-                        maxLines = 1
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                },
-                singleLine = true,
-                shape = PillShape,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = Color.Transparent
-                )
             )
 
             Spacer(modifier = Modifier.width(8.dp))
@@ -175,9 +152,7 @@ fun HomeView(
                             Card(modifier = Modifier.width(340.dp), shape = MaterialTheme.shapes.medium, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                                 Column {
                                     ProductImage(imageUrl = banner.imageUrl, contentDescription = banner.imageAlt, modifier = Modifier.fillMaxWidth().aspectRatio(3.3f))
-                                    TextButton(onClick = { onOpenBanner(banner) }, modifier = Modifier.align(Alignment.End).padding(end = 8.dp)) {
-                                        Text(banner.actionLabel, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
-                                    }
+                                    LinkButton(banner.actionLabel, { onOpenBanner(banner) }, Modifier.align(Alignment.End).padding(end = 8.dp))
                                 }
                             }
                         }
@@ -203,8 +178,7 @@ fun HomeView(
                 val portfoliosLoading = state.portfoliosLoading || (state.isLoading && state.portfolios.isEmpty())
                 val portfoliosError = state.portfoliosError ?: state.error
                 when {
-                    portfoliosLoading && state.portfolios.isEmpty() -> LoadingState(
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp),
+                    portfoliosLoading && state.portfolios.isEmpty() -> CardStripSkeleton(
                         message = stringResource(R.string.home_portfolios_loading),
                     )
                     portfoliosError != null && state.portfolios.isEmpty() -> ErrorState(
@@ -214,7 +188,9 @@ fun HomeView(
                     state.portfolios.isEmpty() -> EmptyState(
                         title = stringResource(R.string.home_portfolios_empty_title),
                         message = stringResource(R.string.home_portfolios_empty),
-                        modifier = Modifier.padding(vertical = 12.dp),
+                        actionLabel = stringResource(R.string.home_products_retry),
+                        onAction = viewModel::retryPortfolios,
+                        primaryAction = false,
                     )
                     else -> LazyRow(
                         modifier = Modifier.fillMaxWidth(),
@@ -238,8 +214,7 @@ fun HomeView(
 
             item(span = { GridItemSpan(maxLineSpan) }) {
                 when {
-                    state.isLoading && categories.isEmpty() -> LoadingState(
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp),
+                    state.isLoading && categories.isEmpty() -> CardStripSkeleton(
                         message = stringResource(R.string.home_categories_loading),
                     )
                     state.error != null && categories.isEmpty() -> ErrorState(
@@ -249,7 +224,9 @@ fun HomeView(
                     categories.isEmpty() -> EmptyState(
                         title = stringResource(R.string.home_categories_empty_title),
                         message = stringResource(R.string.home_categories_empty_message),
-                        modifier = Modifier.padding(vertical = 12.dp),
+                        actionLabel = stringResource(R.string.home_products_retry),
+                        onAction = viewModel::retry,
+                        primaryAction = false,
                     )
                     else -> {
                         // Each row spans the grid so category cards retain readable widths.
@@ -285,10 +262,7 @@ fun HomeView(
             when {
                 state.isLoading -> {
                     item(span = { GridItemSpan(maxLineSpan) }) {
-                        LoadingState(
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp),
-                            message = stringResource(R.string.home_products_loading),
-                        )
+                        ProductGridSkeleton(message = stringResource(R.string.home_products_loading))
                     }
                 }
 
@@ -304,7 +278,7 @@ fun HomeView(
 
                 query.isNotEmpty() && state.isSearching -> {
                     item(span = { GridItemSpan(maxLineSpan) }) {
-                        LoadingState(modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp))
+                        ProductGridSkeleton(message = stringResource(R.string.home_products_loading))
                     }
                 }
 
@@ -320,7 +294,9 @@ fun HomeView(
                             title = stringResource(if (query.isEmpty()) R.string.home_products_empty else R.string.home_products_no_results),
                             message = stringResource(if (query.isEmpty()) R.string.home_products_empty_hint else R.string.home_products_no_results_hint),
                             search = query.isNotEmpty(),
-                            modifier = Modifier.padding(vertical = 24.dp),
+                            actionLabel = stringResource(if (query.isEmpty()) R.string.home_products_retry else R.string.common_clear_search),
+                            onAction = if (query.isEmpty()) viewModel::retry else { -> searchQuery = ""; viewModel.searchProducts("") },
+                            primaryAction = false,
                         )
                     }
                 }
@@ -360,23 +336,18 @@ fun HomeView(
         }
 
         if (confirmStoreChange) {
-            AlertDialog(
-                onDismissRequest = { confirmStoreChange = false; pendingStoreId = null },
-                title = { Text(stringResource(R.string.shop_picker_change_cart_title)) },
-                text = { Text(stringResource(R.string.shop_picker_change_cart_message)) },
-                confirmButton = {
-                    TextButton(onClick = {
-                        onClearCart()
-                        pendingStoreId?.let(viewModel::selectStore)
-                        pendingStoreId = null
-                        confirmStoreChange = false
-                    }) { Text(stringResource(R.string.shop_picker_change_cart_confirm)) }
+            ConfirmDialog(
+                title = stringResource(R.string.shop_picker_change_cart_title),
+                message = stringResource(R.string.shop_picker_change_cart_message),
+                confirmLabel = stringResource(R.string.shop_picker_change_cart_confirm),
+                onConfirm = {
+                    onClearCart()
+                    pendingStoreId?.let(viewModel::selectStore)
+                    pendingStoreId = null
+                    confirmStoreChange = false
                 },
-                dismissButton = {
-                    TextButton(onClick = { confirmStoreChange = false; pendingStoreId = null }) {
-                        Text(stringResource(R.string.shop_picker_close))
-                    }
-                },
+                onDismiss = { confirmStoreChange = false; pendingStoreId = null },
+                dismissLabel = stringResource(R.string.shop_picker_keep_cart),
             )
         }
     }
@@ -401,9 +372,7 @@ private fun HomeSectionHeader(
         )
 
         if (action != null) {
-            TextButton(onClick = onClick) {
-                Text(text = action, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
-            }
+            LinkButton(action, onClick)
         }
     }
 }
@@ -419,15 +388,16 @@ internal fun HomeCatalogGroupsSection(
     Column {
         HomeSectionHeader(title = stringResource(R.string.home_catalog_groups))
         when {
-            isLoading && groups.isEmpty() -> LoadingState(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp),
+            isLoading && groups.isEmpty() -> CardStripSkeleton(
                 message = stringResource(R.string.home_catalog_groups_loading),
             )
             error != null && groups.isEmpty() -> ErrorState(error, onRetry)
             groups.isEmpty() -> EmptyState(
                 title = stringResource(R.string.home_catalog_groups_empty_title),
                 message = stringResource(R.string.home_catalog_groups_empty_message),
-                modifier = Modifier.padding(vertical = 12.dp),
+                actionLabel = stringResource(R.string.home_products_retry),
+                onAction = onRetry,
+                primaryAction = false,
             )
             else -> LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -572,7 +542,6 @@ private fun HomeProductCard(
     onAdd: () -> Unit,
     onOpen: () -> Unit,
 ) {
-    val outOfStock = !com.example.pikaroo.ui.products.model.isAvailableForPurchase(product.stock)
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -592,7 +561,7 @@ private fun HomeProductCard(
                     productName = product.name,
                     isFavorite = isFavorite,
                     onClick = onToggleFavorite,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
+                    modifier = Modifier.align(Alignment.TopEnd)
                 )
                 if (product.activeDiscountPercent > 0.0) {
                     DiscountBadge(
@@ -663,27 +632,7 @@ private fun HomeProductCard(
                         }
                     }
 
-                    IconButton(
-                        onClick = onAdd,
-                        enabled = !outOfStock,
-                        modifier = Modifier
-                            .size(40.dp)
-                            .background(
-                                if (outOfStock) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.primary,
-                                PillShape
-                            )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = when {
-                                product.stock == null -> stringResource(R.string.product_availability_unconfirmed_named, product.name)
-                                outOfStock -> stringResource(R.string.product_out_of_stock_named, product.name)
-                                else -> stringResource(R.string.product_add_description, product.name)
-                            },
-                            tint = if (outOfStock) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                    AddToCartButton(product, onAdd)
                 }
             }
         }

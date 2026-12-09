@@ -76,7 +76,7 @@ class ReceiptViewModelTest {
         model.load()
         assertNotNull(model.state.value.order)
         repository.saved = emptyList()
-        assertEquals(UiText.Res(R.string.orders_empty), ReceiptViewModel(null, repository).state.value.error)
+        assertEquals(UiText.Res(R.string.orders_empty_title), ReceiptViewModel(null, repository).state.value.error)
     }
 
     @Test fun `pending order cancellation updates the saved receipt`() = runTest {

@@ -1,5 +1,7 @@
 package com.example.pikaroo.ui.user.viewmodel
 
+import com.example.pikaroo.ui.auth.data.PasswordRecoveryRules
+import com.example.pikaroo.ui.user.model.AccountField
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -207,32 +209,60 @@ class UserViewModel(
         state = state.copy(showLanguageDialog = false)
     }
 
-    fun openProfileDialog() { state = state.copy(showProfileDialog = true, error = null, profileEditError = null, profileSaved = false,
+    fun openProfileDialog() { state = state.copy(showProfileDialog = true, error = null, profileSaved = false, dialogError = null, fieldErrors = emptyMap(),
         nameInput = state.profile?.user?.name.orEmpty()) }
-    fun dismissProfileDialog() { state = state.copy(showProfileDialog = false, profileEditError = null) }
-    fun setNameInput(value: String) { state = state.copy(nameInput = value, profileEditError = null) }
-    fun openEmailDialog() { state = state.copy(showEmailDialog = true, emailInput = state.profile?.user?.email.orEmpty(), error = null, emailChangeRequested = false) }
-    fun dismissEmailDialog() { state = state.copy(showEmailDialog = false) }
-    fun setEmailInput(value: String) { state = state.copy(emailInput = value) }
-    fun openPasswordDialog() { state = state.copy(showPasswordDialog = true, error = null) }
-    fun dismissPasswordDialog() { state = state.copy(showPasswordDialog = false, currentPassword = "", newPassword = "") }
-    fun setCurrentPassword(value: String) { state = state.copy(currentPassword = value.take(1024)) }
-    fun setNewPassword(value: String) { state = state.copy(newPassword = value.take(1024)) }
+    fun dismissProfileDialog() { if (!state.isSavingProfile) state = state.copy(showProfileDialog = false) }
+    fun setNameInput(value: String) { state = edited(AccountField.NAME).copy(nameInput = value) }
+    fun openEmailDialog() { state = state.copy(showEmailDialog = true, emailInput = state.profile?.user?.email.orEmpty(), error = null, emailChangeRequested = false, dialogError = null, fieldErrors = emptyMap()) }
+    fun dismissEmailDialog() { if (!state.isSavingEmail) state = state.copy(showEmailDialog = false) }
+    fun setEmailInput(value: String) { state = edited(AccountField.EMAIL).copy(emailInput = value) }
+    fun openPasswordDialog() { state = state.copy(showPasswordDialog = true, error = null, dialogError = null, fieldErrors = emptyMap()) }
+    fun dismissPasswordDialog() { if (!state.isSavingPassword) state = state.copy(showPasswordDialog = false, currentPassword = "", newPassword = "") }
+    fun setCurrentPassword(value: String) { state = edited(AccountField.CURRENT_PASSWORD).copy(currentPassword = value.take(1024)) }
+    fun setNewPassword(value: String) { state = edited(AccountField.NEW_PASSWORD).copy(newPassword = value.take(1024)) }
+
+    private fun edited(field: AccountField) = state.copy(fieldErrors = state.fieldErrors - field, dialogError = null)
+
+    /** Runs when a field loses focus. An empty one is only reported when the dialog is saved. */
+    fun validateField(field: AccountField) {
+        val isBlank = when (field) {
+            AccountField.NAME -> state.nameInput.isBlank()
+            AccountField.EMAIL -> state.emailInput.isBlank()
+            AccountField.CURRENT_PASSWORD -> state.currentPassword.isEmpty()
+            AccountField.NEW_PASSWORD -> state.newPassword.isEmpty()
+        }
+        val error = errorFor(field)
+        if (!isBlank && error != null) state = state.copy(fieldErrors = state.fieldErrors + (field to error))
+    }
+
+    private fun errorFor(field: AccountField): UiText? = when (field) {
+        AccountField.NAME -> R.string.user_profile_error_name.takeUnless { state.nameInput.trim().length in 2..120 }
+        AccountField.EMAIL -> R.string.register_error_email.takeUnless { PasswordRecoveryRules.isValidEmail(state.emailInput) }
+        AccountField.CURRENT_PASSWORD -> R.string.user_current_password_required.takeIf { state.currentPassword.isEmpty() }
+        AccountField.NEW_PASSWORD -> R.string.register_error_password_short.takeUnless { PasswordRecoveryRules.isValidPassword(state.newPassword) }
+    }?.let { UiText.Res(it) }
+
+    /** Reports every invalid field and returns true when the save must not go on. */
+    private fun isBlocked(vararg fields: AccountField): Boolean {
+        val errors = fields.mapNotNull { field -> errorFor(field)?.let { field to it } }.toMap()
+        if (errors.isEmpty()) return false
+        state = state.copy(fieldErrors = errors, blockedSaves = state.blockedSaves + 1)
+        return true
+    }
 
     fun saveProfile() {
         val name = state.nameInput.trim()
-        if (name.length !in 2..120) { state = state.copy(profileEditError = UiText.Res(R.string.user_profile_error_name)); return }
-        if (state.isSavingProfile) return
-        state = state.copy(isSavingProfile = true, profileEditError = null, profileSaved = false)
+        if (state.isSavingProfile || isBlocked(AccountField.NAME)) return
+        state = state.copy(isSavingProfile = true, dialogError = null, profileSaved = false)
         viewModelScope.launch {
         try {
             val updated = repository.updateCustomerProfile(name)
             val current = state.profile
-            state = state.copy(showProfileDialog = false, isSavingProfile = false, profileEditError = null, profileSaved = true,
+            state = state.copy(showProfileDialog = false, isSavingProfile = false, dialogError = null, profileSaved = true,
                 profile = current?.copy(user = updated), nameInput = updated.name)
         } catch (e: CancellationException) { throw e
         } catch (_: SessionExpiredException) {
-            state = state.copy(isSavingProfile = false, profileEditError = UiText.Res(R.string.user_profile_error_session))
+            state = state.copy(isSavingProfile = false, dialogError = UiText.Res(R.string.user_profile_error_session))
         } catch (e: Exception) {
             val http = e as? HttpException
             val apiError = http?.toApiError()
@@ -251,22 +281,35 @@ class UserViewModel(
             }
             // Never log profile values, tokens, GraphQL variables, or response bodies.
             Log.w("UserViewModel", "Profile update failed: ${e::class.java.simpleName}, HTTP ${http?.code() ?: "n/a"}, API ${apiError?.code ?: "n/a"}")
-            state = state.copy(isSavingProfile = false, profileEditError = message)
+            state = state.copy(isSavingProfile = false, dialogError = message)
         }
     } }
-    fun requestEmailChange() { viewModelScope.launch {
-        try {
-            repository.requestCustomerEmailChange(state.emailInput.trim())
-            state = state.copy(showEmailDialog = false, error = null, emailChangeRequested = true)
-        } catch (_: Exception) { state = state.copy(error = UiText.Res(R.string.user_profile_error_load)) }
-    } }
-    fun updatePassword() { viewModelScope.launch {
-        if (state.newPassword.length < 10) { state = state.copy(error = UiText.Res(R.string.user_profile_error_load)); return@launch }
-        try {
-            repository.changeCustomerPassword(state.currentPassword, state.newPassword)
-            state = state.copy(showPasswordDialog = false, currentPassword = "", newPassword = "", passwordChanged = true)
-        } catch (_: Exception) { state = state.copy(error = UiText.Res(R.string.user_profile_error_load)) }
-    } }
+    fun requestEmailChange() {
+        if (state.isSavingEmail || isBlocked(AccountField.EMAIL)) return
+        state = state.copy(isSavingEmail = true, dialogError = null)
+        viewModelScope.launch {
+            try {
+                repository.requestCustomerEmailChange(state.emailInput.trim())
+                state = state.copy(showEmailDialog = false, isSavingEmail = false, error = null, emailChangeRequested = true)
+            } catch (e: CancellationException) { throw e
+            } catch (_: Exception) {
+                state = state.copy(isSavingEmail = false, dialogError = UiText.Res(R.string.user_change_email_error))
+            }
+        }
+    }
+    fun updatePassword() {
+        if (state.isSavingPassword || isBlocked(AccountField.CURRENT_PASSWORD, AccountField.NEW_PASSWORD)) return
+        state = state.copy(isSavingPassword = true, dialogError = null)
+        viewModelScope.launch {
+            try {
+                repository.changeCustomerPassword(state.currentPassword, state.newPassword)
+                state = state.copy(showPasswordDialog = false, isSavingPassword = false, currentPassword = "", newPassword = "", passwordChanged = true)
+            } catch (e: CancellationException) { throw e
+            } catch (_: Exception) {
+                state = state.copy(isSavingPassword = false, dialogError = UiText.Res(R.string.user_change_password_error))
+            }
+        }
+    }
 
     /** Closes the dialog and applies the language; the system then recreates the activity. */
     fun selectLanguage(language: AppLanguage) {

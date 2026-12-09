@@ -1,51 +1,41 @@
 package com.example.pikaroo.ui.theme
 
+import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
-// Uber-style design system (DESIGN-UBER.md): white and orange with Pickaroo petrol (the orange complement) as the dark colour.
-val Ink = Color(0xFF0F4457)
-val InkText = Color(0xFF0B2530)
-val Canvas = Color(0xFFFFFFFF)
-val CanvasSoft = Color(0xFFEFEFEF)
-val CanvasSofter = Color(0xFFF3F3F3)
-val Pressed = Color(0xFFE2E2E2)
-val InkElevated = Color(0xFF165B73)
-val Body = Color(0xFF4F5F66)
-val Muted = Color(0xFFAFAFAF)
+// Orange and white on neutral greys. Screens read colours from MaterialTheme.colorScheme.
 
-/** Semantic colours: status only, never decoration. */
-val Negative = Color(0xFFE11900)
-val Positive = Color(0xFF05944F)
-val Warning = Color(0xFFFFC043)
-
-/** Brand orange: logo, selected chips/tabs and the promo band only. */
+/** Brand orange: primary buttons, selected controls and icons. Too light for small text on white. */
 val PikarooOrange = Color(0xFFF15A24)
-val PikarooLightOrange = Color(0xFFFFEADC)
 
-// Legacy names kept so older screens follow the new palette.
-val PikarooGray = CanvasSoft
-val PikarooTextGray = Body
-val PikarooSuccess = Positive
-val PikarooBackground = Canvas
-val PikarooSurface = Canvas
-val PikarooBorder = Pressed
-val PikarooDarkBackground = InkText
-val PikarooDarkSurface = Color(0xFF141414)
-val PikarooDarkText = Color(0xFFFFFFFF)
-val PikarooDarkTextGray = Muted
-val PikarooOnPrimary = Ink
+/** Petrol, the complement of the orange: dark bands only, never buttons. */
+val DarkBand = Color(0xFF0F4457)
 
-// Colores del onboarding
-val OnboardingOrangeStart = Color(0xFFFF5900)
-val OnboardingOrangeEnd = Color(0xFFFF8500)
+internal val TextDark = Color(0xFF1A1A1A)
+internal val TextSecondary = Color(0xFF4F5F66)
+internal val Canvas = Color(0xFFFFFFFF)
+internal val CanvasSoft = Color(0xFFEFEFEF)
+internal val CanvasSofter = Color(0xFFF3F3F3)
+internal val Divider = Color(0xFFE2E2E2)
+internal val ControlBorder = Color(0xFF757575)
+internal val Negative = Color(0xFFE11900)
 
-val OnboardingAmberStart = Color(0xFFFF8500)
-val OnboardingAmberEnd = Color(0xFFFFB500)
-val OnboardingAmberButton = Color(0xFFFF9500)
+internal val NightCanvas = Color(0xFF101010)
+internal val NightSurface = Color(0xFF1B1B1B)
+internal val NightSoft = Color(0xFF2A2A2A)
+internal val NightText = Color(0xFFF5F5F5)
+internal val NightTextSecondary = Color(0xFFC4C4C4)
+internal val NightDivider = Color(0xFF333333)
+internal val NightControlBorder = Color(0xFF8A8A8A)
+internal val NightNegative = Color(0xFFFF8A7A)
 
-val OnboardingGreenStart = Color(0xFF00B965)
-val OnboardingGreenEnd = Color(0xFF009D62)
-val OnboardingGreenButton = Color(0xFF00BF63)
+private val ColorScheme.isDark get() = background.luminance() < 0.5f
 
-val OnboardingDescription = Color(0xFF6B6B6B)
+/** Small links and prices: the orange darkened (or lightened, at night) until it reads as text. */
+val ColorScheme.link: Color get() = if (isDark) Color(0xFFFFA27A) else Color(0xFF8A3F00)
 
+/** Discounts and confirmations, dark enough for small text and as a fill behind [onPositive]. */
+val ColorScheme.positive: Color get() = if (isDark) Color(0xFF5FD39A) else Color(0xFF047A41)
+
+val ColorScheme.onPositive: Color get() = if (isDark) TextDark else Canvas

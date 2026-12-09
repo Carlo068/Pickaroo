@@ -1,5 +1,6 @@
 package com.example.pikaroo.ui.user.viewmodel
 
+import com.example.pikaroo.ui.user.model.AddressField
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -37,17 +38,17 @@ class AddressBookViewModel(private val repository: SavedAddressRepository) : Vie
     }
 
     fun create() {
-        state = state.copy(showEditor = true, editing = null, label = "", street = "", city = "", state = "", zipCode = "", makeDefault = state.addresses.isEmpty(), errorRes = null, noticeRes = null)
+        state = state.copy(showEditor = true, editing = null, label = "", street = "", city = "", state = "", zipCode = "", makeDefault = state.addresses.isEmpty(), missingFields = emptySet(), errorRes = null, noticeRes = null)
     }
 
     fun edit(address: SavedAddress) {
-        state = state.copy(showEditor = true, editing = address, label = address.label, street = address.street, city = address.city, state = address.state.orEmpty(), zipCode = address.zipCode.orEmpty(), makeDefault = address.isDefault, errorRes = null, noticeRes = null)
+        state = state.copy(showEditor = true, editing = address, label = address.label, street = address.street, city = address.city, state = address.state.orEmpty(), zipCode = address.zipCode.orEmpty(), makeDefault = address.isDefault, missingFields = emptySet(), errorRes = null, noticeRes = null)
     }
 
     fun dismissEditor() { if (!state.isSaving) state = state.copy(showEditor = false, errorRes = null) }
-    fun setLabel(value: String) { state = state.copy(label = value.take(60), errorRes = null) }
-    fun setStreet(value: String) { state = state.copy(street = value.take(160), errorRes = null) }
-    fun setCity(value: String) { state = state.copy(city = value.take(80), errorRes = null) }
+    fun setLabel(value: String) { state = state.copy(label = value.take(60), missingFields = state.missingFields - AddressField.LABEL, errorRes = null) }
+    fun setStreet(value: String) { state = state.copy(street = value.take(160), missingFields = state.missingFields - AddressField.STREET, errorRes = null) }
+    fun setCity(value: String) { state = state.copy(city = value.take(80), missingFields = state.missingFields - AddressField.CITY, errorRes = null) }
     fun setState(value: String) { state = state.copy(state = value.take(80), errorRes = null) }
     fun setZipCode(value: String) { state = state.copy(zipCode = value.take(20), errorRes = null) }
     fun setMakeDefault(value: Boolean) { state = state.copy(makeDefault = value) }
@@ -56,8 +57,13 @@ class AddressBookViewModel(private val repository: SavedAddressRepository) : Vie
         val label = state.label.trim()
         val street = state.street.trim()
         val city = state.city.trim()
-        if (label.isBlank() || street.isBlank() || city.isBlank()) {
-            state = state.copy(errorRes = R.string.address_error_required)
+        val missing = buildSet {
+            if (label.isEmpty()) add(AddressField.LABEL)
+            if (street.isEmpty()) add(AddressField.STREET)
+            if (city.isEmpty()) add(AddressField.CITY)
+        }
+        if (missing.isNotEmpty()) {
+            state = state.copy(missingFields = missing, blockedSaves = state.blockedSaves + 1, errorRes = R.string.address_error_required)
             return
         }
         if (state.addresses.size >= ADDRESS_LIMIT && state.editing == null) {

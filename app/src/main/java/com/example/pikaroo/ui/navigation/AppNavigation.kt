@@ -1,5 +1,8 @@
 package com.example.pikaroo.ui.navigation
 
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -100,7 +103,9 @@ fun AppNavigation(
 
     NavHost(
         navController = rootNavController,
-        startDestination = startDestination
+        startDestination = startDestination,
+        enterTransition = { fadeIn(tween(200)) },
+        exitTransition = { fadeOut(tween(200)) },
     ) {
         composable("onboarding") {
             OnboardingView(

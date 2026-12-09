@@ -29,19 +29,19 @@ class UiTextTest {
 
     @Test
     fun resAcceptsAListOrInlineArguments() {
-        val code = 500
+        val count = 12
         assertEquals(
-            UiText.Res.of(R.string.login_error_generic, code).asString(english),
-            UiText.Res(R.string.login_error_generic, listOf(code)).asString(english)
+            UiText.Res.of(R.string.product_stock_count, count).asString(english),
+            UiText.Res(R.string.product_stock_count, listOf(count)).asString(english)
         )
-        assertEquals(true, UiText.Res.of(R.string.login_error_generic, code).asString(english).contains("500"))
+        assertEquals(true, UiText.Res.of(R.string.product_stock_count, count).asString(english).contains("12"))
     }
 
     @Test
     fun nestedUiTextArgumentsAreResolvedInTheSameLanguage() {
-        val nested = UiText.Res.of(R.string.products_error, UiText.Res(R.string.common_logout))
-        assertEquals("Error: Cerrar sesión", nested.asString(spanish))
-        assertEquals("Error: Log out", nested.asString(english))
+        val nested = UiText.Res.of(R.string.receipt_date, UiText.Res(R.string.common_logout))
+        assertEquals("Fecha: Cerrar sesión", nested.asString(spanish))
+        assertEquals("Date: Log out", nested.asString(english))
     }
 
     @Test

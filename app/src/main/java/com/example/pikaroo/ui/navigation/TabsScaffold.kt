@@ -1,5 +1,13 @@
 package com.example.pikaroo.ui.navigation
 
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.LocalOffer
+import androidx.compose.material.icons.filled.Home
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
@@ -12,11 +20,9 @@ import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.testTag
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -30,8 +36,6 @@ import com.example.pikaroo.ui.order.view.OrderView
 import com.example.pikaroo.ui.products.view.ProductsView
 import com.example.pikaroo.ui.products.view.ProductDetailView
 import com.example.pikaroo.ui.user.view.UserView
-import com.example.pikaroo.ui.theme.PikarooOrange
-import com.example.pikaroo.ui.theme.PikarooTextGray
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.pikaroo.ui.products.viewmodel.ProductsViewModel
 import androidx.compose.ui.platform.LocalContext
@@ -96,7 +100,9 @@ fun TabsScaffold(
             startDestination = AppRoute.Home.route,
             // The padding already covers the system bars and the bottom bar; consuming it keeps the
             // screens' own Scaffolds and imePadding from adding the same insets a second time.
-            modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)
+            modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
+            enterTransition = { fadeIn(tween(200)) },
+            exitTransition = { fadeOut(tween(200)) },
         ) {
             composable(AppRoute.Home.route) {
                 HomeView(
@@ -132,7 +138,8 @@ fun TabsScaffold(
                     productsViewModel = productosViewModel,
                     onAddToCart = cartViewModel::add,
                     onToggleFavorite = { productosViewModel.toggleFavorite(it.id) },
-                    onOpenProduct = { nestedNavController.navigate(AppRoute.ProductDetail.create(it)) }
+                    onOpenProduct = { nestedNavController.navigate(AppRoute.ProductDetail.create(it)) },
+                    onBrowseProducts = { nestedNavController.navigateToTab(AppRoute.Products.route) },
                 )
             }
 
@@ -185,6 +192,7 @@ fun TabsScaffold(
                     cartStoreId = cartState.storeId,
                     cartStoreName = cartState.storeName,
                     onCartUpdated = { cartViewModel.refresh() },
+                    onBrowseProducts = { nestedNavController.navigateToTab(AppRoute.Products.route) },
                 )
             }
 
@@ -197,7 +205,8 @@ fun TabsScaffold(
             composable(AppRoute.Orders.route) {
                 OrdersView(
                     onBack = { nestedNavController.popBackStack() },
-                    onOpenOrder = { orderId -> nestedNavController.navigate(AppRoute.Tracking.create(orderId)) }
+                    onOpenOrder = { orderId -> nestedNavController.navigate(AppRoute.Tracking.create(orderId)) },
+                    onBrowseProducts = { nestedNavController.navigateToTab(AppRoute.Products.route) },
                 )
             }
 
@@ -272,15 +281,16 @@ fun TabsScaffold(
 data class NavigationItem(
     val route: AppRoute,
     val icon: ImageVector,
+    val selectedIcon: ImageVector,
     @StringRes val label: Int
 )
 
 internal val customerNavigationItems = listOf(
-    NavigationItem(AppRoute.Home, Icons.Outlined.Home, R.string.nav_home),
-    NavigationItem(AppRoute.Offers, Icons.Outlined.LocalOffer, R.string.nav_offers),
-    NavigationItem(AppRoute.Order, Icons.Outlined.ShoppingCart, R.string.nav_order),
-    NavigationItem(AppRoute.Products, Icons.Outlined.Inventory2, R.string.nav_products),
-    NavigationItem(AppRoute.User, Icons.Outlined.Person, R.string.nav_user)
+    NavigationItem(AppRoute.Home, Icons.Outlined.Home, Icons.Filled.Home, R.string.nav_home),
+    NavigationItem(AppRoute.Offers, Icons.Outlined.LocalOffer, Icons.Filled.LocalOffer, R.string.nav_offers),
+    NavigationItem(AppRoute.Order, Icons.Outlined.ShoppingCart, Icons.Filled.ShoppingCart, R.string.nav_order),
+    NavigationItem(AppRoute.Products, Icons.Outlined.Inventory2, Icons.Filled.Inventory2, R.string.nav_products),
+    NavigationItem(AppRoute.User, Icons.Outlined.Person, Icons.Filled.Person, R.string.nav_user)
 )
 
 internal object BottomNavigationTestTags {
@@ -315,16 +325,14 @@ internal fun PickarooBottomNavigationBar(
             val isSelected = selectedRoute == item.route.route
             NavigationBarItem(
                 modifier = Modifier.testTag(BottomNavigationTestTags.item(item.route)),
-                icon = { 
-                    Icon(
-                        imageVector = item.icon, 
-                        contentDescription = stringResource(item.label)
-                    ) 
+                icon = {
+                    // The label under the icon already names the tab.
+                    Icon(imageVector = if (isSelected) item.selectedIcon else item.icon, contentDescription = null)
                 },
                 label = { 
                     Text(
                         text = stringResource(item.label), 
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis,
@@ -332,11 +340,11 @@ internal fun PickarooBottomNavigationBar(
                 },
                 selected = isSelected,
                 colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = PikarooOrange,
-                    selectedTextColor = PikarooOrange,
+                    selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
                     unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer
+                    indicatorColor = MaterialTheme.colorScheme.primary
                 ),
                 onClick = { onItemSelected(item) }
             )

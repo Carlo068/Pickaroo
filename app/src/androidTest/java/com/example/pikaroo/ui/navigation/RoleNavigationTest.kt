@@ -1,5 +1,6 @@
 package com.example.pikaroo.ui.navigation
 
+import com.example.pikaroo.common.ui.SIGN_OUT_CONFIRM_TAG
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -249,6 +250,7 @@ class RoleNavigationTest {
         relaunchAs("driver1@pickaroo.test", NavTestTags.DRIVER_HOME)
 
         composeRule.onNodeWithText("Cerrar sesión").performClick()
+        composeRule.onNodeWithTag(SIGN_OUT_CONFIRM_TAG).performClick()
 
         waitForTag("login_submit")
         assertOnlyHome("none")

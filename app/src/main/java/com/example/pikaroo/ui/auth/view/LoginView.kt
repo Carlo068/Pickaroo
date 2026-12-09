@@ -1,15 +1,33 @@
 package com.example.pikaroo.ui.auth.view
 
+import com.example.pikaroo.ui.theme.positive
+import com.example.pikaroo.ui.theme.pikarooOutlinedButtonColors
+import com.example.pikaroo.ui.theme.PillShape
+import com.example.pikaroo.ui.theme.LightStatusBarIcons
+import com.example.pikaroo.ui.theme.DarkBand
+import com.example.pikaroo.ui.auth.model.AuthField
+import com.example.pikaroo.common.ui.PrimaryButton
+import com.example.pikaroo.common.ui.PickarooTextField
+import com.example.pikaroo.common.ui.PickarooPasswordField
+import com.example.pikaroo.common.ui.LinkButton
+import com.example.pikaroo.common.ui.ConfirmDialog
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -17,16 +35,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.ui.focus.onFocusEvent
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.fragment.app.FragmentActivity
 import android.content.Context
@@ -34,16 +45,10 @@ import android.content.ContextWrapper
 import androidx.biometric.BiometricPrompt
 import androidx.biometric.BiometricManager
 import androidx.core.content.ContextCompat
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.pikaroo.ui.auth.viewmodel.LoginViewModel
-import com.example.pikaroo.ui.theme.*
 import androidx.compose.ui.res.stringResource
 import com.example.pikaroo.R
 import com.example.pikaroo.common.text.asString
@@ -58,6 +63,7 @@ import com.example.pikaroo.common.ui.PickarooWordmarkWhite
  *
  * Registro y login guardan la sesión antes de navegar al modo autorizado.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LoginView(
     onLoginSuccess: () -> Unit,
@@ -136,7 +142,15 @@ fun LoginView(
             prompt.authenticate(promptInfo, BiometricPrompt.CryptoObject(cipher))
         }
     }
-    // The black header is drawn behind the status bar.
+    val focusRequesters = remember { AuthField.entries.associateWith { FocusRequester() } }
+    LaunchedEffect(uiState.blockedSubmits) {
+        uiState.fieldErrors.keys.firstOrNull()?.let { focusRequesters.getValue(it).requestFocus() }
+    }
+    fun Modifier.focusFor(field: AuthField) = focusRequester(focusRequesters.getValue(field))
+    val submit = { if (isLogin) viewModel.login() else viewModel.register() }
+    val submitOnDone = KeyboardActions(onDone = { submit() })
+
+    // The dark header is drawn behind the status bar.
     LightStatusBarIcons()
 
     Column(
@@ -149,21 +163,13 @@ fun LoginView(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(220.dp)
-                .background(MaterialTheme.colorScheme.primary)
+                .heightIn(min = 220.dp)
+                .background(DarkBand)
         ) {
-            // Background circles decorative
-            Surface(
-                modifier = Modifier
-                    .size(180.dp)
-                    .offset(x = 280.dp, y = (-60).dp),
-                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.08f),
-                shape = PillShape
-            ) {}
-
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
+                    .statusBarsPadding()
                     .widthIn(max = 480.dp)
                     .fillMaxWidth()
                     .padding(24.dp)
@@ -172,12 +178,12 @@ fun LoginView(
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
                     text = if (isLogin) stringResource(R.string.login_welcome) else stringResource(R.string.login_title_register),
-                    color = MaterialTheme.colorScheme.onPrimary,
+                    color = Color.White,
                     style = MaterialTheme.typography.headlineMedium
                 )
                 Text(
                     text = if (isLogin) stringResource(R.string.login_subtitle) else stringResource(R.string.login_subtitle_register),
-                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f),
+                    color = Color.White,
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
@@ -209,82 +215,78 @@ fun LoginView(
 
             // Form Fields
             if (!isLogin) {
-                LoginTextField(
+                PickarooTextField(
                     value = registerState.name,
                     onValueChange = { viewModel.onRegisterNameChange(it) },
                     label = stringResource(R.string.login_full_name),
-                    placeholder = stringResource(R.string.login_full_name_placeholder),
-                    icon = Icons.Default.Person,
+                    error = uiState.fieldErrors[AuthField.NAME],
+                    onBlur = { viewModel.validateField(AuthField.NAME) },
                     enabled = !uiState.isLoading,
-                    modifier = Modifier.testTag("register_name")
+                    modifier = Modifier.focusFor(AuthField.NAME).testTag("register_name")
                 )
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
-            LoginTextField(
+            PickarooTextField(
                 value = if (isLogin) loginState.email else registerState.email,
                 onValueChange = { if (isLogin) viewModel.onLoginEmailChange(it) else viewModel.onRegisterEmailChange(it) },
                 label = stringResource(R.string.register_email),
-                placeholder = stringResource(R.string.login_email_placeholder),
-                icon = Icons.Default.Email,
-                keyboardType = KeyboardType.Email,
-                modifier = Modifier.testTag(if (isLogin) "login_email" else "register_email"),
+                error = uiState.fieldErrors[AuthField.EMAIL],
+                onBlur = { viewModel.validateField(AuthField.EMAIL) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                modifier = Modifier.focusFor(AuthField.EMAIL).testTag(if (isLogin) "login_email" else "register_email"),
                 enabled = !uiState.isLoading
             )
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            LoginTextField(
+            PickarooPasswordField(
                 value = if (isLogin) loginState.password else registerState.password,
                 onValueChange = { if (isLogin) viewModel.onLoginPasswordChange(it) else viewModel.onRegisterPasswordChange(it) },
                 label = stringResource(R.string.login_password),
-                placeholder = ".........",
-                icon = Icons.Default.Lock,
-                isPassword = true,
-                isPasswordVisible = if (isLogin) loginState.isPasswordVisible else registerState.isPasswordVisible,
-                onPasswordToggle = { if (isLogin) viewModel.toggleLoginPasswordVisibility() else viewModel.toggleRegisterPasswordVisibility() },
-                modifier = Modifier.testTag(if (isLogin) "login_password" else "register_password"),
+                error = uiState.fieldErrors[AuthField.PASSWORD],
+                hint = if (isLogin) null else stringResource(R.string.register_password_hint),
+                onBlur = { viewModel.validateField(AuthField.PASSWORD) },
+                visible = if (isLogin) loginState.isPasswordVisible else registerState.isPasswordVisible,
+                onToggleVisible = { if (isLogin) viewModel.toggleLoginPasswordVisibility() else viewModel.toggleRegisterPasswordVisibility() },
+                imeAction = if (isLogin) ImeAction.Done else ImeAction.Next,
+                keyboardActions = submitOnDone,
+                modifier = Modifier.focusFor(AuthField.PASSWORD).testTag(if (isLogin) "login_password" else "register_password"),
                 enabled = !uiState.isLoading
             )
-            if (!isLogin) {
-                Text(
-                    stringResource(R.string.register_password_hint),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp).testTag("register_password_hint")
-                )
-            }
 
             if (!isLogin) {
                 Spacer(modifier = Modifier.height(16.dp))
-                LoginTextField(
+                PickarooPasswordField(
                     value = registerState.confirmPassword,
                     onValueChange = { viewModel.onRegisterConfirmPasswordChange(it) },
                     label = stringResource(R.string.login_confirm_password),
-                    placeholder = ".........",
-                    icon = Icons.Default.Lock,
-                    isPassword = true,
-                    isPasswordVisible = registerState.isPasswordVisible,
-                    onPasswordToggle = { viewModel.toggleRegisterPasswordVisibility() },
+                    error = uiState.fieldErrors[AuthField.CONFIRM],
+                    onBlur = { viewModel.validateField(AuthField.CONFIRM) },
+                    visible = registerState.isPasswordVisible,
+                    onToggleVisible = { viewModel.toggleRegisterPasswordVisibility() },
+                    imeAction = ImeAction.Done,
+                    keyboardActions = submitOnDone,
                     enabled = !uiState.isLoading,
-                    modifier = Modifier.testTag("register_confirm")
+                    modifier = Modifier.focusFor(AuthField.CONFIRM).testTag("register_confirm")
                 )
             }
 
             if (isLogin) {
-                TextButton(
-                    onClick = onForgotPassword,
+                LinkButton(
+                    stringResource(R.string.login_forgot_password),
+                    onForgotPassword,
+                    Modifier.align(Alignment.End).testTag("login_forgot_password"),
                     enabled = !uiState.isLoading,
-                    modifier = Modifier.align(Alignment.End).padding(top = 4.dp).testTag("login_forgot_password")
-                ) { Text(stringResource(R.string.login_forgot_password), color = MaterialTheme.colorScheme.onSurface) }
+                )
             }
 
-            if (uiState.error != null) {
+            uiState.error?.let { error ->
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = uiState.error!!.asString(),
+                    text = error.asString(),
                     color = MaterialTheme.colorScheme.error,
-                    fontSize = 14.sp,
+                    style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.fillMaxWidth().testTag("auth_error")
                 )
             }
@@ -292,8 +294,8 @@ fun LoginView(
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     stringResource(R.string.register_verify_email),
-                    color = PikarooSuccess,
-                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.positive,
+                    style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.fillMaxWidth().testTag("register_verify_email")
                 )
             }
@@ -301,68 +303,31 @@ fun LoginView(
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = notice.asString(),
-                    color = PikarooSuccess,
-                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.positive,
+                    style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.fillMaxWidth().testTag("verification_resend_notice")
                 )
             }
             val canResend = if (isLogin) uiState.emailNotVerified
                 else uiState.registrationSubmitted && uiState.verificationEmail != null
             if (canResend) {
-                TextButton(
-                    onClick = viewModel::resendVerification,
+                LinkButton(
+                    stringResource(R.string.register_verify_resend),
+                    viewModel::resendVerification,
+                    Modifier.align(Alignment.Start).testTag("resend_verification"),
                     enabled = !uiState.isLoading,
-                    modifier = Modifier.align(Alignment.Start).testTag("resend_verification")
-                ) { Text(stringResource(R.string.register_verify_resend), color = MaterialTheme.colorScheme.onSurface) }
+                )
             }
 
-            if (isLogin && uiState.biometricEnabled && uiState.biometricAvailable && !uiState.biometricFallbackRequired) {
-                OutlinedButton(
-                    onClick = viewModel::beginBiometricSignIn,
-                    enabled = !uiState.isLoading,
-                    modifier = Modifier.fillMaxWidth().height(52.dp).testTag("biometric_login"),
-                    shape = PillShape
-                ) {
-                    Icon(Icons.Default.Fingerprint, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.biometric_login_button))
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             // Action Button
-            Button(
-                onClick = { if (isLogin) viewModel.login() else viewModel.register() },
-                enabled = !uiState.isLoading,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp)
-                    .testTag("login_submit"),
-                colors = pikarooButtonColors(),
-                shape = PillShape
-            ) {
-                if (uiState.isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(22.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                } else {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = if (isLogin) stringResource(R.string.login_submit) else stringResource(R.string.register_submit),
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = null
-                        )
-                    }
-                }
-            }
+            PrimaryButton(
+                text = stringResource(if (isLogin) R.string.login_submit else R.string.register_submit),
+                onClick = { submit() },
+                modifier = Modifier.fillMaxWidth().testTag("login_submit"),
+                loading = uiState.isLoading,
+            )
 
             if (uiState.isLoading) {
                 Spacer(modifier = Modifier.height(12.dp))
@@ -373,52 +338,59 @@ fun LoginView(
                 )
             }
 
+            if (isLogin && uiState.biometricEnabled && uiState.biometricAvailable && !uiState.biometricFallbackRequired) {
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = viewModel::beginBiometricSignIn,
+                    enabled = !uiState.isLoading,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("biometric_login"),
+                    colors = pikarooOutlinedButtonColors(),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                ) {
+                    Icon(Icons.Outlined.Fingerprint, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.biometric_login_button))
+                }
+            }
+
             Spacer(modifier = Modifier.height(24.dp))
 
             // Footer Link
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(horizontalArrangement = Arrangement.Center, verticalArrangement = Arrangement.Center) {
                 Text(
                     text = if (isLogin) stringResource(R.string.login_footer_no_account) else stringResource(R.string.login_footer_has_account),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.align(Alignment.CenterVertically)
                 )
-                Text(
-                    text = if (isLogin) stringResource(R.string.login_footer_register_link) else stringResource(R.string.login_footer_login_link),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.labelMedium,
-                    textDecoration = TextDecoration.Underline,
-                    modifier = Modifier.clickable { viewModel.toggleTab(!isLogin) }.testTag("login_footer_link")
+                LinkButton(
+                    stringResource(if (isLogin) R.string.login_footer_register_link else R.string.login_footer_login_link),
+                    { viewModel.toggleTab(!isLogin) },
+                    Modifier.testTag("login_footer_link"),
                 )
             }
 
-            TextButton(onClick = onBrowseCatalog, modifier = Modifier.testTag("browse_catalog")) {
-                Text(text = stringResource(R.string.login_browse_catalog), color = MaterialTheme.colorScheme.onSurface)
-            }
+            LinkButton(
+                stringResource(R.string.login_browse_catalog),
+                onBrowseCatalog,
+                Modifier.testTag("browse_catalog"),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
           }
         }
     }
 
     if (uiState.showBiometricOptIn) {
-        AlertDialog(
-            onDismissRequest = viewModel::skipBiometricEnrollment,
-            title = { Text(stringResource(R.string.biometric_opt_in_title)) },
-            text = { Text(stringResource(R.string.biometric_opt_in_message)) },
-            confirmButton = {
-                TextButton(
-                    onClick = viewModel::beginBiometricEnrollment,
-                    modifier = Modifier.testTag("biometric_opt_in_enable")
-                ) {
-                    Text(stringResource(R.string.biometric_opt_in_action))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = viewModel::skipBiometricEnrollment,
-                    modifier = Modifier.testTag("biometric_opt_in_skip")
-                ) {
-                    Text(stringResource(R.string.biometric_opt_in_skip))
-                }
-            }
+        ConfirmDialog(
+            title = stringResource(R.string.biometric_opt_in_title),
+            message = stringResource(R.string.biometric_opt_in_message),
+            confirmLabel = stringResource(R.string.biometric_opt_in_action),
+            onConfirm = viewModel::beginBiometricEnrollment,
+            onDismiss = viewModel::skipBiometricEnrollment,
+            dismissLabel = stringResource(R.string.biometric_opt_in_skip),
+            destructive = false,
+            confirmModifier = Modifier.testTag("biometric_opt_in_enable"),
+            dismissModifier = Modifier.testTag("biometric_opt_in_skip"),
         )
     }
 }
@@ -432,17 +404,11 @@ private tailrec fun Context.findFragmentActivity(): FragmentActivity? = when (th
 @Composable
 fun TabSelector(isLogin: Boolean, onTabSelected: (Boolean) -> Unit) {
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(56.dp),
+        modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.secondaryContainer,
         shape = PillShape
     ) {
-        Row(
-            modifier = Modifier
-                .padding(4.dp)
-                .fillMaxSize()
-        ) {
+        Row(modifier = Modifier.padding(4.dp).height(IntrinsicSize.Min).selectableGroup()) {
             TabItem(
                 text = stringResource(R.string.login_submit),
                 isSelected = isLogin,
@@ -466,75 +432,20 @@ fun TabItem(text: String, isSelected: Boolean, onClick: () -> Unit, modifier: Mo
     Surface(
         modifier = modifier
             .fillMaxHeight()
-            .clickable { onClick() }
+            .heightIn(min = 48.dp)
+            .clip(PillShape)
+            .selectable(selected = isSelected, role = Role.Tab, onClick = onClick)
             .testTag(testTag),
         color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
         shape = PillShape
     ) {
-        Box(contentAlignment = Alignment.Center) {
+        Box(Modifier.padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
             Text(
                 text = text,
                 color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.labelMedium
+                style = MaterialTheme.typography.labelMedium,
+                textAlign = TextAlign.Center
             )
         }
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-fun LoginTextField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    placeholder: String,
-    icon: ImageVector,
-    isPassword: Boolean = false,
-    isPasswordVisible: Boolean = false,
-    onPasswordToggle: () -> Unit = {},
-    keyboardType: KeyboardType = KeyboardType.Text,
-    enabled: Boolean = true,
-    modifier: Modifier = Modifier
-) {
-    // Scrolls the field above the keyboard when it gains focus (the root column also has imePadding).
-    val bringIntoView = remember { BringIntoViewRequester() }
-    val scope = rememberCoroutineScope()
-    Column(modifier = Modifier.fillMaxWidth().bringIntoViewRequester(bringIntoView)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = modifier.fillMaxWidth().onFocusEvent { focus ->
-                if (focus.isFocused) scope.launch { bringIntoView.bringIntoView() }
-            },
-            enabled = enabled,
-            placeholder = { Text(text = placeholder, color = Muted) },
-            leadingIcon = { Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-            trailingIcon = {
-                if (isPassword) {
-                    IconButton(onClick = onPasswordToggle) {
-                        Icon(
-                            imageVector = if (isPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                            contentDescription = stringResource(if (isPasswordVisible) R.string.password_hide else R.string.password_show),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            },
-            visualTransformation = if (isPassword && !isPasswordVisible) PasswordVisualTransformation() else VisualTransformation.None,
-            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-            shape = MaterialTheme.shapes.small,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                unfocusedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = Color.Transparent
-            ),
-            singleLine = true
-        )
     }
 }

@@ -1,5 +1,12 @@
 package com.example.pikaroo.ui.products.view
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.border
+import com.example.pikaroo.common.ui.SearchField
+import com.example.pikaroo.common.ui.ProductGridSkeleton
+import com.example.pikaroo.common.ui.LinkButton
+import com.example.pikaroo.common.ui.ChoiceChip
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -10,12 +17,9 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.BrokenImage
 import androidx.compose.material3.*
@@ -26,14 +30,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.pikaroo.ui.theme.PikarooTheme
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImagePainter
 import coil.compose.SubcomposeAsyncImage
@@ -45,15 +47,13 @@ import com.example.pikaroo.ui.products.model.FAVORITES_CATEGORY
 import com.example.pikaroo.ui.products.model.isAvailableForPurchase
 import com.example.pikaroo.ui.products.viewmodel.ProductsViewModel
 import com.example.pikaroo.ui.theme.PillShape
-import com.example.pikaroo.ui.theme.Positive
-import com.example.pikaroo.ui.theme.PikarooOrange
-import com.example.pikaroo.ui.theme.PikarooTextGray
+import com.example.pikaroo.ui.theme.onPositive
+import com.example.pikaroo.ui.theme.positive
 import androidx.compose.ui.res.stringResource
 import com.example.pikaroo.R
 import androidx.compose.ui.res.pluralStringResource
 import com.example.pikaroo.common.ui.EmptyState
 import com.example.pikaroo.common.ui.ErrorState
-import com.example.pikaroo.common.ui.LoadingState
 import com.example.pikaroo.common.text.asString
 import com.example.pikaroo.common.formatting.localizedMxn
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -119,20 +119,10 @@ fun ProductsView(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        OutlinedTextField(
+        SearchField(
             value = state.searchQuery,
             onValueChange = { viewModel.searchProducts(it) },
             modifier = Modifier.fillMaxWidth().testTag("catalog-search"),
-            placeholder = { Text(stringResource(R.string.home_search_placeholder)) },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-            singleLine = true,
-            shape = PillShape,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                unfocusedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = Color.Transparent,
-            ),
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -158,27 +148,19 @@ fun ProductsView(
 
         // Category Filters
         LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(vertical = 8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(categories) { category ->
                 val isSelected = state.selectedCategory == category
-                Surface(
-                    modifier = Modifier.clickable { viewModel.selectCategory(category) },
-                    shape = PillShape,
-                    color = if (isSelected) PikarooOrange else MaterialTheme.colorScheme.secondaryContainer,
-                ) {
-                    Text(
-                        text = when (category) {
-                            ALL_CATEGORIES -> stringResource(R.string.products_category_all)
-                            FAVORITES_CATEGORY -> stringResource(R.string.product_favorites)
-                            else -> category
-                        },
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                        color = if (isSelected) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSecondaryContainer,
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
+                ChoiceChip(
+                    label = when (category) {
+                        ALL_CATEGORIES -> stringResource(R.string.products_category_all)
+                        FAVORITES_CATEGORY -> stringResource(R.string.product_favorites)
+                        else -> category
+                    },
+                    selected = isSelected,
+                    onClick = { viewModel.selectCategory(category) },
+                )
             }
         }
 
@@ -208,7 +190,10 @@ fun ProductsView(
 
         // Grid
         if (state.isLoading || state.isSearching) {
-            LoadingState(modifier = Modifier.weight(1f).fillMaxWidth())
+            ProductGridSkeleton(
+                modifier = Modifier.weight(1f).clipToBounds(),
+                message = stringResource(R.string.home_products_loading)
+            )
         } else if (searchActive && state.searchError != null) {
             ErrorState(
                 message = state.searchError,
@@ -258,9 +243,7 @@ fun ProductsView(
                     item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(error.asString(), color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
-                            TextButton(onClick = viewModel::loadMoreProducts) {
-                                Text(stringResource(R.string.common_retry))
-                            }
+                            LinkButton(stringResource(R.string.common_retry), viewModel::loadMoreProducts)
                         }
                     }
                 }
@@ -277,7 +260,6 @@ fun ProductCard(
     onAdd: () -> Unit = {},
     onOpen: () -> Unit = {},
 ) {
-    val outOfStock = !isAvailableForPurchase(product.stock)
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -298,7 +280,7 @@ fun ProductCard(
                         productName = product.name,
                         isFavorite = isFavorite,
                         onClick = onToggleFavorite,
-                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
+                        modifier = Modifier.align(Alignment.TopEnd)
                     )
                 }
 
@@ -336,7 +318,7 @@ fun ProductCard(
                     }
                     Spacer(modifier = Modifier.height(6.dp))
                     // Price keeps clear of the add button, which sits at the bottom end.
-                    Column(modifier = Modifier.padding(end = 44.dp)) {
+                    Column(modifier = Modifier.padding(end = 40.dp)) {
                         Text(
                             text = localizedMxn(product.price),
                             style = MaterialTheme.typography.titleMedium,
@@ -362,30 +344,11 @@ fun ProductCard(
                 )
             }
 
-            IconButton(
-                onClick = onAdd,
-                enabled = !outOfStock,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(8.dp)
-                    .size(36.dp)
-                    .background(
-                        if (outOfStock) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.primary,
-                        PillShape
-                    )
-                    .testTag("product-add-${product.id}")
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = when {
-                        product.stock == null -> stringResource(R.string.product_availability_unconfirmed_named, product.name)
-                        outOfStock -> stringResource(R.string.product_out_of_stock_named, product.name)
-                        else -> stringResource(R.string.product_add_description, product.name)
-                    },
-                    tint = if (outOfStock) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+            AddToCartButton(
+                product,
+                onAdd,
+                Modifier.align(Alignment.BottomEnd).padding(2.dp).testTag("product-add-${product.id}")
+            )
         }
     }
 }
@@ -397,8 +360,8 @@ val CatalogGridMinCellWidth = 150.dp
 fun DiscountBadge(percent: Int, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
-        color = Positive,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
+        color = MaterialTheme.colorScheme.positive,
+        contentColor = MaterialTheme.colorScheme.onPositive,
         shape = PillShape
     ) {
         Text(
@@ -413,15 +376,15 @@ fun DiscountBadge(percent: Int, modifier: Modifier = Modifier) {
 @Composable
 private fun BundleCatalogCard(bundle: ComboDto, onClick: () -> Unit) {
     Card(
-        modifier = Modifier.width(230.dp).height(106.dp).clickable(onClick = onClick),
+        modifier = Modifier.width(230.dp).heightIn(min = 106.dp).clickable(onClick = onClick),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Row(Modifier.fillMaxSize().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            ProductImage(bundle.imageUrl, bundle.name, Modifier.size(76.dp).clip(RoundedCornerShape(12.dp)))
+        Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            ProductImage(bundle.imageUrl, bundle.name, Modifier.size(76.dp).clip(MaterialTheme.shapes.small))
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                Text(bundle.name, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                Text(bundle.name, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(localizedMxn(bundle.price), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                 Text(
                     text = if (isAvailableForPurchase(bundle.availableStock)) {
@@ -443,20 +406,55 @@ fun ProductFavoriteButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    IconButton(
-        onClick = onClick,
-        modifier = modifier.size(38.dp).background(MaterialTheme.colorScheme.surface, PillShape)
-    ) {
-        Icon(
-            imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-            contentDescription = stringResource(
-                if (isFavorite) R.string.product_remove_favorite_description
-                else R.string.product_add_favorite_description,
-                productName
-            ),
-            tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(21.dp)
-        )
+    IconButton(onClick = onClick, modifier = modifier) {
+        Box(
+            modifier = Modifier.size(36.dp).background(MaterialTheme.colorScheme.surface, PillShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                contentDescription = stringResource(
+                    if (isFavorite) R.string.product_remove_favorite_description
+                    else R.string.product_add_favorite_description,
+                    productName
+                ),
+                tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+/** Quick add on a product card. Outlined, because it repeats on every card of the screen. */
+@Composable
+fun AddToCartButton(product: Product, onAdd: () -> Unit, modifier: Modifier = Modifier) {
+    val available = isAvailableForPurchase(product.stock)
+    IconButton(onClick = onAdd, enabled = available, modifier = modifier) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .background(
+                    if (available) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.secondaryContainer,
+                    PillShape
+                )
+                .border(
+                    1.dp,
+                    if (available) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant,
+                    PillShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Add,
+                contentDescription = when {
+                    product.stock == null -> stringResource(R.string.product_availability_unconfirmed_named, product.name)
+                    !available -> stringResource(R.string.product_out_of_stock_named, product.name)
+                    else -> stringResource(R.string.product_add_description, product.name)
+                },
+                tint = if (available) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
+            )
+        }
     }
 }
 

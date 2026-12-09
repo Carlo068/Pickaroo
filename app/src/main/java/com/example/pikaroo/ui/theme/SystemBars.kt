@@ -9,8 +9,8 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 /**
- * Light status bar icons while the calling screen is shown, for screens whose top is an orange
- * header drawn behind the status bar. The icons go back to dark (the app default set in
+ * Light status bar icons while the calling screen is shown, for screens whose top is a dark
+ * band drawn behind the status bar. The icons go back to dark (the app default set in
  * MainActivity) when the screen leaves.
  */
 @Composable

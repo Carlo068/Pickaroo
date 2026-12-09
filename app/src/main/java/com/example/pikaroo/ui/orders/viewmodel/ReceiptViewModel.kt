@@ -72,7 +72,7 @@ class ReceiptViewModel(private val orderId: String?, private val repository: Ord
             try {
                 val order = if (orderId != null) repository.get(orderId)
                     else repository.listMine().maxByOrNull { it.createdAt }
-                _state.value = ReceiptUiState(order, false, if (order == null) UiText.Res(R.string.orders_empty) else null)
+                _state.value = ReceiptUiState(order, false, if (order == null) UiText.Res(R.string.orders_empty_title) else null)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: HttpException) {

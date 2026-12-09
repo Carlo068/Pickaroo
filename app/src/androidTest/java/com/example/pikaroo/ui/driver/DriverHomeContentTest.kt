@@ -1,5 +1,6 @@
 package com.example.pikaroo.ui.driver
 
+import com.example.pikaroo.common.ui.SIGN_OUT_CONFIRM_TAG
 import com.example.pikaroo.R
 import com.example.pikaroo.common.text.UiText
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -191,6 +192,8 @@ class DriverHomeContentTest {
 
         composeRule.onNodeWithTag(NavTestTags.switchTo(RoleMode.CUSTOMER)).performScrollTo().performClick()
         composeRule.onNodeWithText("Cerrar sesión").performScrollTo().performClick()
+        assertEquals(0, calls.logouts)
+        composeRule.onNodeWithTag(SIGN_OUT_CONFIRM_TAG).performClick()
 
         assertEquals(listOf(RoleMode.CUSTOMER), calls.switched)
         assertEquals(1, calls.logouts)
@@ -205,7 +208,7 @@ class DriverHomeContentTest {
         composeRule.onNodeWithText("Ve a recoger el pedido a").assertExists()
         composeRule.onNodeWithText("Panadería La Espiga · Avenida Muestra 45").assertExists()
         composeRule.onNodeWithTag(DriverTestTags.DELIVER_BUTTON).assertDoesNotExist()
-        composeRule.onNodeWithTag(DriverTestTags.PICKUP_BUTTON).assertTextContains("Recogí el pedido")
+        composeRule.onNodeWithTag(DriverTestTags.PICKUP_BUTTON).assertTextContains("Marcar como recogido")
 
         composeRule.onNodeWithTag(DriverTestTags.PICKUP_BUTTON).performScrollTo().performClick()
 
@@ -220,7 +223,7 @@ class DriverHomeContentTest {
         composeRule.onNodeWithText("Entrega el pedido en").assertExists()
         composeRule.onNodeWithText("Avenida Demo 310").assertExists()
         composeRule.onNodeWithTag(DriverTestTags.PICKUP_BUTTON).assertDoesNotExist()
-        composeRule.onNodeWithTag(DriverTestTags.DELIVER_BUTTON).assertTextContains("Entregado")
+        composeRule.onNodeWithTag(DriverTestTags.DELIVER_BUTTON).assertTextContains("Marcar como entregado")
 
         composeRule.onNodeWithTag(DriverTestTags.DELIVER_BUTTON).performScrollTo().performClick()
 

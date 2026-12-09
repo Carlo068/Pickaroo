@@ -5,6 +5,9 @@ import com.example.pikaroo.common.money.Money
 
 enum class DeliveryMethod { PICKUP, DELIVERY }
 
+/** What the customer still has to fill in before reviewing the order. */
+enum class CheckoutProblem { METHOD, PICKUP_SLOT, ADDRESS }
+
 data class OrderState(
     val method: DeliveryMethod? = null,
     val address: String = "",
@@ -12,9 +15,15 @@ data class OrderState(
     val pickupSlotStart: String? = null,
     val pickupSlotRequired: Boolean = false,
 ) {
-    fun canReview(cart: CartUiState): Boolean = !cart.isEmpty && method != null &&
-        (method == DeliveryMethod.PICKUP && (!pickupSlotRequired || !pickupSlotStart.isNullOrBlank()) ||
-            method == DeliveryMethod.DELIVERY && (if (cart.isServerBacked) !addressId.isNullOrBlank() else address.isNotBlank())) && cart.quoteReady &&
+    /** The first missing choice, in screen order, or null when the form is complete. */
+    fun firstProblem(cart: CartUiState): CheckoutProblem? = when {
+        method == null -> CheckoutProblem.METHOD
+        method == DeliveryMethod.PICKUP && pickupSlotRequired && pickupSlotStart.isNullOrBlank() -> CheckoutProblem.PICKUP_SLOT
+        method == DeliveryMethod.DELIVERY && (if (cart.isServerBacked) addressId else address).isNullOrBlank() -> CheckoutProblem.ADDRESS
+        else -> null
+    }
+
+    fun canReview(cart: CartUiState): Boolean = !cart.isEmpty && firstProblem(cart) == null && cart.quoteReady &&
         (!cart.isServerBacked || cart.quoteMode == method)
 
     fun deliveryFee(cart: CartUiState): Money =

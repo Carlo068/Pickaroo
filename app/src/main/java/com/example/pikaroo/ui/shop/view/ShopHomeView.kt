@@ -1,5 +1,14 @@
 package com.example.pikaroo.ui.shop.view
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.background
+import com.example.pikaroo.common.ui.TonalButton
+import com.example.pikaroo.common.ui.SignOutDialog
+import com.example.pikaroo.common.ui.PickarooCard
+import com.example.pikaroo.common.ui.ListSkeleton
+import com.example.pikaroo.common.ui.LinkButton
+import com.example.pikaroo.common.ui.EmptyState
+import com.example.pikaroo.common.ui.ConfirmDialog
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -54,29 +63,43 @@ fun ShopOrdersContent(
 ) {
     var confirmPickup by remember { mutableStateOf<OrderDto?>(null) }
     confirmPickup?.let { order ->
-        AlertDialog(
-            onDismissRequest = { confirmPickup = null },
-            title = { Text(stringResource(R.string.shop_confirm_pickup)) },
-            text = { Text(stringResource(R.string.shop_confirm_pickup_message, order.number)) },
-            confirmButton = { TextButton(onClick = { confirmPickup = null; onAdvance(order) }) { Text(stringResource(R.string.shop_confirm)) } },
-            dismissButton = { TextButton(onClick = { confirmPickup = null }) { Text(stringResource(R.string.common_return)) } }
+        ConfirmDialog(
+            title = stringResource(R.string.shop_confirm_pickup),
+            message = stringResource(R.string.shop_confirm_pickup_message, order.number),
+            confirmLabel = stringResource(R.string.shop_confirm),
+            onConfirm = { confirmPickup = null; onAdvance(order) },
+            onDismiss = { confirmPickup = null },
+            dismissLabel = stringResource(R.string.common_return),
+            destructive = false,
         )
     }
-    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
+    var confirmSignOut by rememberSaveable { mutableStateOf(false) }
+    if (confirmSignOut) {
+        SignOutDialog(onConfirm = { confirmSignOut = false; onLogout() }, onDismiss = { confirmSignOut = false })
+    }
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().padding(16.dp)) {
         PickarooWordmark()
         Spacer(Modifier.height(12.dp))
         Text(stringResource(R.string.shop_home_title), style = MaterialTheme.typography.headlineMedium)
-        Text(displayName)
+        Text(displayName, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        Spacer(Modifier.height(8.dp))
         ModeSwitchButtons(otherModes, onSwitchMode)
-        TextButton(onClick = onLogout) { Text(stringResource(R.string.common_logout)) }
+        LinkButton(stringResource(R.string.common_logout), { confirmSignOut = true }, color = MaterialTheme.colorScheme.onSurface)
         Text(stringResource(R.string.shop_orders_title), style = MaterialTheme.typography.titleLarge)
-        if (state.loading) CircularProgressIndicator()
+        Spacer(Modifier.height(12.dp))
+        if (state.loading && state.orders.isEmpty()) ListSkeleton()
         state.error?.let {
             Text(it.asString(), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag(ShopTestTags.ERROR))
-            TextButton(onClick = onRetry) { Text(stringResource(R.string.shop_refresh)) }
+            LinkButton(stringResource(R.string.shop_refresh), onRetry)
         }
         if (!state.loading && state.error == null && state.orders.isEmpty()) {
-            Text(stringResource(R.string.shop_orders_empty), Modifier.testTag(ShopTestTags.EMPTY))
+            EmptyState(
+                title = stringResource(R.string.shop_orders_empty),
+                message = stringResource(R.string.shop_orders_empty_hint),
+                modifier = Modifier.testTag(ShopTestTags.EMPTY),
+                actionLabel = stringResource(R.string.shop_refresh),
+                onAction = onRetry,
+            )
         }
         LazyColumn(Modifier.weight(1f).testTag("shop_orders_list"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OrderStatus.entries.forEach { status ->
@@ -87,27 +110,28 @@ fun ShopOrdersContent(
                         Text(stringResource(R.string.shop_group_header, group, orders.size), style = MaterialTheme.typography.titleMedium)
                     }
                     items(orders, key = { it.id }) { order ->
-                        Card(Modifier.fillMaxWidth().testTag(ShopTestTags.order(order.id, order.status))) {
+                        PickarooCard(Modifier.fillMaxWidth().testTag(ShopTestTags.order(order.id, order.status))) {
                             Column(Modifier.padding(16.dp)) {
                                 Text(stringResource(R.string.order_number, order.number), style = MaterialTheme.typography.titleMedium)
-                                Text(stringResource(if (order.fulfilment == Fulfilment.PICKUP) R.string.order_fulfilment_pickup else R.string.order_fulfilment_delivery))
-                                Text(stringResource(order.status.labelRes(order.fulfilment)))
-                                order.items.forEach { Text("${it.quantity} × ${it.name}") }
-                                order.delivery?.let { Text(it.address) }
-                                Text(stringResource(R.string.shop_order_total, localizedMxn(order.total)))
+                                Text(stringResource(if (order.fulfilment == Fulfilment.PICKUP) R.string.order_fulfilment_pickup else R.string.order_fulfilment_delivery), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                                Text(stringResource(order.status.labelRes(order.fulfilment)), style = MaterialTheme.typography.labelMedium)
+                                order.items.forEach { Text("${it.quantity} × ${it.name}", style = MaterialTheme.typography.bodyMedium) }
+                                order.delivery?.let { Text(it.address, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
+                                Text(stringResource(R.string.shop_order_total, localizedMxn(order.total)), style = MaterialTheme.typography.titleSmall)
                                 nextShopStatus(order.status, order.fulfilment)?.let { next ->
-                                    Button(
-                                        onClick = { if (next == OrderStatus.PICKED_UP) confirmPickup = order else onAdvance(order) },
-                                        enabled = state.updatingId == null,
-                                        modifier = Modifier.testTag(ShopTestTags.advance(order.id))
-                                    ) {
-                                        Text(stringResource(if (state.updatingId == order.id) R.string.shop_saving else when (next) {
+                                    Spacer(Modifier.height(12.dp))
+                                    TonalButton(
+                                        stringResource(if (state.updatingId == order.id) R.string.shop_saving else when (next) {
                                             OrderStatus.ACCEPTED -> R.string.shop_action_accept
                                             OrderStatus.PREPARING -> R.string.shop_action_prepare
                                             OrderStatus.READY -> R.string.shop_action_ready
                                             else -> R.string.shop_confirm_pickup
-                                        }))
-                                    }
+                                        }),
+                                        { if (next == OrderStatus.PICKED_UP) confirmPickup = order else onAdvance(order) },
+                                        Modifier.fillMaxWidth().testTag(ShopTestTags.advance(order.id)),
+                                        enabled = state.updatingId == null,
+                                        loading = state.updatingId == order.id,
+                                    )
                                 }
                             }
                         }

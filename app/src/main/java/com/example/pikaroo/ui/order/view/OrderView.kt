@@ -1,12 +1,39 @@
 package com.example.pikaroo.ui.order.view
 
+import kotlinx.coroutines.launch
+import com.example.pikaroo.ui.order.model.CheckoutProblem
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.annotation.StringRes
+import com.example.pikaroo.common.ui.SkeletonGroup
+import com.example.pikaroo.common.ui.SkeletonBox
+import com.example.pikaroo.common.ui.SecondaryButton
+import com.example.pikaroo.common.ui.PrimaryButton
+import com.example.pikaroo.common.ui.PickarooWordmark
+import com.example.pikaroo.common.ui.PickarooTextField
+import com.example.pikaroo.common.ui.PickarooCard
+import com.example.pikaroo.common.ui.LinkButton
+import com.example.pikaroo.common.ui.ConfirmDialog
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.LocalShipping
+import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -15,8 +42,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
-import com.example.pikaroo.ui.theme.PillShape
-import com.example.pikaroo.ui.theme.pikarooButtonColors
 import com.example.pikaroo.ui.cart.model.CartUiState
 import com.example.pikaroo.common.formatting.localizedMxn
 import com.example.pikaroo.common.money.Money
@@ -25,7 +50,6 @@ import com.example.pikaroo.ui.order.model.OrderState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -41,7 +65,7 @@ import com.example.pikaroo.R
 import com.example.pikaroo.common.text.UiText
 import com.example.pikaroo.common.text.asString
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun OrderView(
     cartItemCount: Int = 0,
@@ -70,53 +94,59 @@ fun OrderView(
     }
     var showReview by rememberSaveable { mutableStateOf(false) }
     if (showReview && state.canReview(cart)) {
-        AlertDialog(
-            onDismissRequest = { showReview = false },
-            title = { Text(stringResource(R.string.checkout_review_title)) },
-            text = {
-                Text(
-                    stringResource(
-                        R.string.checkout_review_message,
-                        if (state.method == DeliveryMethod.PICKUP) stringResource(R.string.checkout_review_pickup)
-                        else stringResource(R.string.checkout_review_delivery, state.address.trim()),
-                        localizedMxn(updatedQuoteTotal ?: state.total(cart)),
-                        stringResource(
-                            if (state.method == DeliveryMethod.PICKUP) R.string.checkout_pay_in_store
-                            else R.string.checkout_pay_on_delivery
-                        )
-                    )
+        ConfirmDialog(
+            title = stringResource(R.string.checkout_review_title),
+            message = stringResource(
+                R.string.checkout_review_message,
+                if (state.method == DeliveryMethod.PICKUP) stringResource(R.string.checkout_review_pickup)
+                else stringResource(R.string.checkout_review_delivery, state.address.trim()),
+                localizedMxn(updatedQuoteTotal ?: state.total(cart)),
+                stringResource(
+                    if (state.method == DeliveryMethod.PICKUP) R.string.checkout_pay_in_store
+                    else R.string.checkout_pay_on_delivery
                 )
+            ),
+            confirmLabel = stringResource(R.string.checkout_confirm),
+            onConfirm = {
+                showReview = false
+                if (!isSaving) onConfirmOrder?.invoke(state.copy(address = state.address.trim()))
             },
-            confirmButton = {
-                if (onConfirmOrder != null) {
-                    TextButton(onClick = {
-                        showReview = false
-                        if (!isSaving) onConfirmOrder(state.copy(address = state.address.trim()))
-                    }) { Text(stringResource(R.string.checkout_confirm)) }
-                } else {
-                    TextButton(onClick = { showReview = false }) { Text(stringResource(R.string.checkout_back_to_summary)) }
-                }
-            }
+            onDismiss = { showReview = false },
+            dismissLabel = stringResource(R.string.checkout_back_to_summary),
+            destructive = false,
         )
     }
     val configuration = LocalConfiguration.current
     val wide = configuration.screenWidthDp >= 720
-    // Landscape phones: the search/cart row scrolls away with the content to leave room.
+    // Landscape phones: the logo/cart row scrolls away with the content to leave room.
     val compactHeight = configuration.screenHeightDp < 480
-    val canReview = !isSaving && state.canReview(cart) && cart.quoteReady && (!cart.isServerBacked || cart.quoteMode == state.method)
+    val problem = state.firstProblem(cart)
+    val canReview = state.canReview(cart)
+    val isWaiting = isSaving || cart.isLoading ||
+        state.method == DeliveryMethod.PICKUP && viewModel.isLoadingPickupSlots ||
+        state.method == DeliveryMethod.DELIVERY && cart.isServerBacked && viewModel.isLoadingSavedAddresses
+    // The message of a blocked review goes away as soon as that problem is solved.
+    var blockedBy by remember { mutableStateOf<CheckoutProblem?>(null) }
+    val shownProblem = blockedBy?.takeIf { it == problem }
+    val scope = rememberCoroutineScope()
+    val addressFocus = remember { FocusRequester() }
+    val sectionRequesters = remember { CheckoutProblem.entries.associateWith { BringIntoViewRequester() } }
     val reviewButton: @Composable () -> Unit = {
-        Button(
-            onClick = { showReview = true },
-            enabled = canReview,
-            modifier = Modifier.fillMaxWidth().height(56.dp).testTag("checkout_review"),
-            shape = PillShape,
-            colors = pikarooButtonColors()
-        ) {
-            Text(
-                if (isSaving) stringResource(R.string.checkout_saving) else stringResource(R.string.checkout_review_button),
-                style = MaterialTheme.typography.labelLarge
-            )
-        }
+        PrimaryButton(
+            text = stringResource(if (isSaving) R.string.checkout_saving else R.string.checkout_review_button),
+            onClick = {
+                if (problem == null) {
+                    showReview = true
+                } else {
+                    blockedBy = problem
+                    if (problem == CheckoutProblem.ADDRESS && !cart.isServerBacked) addressFocus.requestFocus()
+                    scope.launch { sectionRequesters.getValue(problem).bringIntoView() }
+                }
+            },
+            enabled = !isWaiting && (problem != null || canReview),
+            loading = isSaving,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("checkout_review"),
+        )
     }
     val sections: @Composable ColumnScope.() -> Unit = {
         Text(
@@ -138,12 +168,12 @@ fun OrderView(
             )
             Spacer(modifier = Modifier.height(16.dp))
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().bringIntoViewRequester(sectionRequesters.getValue(CheckoutProblem.METHOD)).selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 DeliveryMethodCard(
                     modifier = Modifier.weight(1f),
-                    icon = Icons.Default.Storefront,
+                    icon = Icons.Outlined.Storefront,
                     title = stringResource(R.string.checkout_method_pickup),
                     subtitle = if (state.method == DeliveryMethod.PICKUP) stringResource(R.string.checkout_method_selected) else stringResource(R.string.checkout_method_pickup_hint),
                     selected = state.method == DeliveryMethod.PICKUP,
@@ -151,13 +181,14 @@ fun OrderView(
                 )
                 DeliveryMethodCard(
                     modifier = Modifier.weight(1f),
-                    icon = Icons.Default.LocalShipping,
+                    icon = Icons.Outlined.LocalShipping,
                     title = stringResource(R.string.checkout_method_delivery),
                     subtitle = if (state.method == DeliveryMethod.DELIVERY) stringResource(R.string.checkout_method_selected) else stringResource(R.string.checkout_method_delivery_hint),
                     selected = state.method == DeliveryMethod.DELIVERY,
                     onClick = { if (!isSaving) { viewModel.selectMethod(DeliveryMethod.DELIVERY); onDeliveryMethodSelected(DeliveryMethod.DELIVERY) } }
                 )
             }
+            if (shownProblem == CheckoutProblem.METHOD) ProblemText(R.string.checkout_method_required)
         }
         Spacer(Modifier.height(16.dp))
 
@@ -166,14 +197,17 @@ fun OrderView(
                 Text(stringResource(R.string.checkout_pickup_info), style = MaterialTheme.typography.bodyLarge)
                 if (state.pickupSlotRequired) {
                     Spacer(Modifier.height(12.dp))
-                    Text(stringResource(R.string.checkout_pickup_slots_title), style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        stringResource(R.string.checkout_pickup_slots_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.bringIntoViewRequester(sectionRequesters.getValue(CheckoutProblem.PICKUP_SLOT))
+                    )
+                    if (shownProblem == CheckoutProblem.PICKUP_SLOT) ProblemText(R.string.checkout_pickup_slot_required)
                     when {
-                        viewModel.isLoadingPickupSlots -> Text(stringResource(R.string.checkout_pickup_slots_loading))
+                        viewModel.isLoadingPickupSlots -> RowsSkeleton(stringResource(R.string.checkout_pickup_slots_loading))
                         viewModel.pickupSlotsFailed -> {
                             Text(stringResource(R.string.checkout_pickup_slots_error), color = MaterialTheme.colorScheme.error)
-                            TextButton(onClick = { viewModel.refreshPickupSlots(clearSelection = true) }) {
-                                Text(stringResource(R.string.common_retry))
-                            }
+                            LinkButton(stringResource(R.string.common_retry), { viewModel.refreshPickupSlots(clearSelection = true) })
                         }
                         viewModel.pickupAvailability.slots.isEmpty() -> Text(
                             stringResource(R.string.checkout_pickup_slots_empty),
@@ -183,14 +217,20 @@ fun OrderView(
                             Row(
                                 modifier = Modifier.fillMaxWidth()
                                     .testTag("pickup_slot_$index")
-                                    .clickable(enabled = slot.available) { viewModel.selectPickupSlot(slot) }
+                                    .selectable(
+                                        selected = state.pickupSlotStart == slot.startsAt,
+                                        enabled = slot.available,
+                                        role = Role.RadioButton,
+                                    ) { viewModel.selectPickupSlot(slot) }
+                                    .heightIn(min = 56.dp)
                                     .padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 RadioButton(
                                     selected = state.pickupSlotStart == slot.startsAt,
                                     enabled = slot.available,
-                                    onClick = { viewModel.selectPickupSlot(slot) },
+                                    onClick = null,
                                 )
                                 Column {
                                     Text(formatPickupSlot(slot.startsAt, viewModel.pickupAvailability.timeZone), color = if (slot.available) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -206,47 +246,57 @@ fun OrderView(
                 }
             } else if (state.method == DeliveryMethod.DELIVERY) {
                 if (cart.isServerBacked) {
-                    Text(stringResource(R.string.address_checkout_title), style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        stringResource(R.string.address_checkout_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.bringIntoViewRequester(sectionRequesters.getValue(CheckoutProblem.ADDRESS))
+                    )
+                    if (shownProblem == CheckoutProblem.ADDRESS) ProblemText(R.string.checkout_address_required)
                     when {
-                        viewModel.isLoadingSavedAddresses && viewModel.savedAddresses.isEmpty() -> LinearProgressIndicator(Modifier.fillMaxWidth().testTag("checkout_addresses_loading"), color = MaterialTheme.colorScheme.primary)
+                        viewModel.isLoadingSavedAddresses && viewModel.savedAddresses.isEmpty() -> RowsSkeleton(stringResource(R.string.common_loading), Modifier.testTag("checkout_addresses_loading"))
                         viewModel.savedAddressesFailed -> {
                             Text(stringResource(R.string.address_error_load), color = MaterialTheme.colorScheme.error)
-                            TextButton(onClick = viewModel::refreshSavedAddresses) { Text(stringResource(R.string.common_retry)) }
+                            LinkButton(stringResource(R.string.common_retry), viewModel::refreshSavedAddresses)
                         }
                         viewModel.savedAddresses.isEmpty() -> {
                             Text(stringResource(R.string.address_checkout_empty), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("checkout_addresses_empty"))
-                            TextButton(onClick = onManageAddresses) { Text(stringResource(R.string.address_add_title)) }
+                            SecondaryButton(stringResource(R.string.address_add_title), onManageAddresses)
                         }
                         else -> {
                             viewModel.savedAddresses.forEach { address ->
                                 Row(
-                                    modifier = Modifier.fillMaxWidth().testTag("checkout_address_${address.id}").clickable(enabled = !isSaving) { viewModel.selectSavedAddress(address) }.padding(vertical = 4.dp),
+                                    modifier = Modifier.fillMaxWidth().testTag("checkout_address_${address.id}").selectable(
+                                        selected = state.addressId == address.id,
+                                        enabled = !isSaving,
+                                        role = Role.RadioButton,
+                                    ) { viewModel.selectSavedAddress(address) }.heightIn(min = 56.dp).padding(vertical = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
-                                    RadioButton(selected = state.addressId == address.id, enabled = !isSaving, onClick = { viewModel.selectSavedAddress(address) })
+                                    RadioButton(selected = state.addressId == address.id, enabled = !isSaving, onClick = null)
                                     Column {
                                         Text(address.label, style = MaterialTheme.typography.titleSmall)
                                         Text(address.displayAddress, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                                     }
                                 }
                             }
-                            TextButton(onClick = onManageAddresses, enabled = !isSaving) { Text(stringResource(R.string.address_book_title)) }
+                            LinkButton(stringResource(R.string.address_book_title), onManageAddresses, enabled = !isSaving)
                         }
                     }
                 } else {
-                    OutlinedTextField(
+                    PickarooTextField(
                         value = state.address,
                         enabled = !isSaving,
                         onValueChange = viewModel::updateAddress,
-                        label = { Text(stringResource(R.string.checkout_address_label)) },
-                        placeholder = { Text(stringResource(R.string.checkout_address_placeholder)) },
-                        supportingText = {
-                            Text(if (state.address.isBlank()) stringResource(R.string.checkout_address_required) else stringResource(R.string.checkout_address_hint))
-                        },
-                        isError = state.address.isNotEmpty() && state.address.isBlank(),
+                        label = stringResource(R.string.checkout_address_label),
+                        error = if (shownProblem == CheckoutProblem.ADDRESS) UiText.Res(R.string.checkout_address_required) else null,
+                        hint = stringResource(R.string.checkout_address_hint),
+                        singleLine = false,
                         minLines = 2,
-                        maxLines = 4,
-                        modifier = Modifier.fillMaxWidth().testTag("checkout_address")
+                        keyboardOptions = KeyboardOptions.Default,
+                        modifier = Modifier.focusRequester(addressFocus)
+                            .bringIntoViewRequester(sectionRequesters.getValue(CheckoutProblem.ADDRESS))
+                            .testTag("checkout_address")
                     )
                 }
             }
@@ -258,7 +308,7 @@ fun OrderView(
             Text(stringResource(R.string.checkout_payment_method_title), style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(Icons.Default.Payments, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
+                Icon(Icons.Outlined.Payments, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
                 Text(
                     stringResource(
                         when (state.method) {
@@ -275,7 +325,7 @@ fun OrderView(
     }
     val summary: @Composable () -> Unit = {
         if (cart.isEmpty) {
-            // Empty cart: centred empty state with the black "Browse products" pill.
+            // Empty cart: centred empty state with the primary button.
             SectionCard {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
@@ -295,20 +345,20 @@ fun OrderView(
                         textAlign = TextAlign.Center
                     )
                     Spacer(Modifier.height(24.dp))
-                    Button(
-                        onClick = onBrowseProducts,
-                        shape = PillShape,
-                        modifier = Modifier.height(48.dp).testTag("checkout_browse_products")
-                    ) { Text(stringResource(R.string.checkout_browse_products), style = MaterialTheme.typography.labelLarge) }
+                    PrimaryButton(
+                        stringResource(R.string.checkout_browse_products),
+                        onBrowseProducts,
+                        Modifier.testTag("checkout_browse_products"),
+                    )
                 }
             }
-        } else SectionCard(highlight = true) {
+        } else SectionCard {
             Text(stringResource(R.string.checkout_summary_title), style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(8.dp))
             cart.items.forEach { item ->
                 Text("${item.quantity} × ${item.name} · ${localizedMxn(item.lineTotal)}", style = MaterialTheme.typography.bodyLarge)
             }
-            HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outline)
+            HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
             Text(stringResource(R.string.checkout_subtotal_line, localizedMxn(cart.subtotal)), color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(stringResource(R.string.checkout_delivery_line, localizedMxn(state.deliveryFee(cart))), color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(stringResource(R.string.checkout_total_line, localizedMxn(state.total(cart))),
@@ -318,7 +368,7 @@ fun OrderView(
             if (cart.isQuotePending(state.method)) {
                 Text(stringResource(R.string.cart_loading_quote), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (cart.quoteError != null) Text(cart.quoteError, color = MaterialTheme.colorScheme.error)
+            if (cart.quoteError != null) Text(stringResource(R.string.cart_error_quote), color = MaterialTheme.colorScheme.error)
             if (wide) {
                 Spacer(Modifier.height(16.dp))
                 reviewButton()
@@ -328,10 +378,10 @@ fun OrderView(
     val footer: @Composable ColumnScope.() -> Unit = {
         saveError?.let { Text(it.asString(), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("checkout_save_error")) }
         onLookupOrder?.let { open ->
-            TextButton(onClick = open, enabled = !isSaving) { Text(stringResource(R.string.checkout_lookup_qr)) }
+            LinkButton(stringResource(R.string.checkout_lookup_qr), open, enabled = !isSaving)
         }
         onOpenLastOrder?.let { open ->
-            TextButton(onClick = open, enabled = !isSaving) { Text(stringResource(R.string.checkout_last_order)) }
+            LinkButton(stringResource(R.string.checkout_last_order), open, enabled = !isSaving)
         }
     }
 
@@ -342,23 +392,8 @@ fun OrderView(
                     .padding(horizontal = 16.dp, vertical = if (compactHeight) 8.dp else 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                OutlinedTextField(
-                    value = "",
-                    onValueChange = {},
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(56.dp),
-                    placeholder = { Text(stringResource(R.string.checkout_search_placeholder)) },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    shape = PillShape,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = Color.Transparent
-                    )
-                )
-                Spacer(modifier = Modifier.width(8.dp))
+                PickarooWordmark()
+                Spacer(modifier = Modifier.weight(1f))
                 CartIconButton(itemCount = cartItemCount, onClick = onOpenCart)
             }
     }
@@ -368,8 +403,9 @@ fun OrderView(
         topBar = { if (!compactHeight) topRow() },
         bottomBar = {
             if (!wide && !cart.isEmpty) {
-                // Sticky bottom bar with the single black primary action.
-                Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 8.dp) {
+                // Sticky bottom bar with the single primary action.
+                Surface(color = MaterialTheme.colorScheme.surface) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Box(Modifier.fillMaxWidth().padding(16.dp)) { reviewButton() }
                 }
             }
@@ -421,15 +457,27 @@ fun OrderView(
     }
 }
 
-/** 16dp bordered card used for every checkout section; [highlight] tints the order summary. */
 @Composable
-private fun SectionCard(highlight: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = if (highlight) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
-        border = if (highlight) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
+private fun ProblemText(@StringRes message: Int) {
+    Text(
+        stringResource(message),
+        color = MaterialTheme.colorScheme.error,
+        style = MaterialTheme.typography.bodyMedium,
+        modifier = Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("checkout_problem")
+    )
+}
+
+@Composable
+private fun RowsSkeleton(message: String, modifier: Modifier = Modifier) {
+    SkeletonGroup(modifier.fillMaxWidth().padding(top = 12.dp), message) {
+        repeat(3) { SkeletonBox(Modifier.fillMaxWidth().height(40.dp)) }
+    }
+}
+
+/** 16dp bordered card used for every checkout section. */
+@Composable
+private fun SectionCard(content: @Composable ColumnScope.() -> Unit) {
+    PickarooCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), content = content)
     }
 }
@@ -449,13 +497,14 @@ fun DeliveryMethodCard(
 ) {
     Card(
         modifier = modifier
-            .clickable { onClick() },
+            .clip(MaterialTheme.shapes.medium)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = BorderStroke(
             if (selected) 2.dp else 1.dp,
-            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
         )
     ) {
         Column(

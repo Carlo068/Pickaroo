@@ -1,11 +1,11 @@
 package com.example.pikaroo.ui.shop.viewmodel
 
+import com.example.pikaroo.common.network.ApiErrorMessageMapper
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.example.pikaroo.R
 import com.example.pikaroo.appContainer
 import com.example.pikaroo.common.text.UiText
 import com.example.pikaroo.ui.shop.data.ShopRepository
@@ -46,7 +46,7 @@ class ShopSelectionViewModel(private val repository: ShopRepository) : ViewModel
                 if (error is CancellationException) throw error
                 _state.value = _state.value.copy(
                     isLoading = false,
-                    error = error.message?.let(UiText::Raw) ?: UiText.Res(R.string.products_error_unknown),
+                    error = ApiErrorMessageMapper.fromThrowable(error),
                 )
             }
         }

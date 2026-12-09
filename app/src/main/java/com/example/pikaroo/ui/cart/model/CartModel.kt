@@ -1,5 +1,6 @@
 package com.example.pikaroo.ui.cart.model
 
+import com.example.pikaroo.common.text.UiText
 import com.example.pikaroo.ui.products.model.Product
 import com.example.pikaroo.ui.order.model.DeliveryMethod
 import com.example.pikaroo.common.money.Money
@@ -74,7 +75,7 @@ data class CartUiState(
     val quoteError: String? = null,
     val isServerBacked: Boolean = false,
     val isLoading: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
 ) {
     val itemCount: Int get() = serverItemCount ?: (items.sumOf { it.quantity } + unavailable.sumOf { it.quantity })
     val subtotal: Money get() = quoteSubtotal ?: items.fold(Money.ZERO) { sum, item ->

@@ -86,7 +86,8 @@ fun GuestCatalogView(onRequireLogin: () -> Unit) {
                     onToggleFavorite = { product ->
                         if (!productsViewModel.toggleFavorite(product.id)) onRequireLogin()
                     },
-                    onOpenProduct = { productDetailId = it }
+                    onOpenProduct = { productDetailId = it },
+                    onBrowseProducts = { selectedTab = 2 },
                 )
                 else -> ProductsView(
                     viewModel = productsViewModel,

@@ -1,5 +1,13 @@
 package com.example.pikaroo.ui.orders.view
 
+import com.example.pikaroo.common.ui.EmptyState
+import com.example.pikaroo.common.text.UiText
+import com.example.pikaroo.common.ui.SkeletonGroup
+import com.example.pikaroo.common.ui.SkeletonBox
+import com.example.pikaroo.common.ui.PrimaryButton
+import com.example.pikaroo.common.ui.LinkButton
+import com.example.pikaroo.common.ui.ErrorState
+import com.example.pikaroo.common.ui.ConfirmDialog
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -8,7 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -53,40 +61,47 @@ fun ReceiptContent(
     val clipboard = LocalClipboardManager.current
     var confirmCancel by remember { mutableStateOf(false) }
     if (confirmCancel) {
-        AlertDialog(
-            onDismissRequest = { confirmCancel = false },
-            title = { Text(stringResource(R.string.order_cancel_title)) },
-            text = { Text(stringResource(R.string.order_cancel_confirm)) },
-            confirmButton = {
-                TextButton(onClick = { confirmCancel = false; onCancel() }) {
-                    Text(stringResource(R.string.order_cancel))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmCancel = false }) { Text(stringResource(R.string.common_cancel)) }
-            },
+        ConfirmDialog(
+            title = state.order?.let { stringResource(R.string.order_cancel_title, it.number) }.orEmpty(),
+            message = stringResource(R.string.order_cancel_confirm),
+            confirmLabel = stringResource(R.string.order_cancel),
+            onConfirm = { confirmCancel = false; onCancel() },
+            onDismiss = { confirmCancel = false },
+            dismissLabel = stringResource(R.string.order_cancel_keep),
         )
     }
-    LazyColumn(modifier = Modifier.fillMaxSize().background(Color.White).testTag("receipt_scroll"),
+    LazyColumn(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).testTag("receipt_scroll"),
         contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_return)) }
+                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.common_return)) }
                 Text(stringResource(R.string.receipt_title), style = MaterialTheme.typography.titleLarge)
             }
         }
         when {
-            state.isLoading -> item { CircularProgressIndicator() }
+            state.isLoading -> item { ReceiptSkeleton() }
+            state.order == null && state.error == UiText.Res(R.string.orders_empty_title) -> item {
+                EmptyState(
+                    title = stringResource(R.string.orders_empty_title),
+                    message = stringResource(R.string.orders_empty_message),
+                    modifier = Modifier.testTag("receipt_error"),
+                    actionLabel = stringResource(R.string.common_return),
+                    onAction = onBack,
+                )
+            }
             state.order == null -> item {
-                Text(state.error?.asString() ?: stringResource(R.string.order_error_not_found), Modifier.testTag("receipt_error"))
-                TextButton(onClick = onRetry) { Text(stringResource(R.string.receipt_retry)) }
+                ErrorState(
+                    message = state.error ?: UiText.Res(R.string.order_error_not_found),
+                    onRetry = onRetry,
+                    messageModifier = Modifier.testTag("receipt_error"),
+                )
             }
             else -> {
                 val order = state.order
                 item {
                     Text(stringResource(R.string.order_id_label), style = MaterialTheme.typography.labelLarge)
                     SelectionContainer { Text(order.id, Modifier.testTag("receipt_id")) }
-                    TextButton(onClick = { clipboard.setText(AnnotatedString(order.id)) }) { Text(stringResource(R.string.receipt_copy_id)) }
+                    LinkButton(stringResource(R.string.receipt_copy_id), { clipboard.setText(AnnotatedString(order.id)) })
                     Text(stringResource(R.string.receipt_date, formatTime(order.createdAt) ?: order.createdAt))
                     Text(stringResource(order.status.labelRes(order.fulfilment)))
                 }
@@ -94,7 +109,7 @@ fun ReceiptContent(
                 item {
                     val payment = stringResource(if (order.fulfilment == Fulfilment.PICKUP) R.string.checkout_pay_in_store else R.string.checkout_pay_on_delivery)
                     Text(if (order.paymentStatus == "PENDING") stringResource(R.string.receipt_payment_pending, payment) else stringResource(R.string.receipt_payment, payment),
-                        fontWeight = FontWeight.SemiBold)
+                        fontWeight = FontWeight.Medium)
                     Text(stringResource(R.string.receipt_qr_note))
                     if (order.fulfilment == Fulfilment.PICKUP) {
                         Text(stringResource(R.string.receipt_pickup_shop, order.shop?.name ?: stringResource(R.string.order_fulfilment_pickup)))
@@ -115,17 +130,31 @@ fun ReceiptContent(
                     Text(stringResource(R.string.checkout_delivery_line, localizedMxn(order.deliveryFee)))
                     Text(stringResource(R.string.checkout_total_line, localizedMxn(order.total)), Modifier.testTag("receipt_total"),
                         style = MaterialTheme.typography.headlineSmall)
-                    TextButton(onClick = { onTracking(order.id) }) { Text(stringResource(R.string.receipt_track)) }
+                    Spacer(Modifier.height(12.dp))
+                    PrimaryButton(stringResource(R.string.receipt_track), { onTracking(order.id) }, Modifier.fillMaxWidth())
                     if (canCancel && !state.cancelBlocked && order.status == com.example.pikaroo.ui.orders.model.OrderStatus.PLACED) {
-                        TextButton(onClick = { confirmCancel = true }, enabled = !state.isCancelling) {
-                            if (state.isCancelling) CircularProgressIndicator(Modifier.size(16.dp))
-                            else Text(stringResource(R.string.order_cancel))
-                        }
+                        LinkButton(
+                            stringResource(R.string.order_cancel),
+                            { confirmCancel = true },
+                            Modifier.fillMaxWidth(),
+                            loading = state.isCancelling,
+                            color = MaterialTheme.colorScheme.error,
+                        )
                     }
                     state.cancelError?.let { Text(it.asString(), color = MaterialTheme.colorScheme.error) }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ReceiptSkeleton() {
+    SkeletonGroup(Modifier.fillMaxWidth()) {
+        SkeletonBox(Modifier.fillMaxWidth(0.4f).height(20.dp))
+        SkeletonBox(Modifier.fillMaxWidth(0.7f).height(16.dp))
+        SkeletonBox(Modifier.align(Alignment.CenterHorizontally).size(240.dp), MaterialTheme.shapes.medium)
+        repeat(4) { SkeletonBox(Modifier.fillMaxWidth().height(16.dp)) }
     }
 }
 
@@ -145,12 +174,12 @@ private fun OrderQrImage(orderId: String) {
     }
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         when {
-            result == null -> CircularProgressIndicator()
+            result == null -> SkeletonBox(Modifier.size(240.dp), MaterialTheme.shapes.medium)
             result!!.isSuccess -> Image(result!!.getOrThrow().asImageBitmap(), stringResource(R.string.receipt_qr_description),
                 Modifier.size(240.dp).background(Color.White).testTag("order_qr"), filterQuality = FilterQuality.None)
             else -> Column {
                 Text(stringResource(R.string.receipt_qr_error))
-                TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.receipt_qr_retry)) }
+                LinkButton(stringResource(R.string.receipt_qr_retry), { attempt++ })
             }
         }
     }

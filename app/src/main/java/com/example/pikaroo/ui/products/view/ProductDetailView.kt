@@ -1,5 +1,11 @@
 package com.example.pikaroo.ui.products.view
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.HorizontalDivider
+import com.example.pikaroo.common.ui.SkeletonGroup
+import com.example.pikaroo.common.ui.SkeletonBox
+import com.example.pikaroo.common.ui.PrimaryButton
+import com.example.pikaroo.common.ui.PickarooCard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,13 +24,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,15 +46,14 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.pikaroo.R
 import com.example.pikaroo.common.ui.EmptyState
 import com.example.pikaroo.common.ui.ErrorState
-import com.example.pikaroo.common.ui.LoadingState
 import com.example.pikaroo.common.formatting.localizedMxn
 import com.example.pikaroo.ui.cart.model.ComboDto
 import com.example.pikaroo.ui.products.model.isAvailableForPurchase
 import com.example.pikaroo.ui.products.model.Product
 import com.example.pikaroo.ui.products.viewmodel.ProductDetailViewModel
 import com.example.pikaroo.ui.theme.PillShape
-import com.example.pikaroo.ui.theme.pikarooButtonColors
-import com.example.pikaroo.ui.theme.Positive
+import com.example.pikaroo.ui.theme.onPositive
+import com.example.pikaroo.ui.theme.positive
 
 object ProductDetailTestTags {
     const val TITLE = "product_detail_title"
@@ -117,7 +118,7 @@ fun ProductDetailScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack, modifier = Modifier.padding(end = 8.dp).background(MaterialTheme.colorScheme.secondaryContainer, PillShape)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.common_back))
             }
             Text(
                 text = stringResource(R.string.product_detail_title),
@@ -126,12 +127,14 @@ fun ProductDetailScreen(
         }
 
         when {
-            isLoading -> LoadingState(Modifier.fillMaxSize())
+            isLoading -> ProductDetailSkeleton()
             error != null -> ErrorState(error, onRetry, Modifier.fillMaxSize())
             product == null && bundle == null -> EmptyState(
                 title = stringResource(R.string.product_detail_not_found_title),
                 message = stringResource(R.string.product_detail_not_found_message),
                 modifier = Modifier.fillMaxSize().testTag(ProductDetailTestTags.NOT_FOUND),
+                actionLabel = stringResource(R.string.product_detail_not_found_action),
+                onAction = onBack,
             )
             product != null -> ProductDetailContent(
                 product = product,
@@ -146,6 +149,18 @@ fun ProductDetailScreen(
                 onAdd = { onAddBundle(requireNotNull(bundle), quantity) },
             )
         }
+    }
+}
+
+@Composable
+private fun ProductDetailSkeleton() {
+    SkeletonGroup(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        SkeletonBox(Modifier.widthIn(max = 600.dp).fillMaxWidth().aspectRatio(4f / 3f), MaterialTheme.shapes.medium)
+        SkeletonBox(Modifier.fillMaxWidth(0.7f).height(32.dp))
+        SkeletonBox(Modifier.fillMaxWidth(0.4f).height(20.dp))
+        SkeletonBox(Modifier.fillMaxWidth(0.3f).height(28.dp))
+        SkeletonBox(Modifier.fillMaxWidth().height(16.dp))
+        SkeletonBox(Modifier.fillMaxWidth(0.9f).height(16.dp))
     }
 }
 
@@ -180,7 +195,7 @@ fun ProductDetailContent(
                 if (product.activeDiscountPercent > 0.0 && (product.originalPrice ?: product.price) > product.price) {
                     Text(localizedMxn(requireNotNull(product.originalPrice)), color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textDecoration = TextDecoration.LineThrough, style = MaterialTheme.typography.bodyMedium)
-                    Surface(color = Positive, contentColor = MaterialTheme.colorScheme.onPrimary, shape = PillShape) {
+                    Surface(color = MaterialTheme.colorScheme.positive, contentColor = MaterialTheme.colorScheme.onPositive, shape = PillShape) {
                         Text(stringResource(R.string.product_detail_discount, product.activeDiscountPercent.toInt()),
                             style = MaterialTheme.typography.labelMedium,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp).testTag(ProductDetailTestTags.DISCOUNT))
@@ -277,7 +292,7 @@ private fun BundleDetailContent(
                 Text(localizedMxn(bundle.price), style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.testTag(ProductDetailTestTags.PRICE))
                 bundle.savings?.takeIf { it.cents > 0 }?.let { saved ->
-                    Surface(color = Positive, contentColor = MaterialTheme.colorScheme.onPrimary, shape = PillShape) {
+                    Surface(color = MaterialTheme.colorScheme.positive, contentColor = MaterialTheme.colorScheme.onPositive, shape = PillShape) {
                         Text(stringResource(R.string.product_detail_bundle_savings, localizedMxn(saved)),
                             style = MaterialTheme.typography.labelMedium,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp).testTag(ProductDetailTestTags.SAVINGS))
@@ -305,11 +320,7 @@ private fun BundleDetailContent(
                 modifier = Modifier.testTag(ProductDetailTestTags.BUNDLE_ITEMS))
             Spacer(Modifier.height(8.dp))
             bundle.items.forEach { item ->
-                Card(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).testTag(ProductDetailTestTags.bundleItem(item.productId)),
-                    shape = MaterialTheme.shapes.medium,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-                ) {
+                PickarooCard(Modifier.fillMaxWidth().padding(vertical = 4.dp).testTag(ProductDetailTestTags.bundleItem(item.productId))) {
                     Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         ProductImage(item.imageUrl, item.productName, Modifier.size(52.dp).clip(MaterialTheme.shapes.small))
                         Text(item.productName, Modifier.weight(1f).padding(horizontal = 12.dp), style = MaterialTheme.typography.labelLarge)
@@ -336,8 +347,9 @@ private fun DetailPurchaseControls(
     onQuantityChange: (Int) -> Unit,
     onAdd: () -> Unit,
 ) {
-    // Sticky bottom bar: soft quantity pill and one black primary pill.
-    Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 8.dp) {
+    // Sticky bottom bar: soft quantity pill and the primary button.
+    Surface(color = MaterialTheme.colorScheme.surface) {
+      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
       Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Column(
             Modifier.widthIn(max = 1000.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
@@ -353,27 +365,23 @@ private fun DetailPurchaseControls(
                         onClick = { onQuantityChange(quantity - 1) },
                         enabled = enabled && quantity > 1,
                         modifier = Modifier.testTag(ProductDetailTestTags.DECREASE),
-                    ) { Icon(Icons.Default.Remove, contentDescription = stringResource(R.string.product_detail_decrease)) }
+                    ) { Icon(Icons.Outlined.Remove, contentDescription = stringResource(R.string.product_detail_decrease)) }
                     Text(quantity.toString(), modifier = Modifier.testTag(ProductDetailTestTags.QUANTITY),
                         style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     IconButton(
                         onClick = { onQuantityChange(quantity + 1) },
                         enabled = enabled && (maxQuantity == null || quantity < maxQuantity),
                         modifier = Modifier.testTag(ProductDetailTestTags.INCREASE),
-                    ) { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.product_detail_increase)) }
+                    ) { Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.product_detail_increase)) }
                 }
             }
             Spacer(Modifier.height(12.dp))
-            Button(
-                onClick = onAdd,
+            PrimaryButton(
+                stringResource(if (enabled) R.string.product_detail_add else R.string.product_out_of_stock),
+                onAdd,
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(ProductDetailTestTags.ADD),
                 enabled = enabled,
-                modifier = Modifier.fillMaxWidth().height(56.dp).testTag(ProductDetailTestTags.ADD),
-                shape = PillShape,
-                colors = pikarooButtonColors(),
-            ) {
-                Text(stringResource(if (enabled) R.string.product_detail_add else R.string.product_out_of_stock),
-                    style = MaterialTheme.typography.labelLarge)
-            }
+            )
         }
     }
     }

@@ -1,5 +1,9 @@
 package com.example.pikaroo.ui.onboarding.view
 
+import com.example.pikaroo.ui.theme.pikarooButtonColors
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -214,6 +218,7 @@ fun OnboardingView(
                         },
                         modifier = Modifier.heightIn(min = 52.dp),
                         shape = PillShape,
+                        colors = pikarooButtonColors(),
                         contentPadding = PaddingValues(
                             horizontal = 24.dp,
                             vertical = 12.dp
@@ -230,10 +235,7 @@ fun OnboardingView(
 
                         Spacer(modifier = Modifier.width(12.dp))
 
-                        Text(
-                            text = "→",
-                            style = MaterialTheme.typography.titleMedium
-                        )
+                        Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null, modifier = Modifier.size(20.dp))
                     }
                 }
             }

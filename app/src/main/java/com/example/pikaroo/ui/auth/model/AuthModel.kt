@@ -89,6 +89,10 @@ data class MeResponse(
 data class LoginUiState(
     val isLoading: Boolean = false,
     val error: UiText? = null,
+    /** Messages shown under the fields that need fixing, in the order of the form. */
+    val fieldErrors: Map<AuthField, UiText> = emptyMap(),
+    /** Grows each time a submit is blocked by [fieldErrors], so the screen can focus the first one. */
+    val blockedSubmits: Int = 0,
     val isLoggedIn: Boolean = false,
     val registrationSubmitted: Boolean = false,
     /** Address the verification email went to after registering; null when there is nothing to resend. */
@@ -105,6 +109,9 @@ data class LoginUiState(
     val biometricFallbackRequired: Boolean = false,
     val biometricFailureCount: Int = 0
 )
+
+/** Fields of the sign in and sign up forms, in the order they appear. */
+enum class AuthField { NAME, EMAIL, PASSWORD, CONFIRM }
 
 enum class BiometricPromptAction { ENROLL, SIGN_IN, SAVE_ROTATED_TOKEN }
 

@@ -23,12 +23,15 @@ class DeliveryAddressTest {
             MaterialTheme { OrderView(cart = cart, viewModel = model, onConfirmOrder = { confirmed = it }) }
         }
         compose.onNodeWithText("Domicilio").performClick()
-        compose.onNodeWithTag("checkout_review").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithTag("checkout_review").performClick()
+        compose.onNodeWithText("Confirmar pedido").assertDoesNotExist()
         compose.onNodeWithTag("checkout_address").performScrollTo().performTextInput("   ")
-        compose.onNodeWithTag("checkout_review").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithTag("checkout_review").performClick()
+        compose.onNodeWithText("Confirmar pedido").assertDoesNotExist()
+        compose.onNodeWithTag("checkout_address").assertTextContains("Agrega una dirección para continuar.")
         compose.onNodeWithTag("checkout_address").performScrollTo()
             .performTextReplacement("  Calle Primera 123, Centro, Chihuahua  ")
-        compose.onNodeWithTag("checkout_review").performScrollTo().performClick()
+        compose.onNodeWithTag("checkout_review").performClick()
         compose.onNodeWithText("Confirmar pedido").performClick()
         compose.runOnIdle { assertEquals("Calle Primera 123, Centro, Chihuahua", confirmed?.address) }
     }

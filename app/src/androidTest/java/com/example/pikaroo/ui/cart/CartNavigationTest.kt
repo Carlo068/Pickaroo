@@ -47,7 +47,7 @@ class CartNavigationTest {
         openCartFromHome()
 
         composeRule.onNodeWithTag(CartTestTags.CHECKOUT).performClick()
-        composeRule.onNodeWithText("Método de Entrega").assertExists()
+        composeRule.onNodeWithText("Método de entrega").assertExists()
 
         composeRule.onNodeWithText("Inicio").performClick()
 

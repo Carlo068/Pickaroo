@@ -1,8 +1,21 @@
 package com.example.pikaroo.ui.shop.view
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.heightIn
+import com.example.pikaroo.common.ui.PrimaryButton
+import com.example.pikaroo.common.ui.ListSkeleton
+import com.example.pikaroo.common.ui.ErrorState
+import com.example.pikaroo.common.ui.EmptyState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,16 +32,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,10 +52,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.pikaroo.R
 import com.example.pikaroo.common.ui.PickarooWordmark
-import com.example.pikaroo.common.text.asString
 import com.example.pikaroo.ui.shop.viewmodel.ShopSelectionViewModel
 import com.example.pikaroo.ui.theme.PillShape
-import com.example.pikaroo.ui.theme.pikarooButtonColors
 
 object ShopSelectionScreenTags {
     const val CONTINUE = "onboarding_shop_continue"
@@ -59,6 +67,7 @@ fun ShopSelectionView(
     viewModel: ShopSelectionViewModel = viewModel(factory = ShopSelectionViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsState()
+    var askToChoose by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -82,7 +91,7 @@ fun ShopSelectionView(
                     onClick = onBack,
                     modifier = Modifier.background(MaterialTheme.colorScheme.secondaryContainer, PillShape),
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.shop_selection_back))
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.shop_selection_back))
                 }
                 Spacer(Modifier.weight(1f))
                 PickarooWordmark(Modifier.padding(end = 8.dp))
@@ -102,23 +111,17 @@ fun ShopSelectionView(
             Spacer(Modifier.height(24.dp))
 
             when {
-                state.isLoading -> Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                }
-                state.error != null -> Column(
-                    modifier = Modifier.fillMaxWidth().weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Text(state.error!!.asString(), color = MaterialTheme.colorScheme.error)
-                    Spacer(Modifier.height(12.dp))
-                    OutlinedButton(onClick = viewModel::loadShops) {
-                        Text(stringResource(R.string.shop_picker_retry))
-                    }
-                }
-                state.shops.isEmpty() -> Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                    Text(stringResource(R.string.shop_picker_empty))
-                }
+                state.isLoading -> ListSkeleton(Modifier.weight(1f))
+                state.error != null -> ErrorState(state.error!!, viewModel::loadShops, Modifier.weight(1f))
+                state.shops.isEmpty() -> EmptyState(
+                    title = stringResource(R.string.shop_picker_empty_title),
+                    message = stringResource(R.string.shop_picker_empty),
+                    modifier = Modifier.weight(1f),
+                    icon = Icons.Outlined.LocationOn,
+                    actionLabel = stringResource(R.string.common_retry),
+                    onAction = viewModel::loadShops,
+                    primaryAction = false,
+                )
                 else -> LazyColumn(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -128,12 +131,13 @@ fun ShopSelectionView(
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { viewModel.select(shop) }
+                                .clip(MaterialTheme.shapes.medium)
+                                .selectable(selected, role = Role.RadioButton) { viewModel.select(shop) }
                                 .testTag(ShopSelectionScreenTags.option(shop.id)),
                             shape = MaterialTheme.shapes.medium,
                             border = BorderStroke(
                                 if (selected) 2.dp else 1.dp,
-                                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+                                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                             ),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         ) {
@@ -158,7 +162,7 @@ fun ShopSelectionView(
                                         )
                                     }
                                 }
-                                RadioButton(selected = selected, onClick = { viewModel.select(shop) })
+                                RadioButton(selected = selected, onClick = null)
                             }
                         }
                     }
@@ -166,15 +170,22 @@ fun ShopSelectionView(
             }
 
             Spacer(Modifier.height(16.dp))
-            Button(
-                onClick = onContinue,
-                enabled = state.selectedShopId != null && !state.isLoading,
-                modifier = Modifier.fillMaxWidth().height(56.dp).testTag(ShopSelectionScreenTags.CONTINUE),
-                shape = PillShape,
-                colors = pikarooButtonColors(),
-            ) {
-                Text(stringResource(R.string.shop_selection_continue), style = MaterialTheme.typography.labelLarge)
+            if (askToChoose && state.selectedShopId == null) {
+                Text(
+                    stringResource(R.string.shop_selection_required),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                Spacer(Modifier.height(8.dp))
             }
+            // Without shops to choose from, the list above explains why and how to try again.
+            PrimaryButton(
+                stringResource(R.string.shop_selection_continue),
+                { if (state.selectedShopId == null) askToChoose = true else onContinue() },
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(ShopSelectionScreenTags.CONTINUE),
+                enabled = !state.isLoading && (state.selectedShopId != null || state.shops.isNotEmpty()),
+            )
         }
     }
 }

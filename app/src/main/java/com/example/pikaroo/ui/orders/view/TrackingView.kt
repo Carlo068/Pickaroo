@@ -1,5 +1,14 @@
 package com.example.pikaroo.ui.orders.view
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.border
+import com.example.pikaroo.common.ui.PickarooCard
+import com.example.pikaroo.common.ui.ListSkeleton
+import com.example.pikaroo.common.ui.ErrorState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -18,12 +27,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,7 +46,6 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -53,11 +58,7 @@ import com.example.pikaroo.ui.orders.model.StepState
 import com.example.pikaroo.ui.orders.model.TimelineStep
 import com.example.pikaroo.ui.orders.viewmodel.TrackingUiState
 import com.example.pikaroo.ui.orders.viewmodel.TrackingViewModel
-import com.example.pikaroo.ui.theme.InkText
-import com.example.pikaroo.ui.theme.PikarooBackground
-import com.example.pikaroo.ui.theme.PikarooLightOrange
 import com.example.pikaroo.ui.theme.PikarooOrange
-import com.example.pikaroo.ui.theme.PikarooTextGray
 import androidx.compose.ui.res.stringResource
 import com.example.pikaroo.R
 import com.example.pikaroo.common.text.asString
@@ -78,21 +79,23 @@ fun TrackingView(orderId: String, onBack: () -> Unit) {
     val state by viewModel.state.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    LaunchedEffect(viewModel, lifecycleOwner) {
+    // Retrying starts the polling again: it stops by itself when the order cannot be opened.
+    var attempt by remember { mutableIntStateOf(0) }
+    LaunchedEffect(viewModel, lifecycleOwner, attempt) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.poll() }
     }
 
-    TrackingContent(state = state, onBack = onBack)
+    TrackingContent(state = state, onBack = onBack, onRetry = { attempt++ })
 }
 
 @Composable
-fun TrackingContent(state: TrackingUiState, onBack: () -> Unit) {
+fun TrackingContent(state: TrackingUiState, onBack: () -> Unit, onRetry: () -> Unit = {}) {
     val order = state.order
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(PikarooBackground)
+            .background(MaterialTheme.colorScheme.background)
     ) {
         Row(
             modifier = Modifier
@@ -101,24 +104,25 @@ fun TrackingContent(state: TrackingUiState, onBack: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.common_back))
             }
             Text(
                 text = if (order != null) stringResource(R.string.order_number, order.number) else stringResource(R.string.tracking_title_loading),
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                color = InkText,
+                style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.testTag(TrackingTestTags.TITLE)
             )
         }
 
         if (order == null) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                if (state.error != null) {
-                    Text(state.error.asString(), color = Color.Red, modifier = Modifier.testTag(TrackingTestTags.ERROR))
-                } else {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                }
+            if (state.error != null) {
+                ErrorState(
+                    message = state.error,
+                    onRetry = onRetry,
+                    modifier = Modifier.weight(1f),
+                    messageModifier = Modifier.testTag(TrackingTestTags.ERROR),
+                )
+            } else {
+                ListSkeleton(Modifier.padding(horizontal = 16.dp))
             }
             return@Column
         }
@@ -133,8 +137,8 @@ fun TrackingContent(state: TrackingUiState, onBack: () -> Unit) {
             if (state.error != null) {
                 Text(
                     text = state.error.asString(),
-                    color = PikarooTextGray,
-                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.testTag(TrackingTestTags.ERROR)
                 )
             }
@@ -168,25 +172,17 @@ fun TrackingContent(state: TrackingUiState, onBack: () -> Unit) {
 
 @Composable
 private fun DriverCard(name: String) {
-    Card(
-        modifier = Modifier.fillMaxWidth().testTag("tracking_driver_card"),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White)
-    ) {
+    PickarooCard(Modifier.fillMaxWidth().testTag("tracking_driver_card")) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(stringResource(R.string.tracking_driver_label), fontSize = 13.sp, color = PikarooTextGray)
-            Text(name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = InkText)
+            Text(stringResource(R.string.tracking_driver_label), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(name, style = MaterialTheme.typography.titleSmall)
         }
     }
 }
 
 @Composable
 private fun LiveMapCard(shop: MapPoint, destination: MapPoint, driver: MapPoint?, updatedAt: String?) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White)
-    ) {
+    PickarooCard(Modifier.fillMaxWidth()) {
         Column {
             OsmMapView(
                 shop = shop,
@@ -206,8 +202,8 @@ private fun LiveMapCard(shop: MapPoint, destination: MapPoint, driver: MapPoint?
                 val time = formatTime(updatedAt)
                 Text(
                     text = if (driver != null && time != null) stringResource(R.string.tracking_location_updated, time) else stringResource(R.string.tracking_waiting_driver),
-                    fontSize = 12.sp,
-                    color = PikarooTextGray,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp)
                 )
             }
@@ -220,22 +216,18 @@ private fun LegendDot(color: Color, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(10.dp).background(color, CircleShape))
         Spacer(modifier = Modifier.width(6.dp))
-        Text(label, fontSize = 12.sp, color = PikarooTextGray)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
 private fun TimelineCard(order: OrderDto, steps: List<TimelineStep>) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White)
-    ) {
+    PickarooCard(Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = stringResource(if (order.fulfilment == Fulfilment.PICKUP) R.string.order_fulfilment_pickup else R.string.order_fulfilment_delivery),
-                fontSize = 14.sp,
-                color = PikarooTextGray
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(12.dp))
             steps.forEachIndexed { index, step ->
@@ -247,34 +239,46 @@ private fun TimelineCard(order: OrderDto, steps: List<TimelineStep>) {
 
 @Composable
 private fun TimelineRow(step: TimelineStep, isLast: Boolean) {
-    val accent = when (step.state) {
-        StepState.DONE, StepState.CURRENT -> PikarooOrange
-        StepState.CANCELLED -> Color(0xFFD32F2F)
-        StepState.PENDING -> Color(0xFFD0D0D0)
-    }
+    val colors = MaterialTheme.colorScheme
 
-    Row(modifier = Modifier.testTag(TrackingTestTags.step(step.status, step.state))) {
+    Row(modifier = Modifier.height(IntrinsicSize.Min).testTag(TrackingTestTags.step(step.status, step.state))) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
                 modifier = Modifier
                     .size(24.dp)
-                    .background(if (step.state == StepState.PENDING) Color.White else accent, CircleShape)
-                    .background(if (step.state == StepState.CURRENT) PikarooLightOrange else Color.Transparent, CircleShape),
+                    .background(
+                        when (step.state) {
+                            StepState.DONE -> colors.primary
+                            StepState.CANCELLED -> colors.error
+                            StepState.CURRENT, StepState.PENDING -> colors.surface
+                        },
+                        CircleShape
+                    )
+                    .border(
+                        2.dp,
+                        when (step.state) {
+                            StepState.DONE, StepState.CURRENT -> colors.primary
+                            StepState.CANCELLED -> colors.error
+                            StepState.PENDING -> colors.outline
+                        },
+                        CircleShape
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 when (step.state) {
-                    StepState.DONE -> Icon(Icons.Default.Check, null, tint = Color.White, modifier = Modifier.size(14.dp))
-                    StepState.CANCELLED -> Icon(Icons.Default.Close, null, tint = Color.White, modifier = Modifier.size(14.dp))
-                    StepState.CURRENT -> Box(Modifier.size(10.dp).background(PikarooOrange, CircleShape))
-                    StepState.PENDING -> Box(Modifier.size(10.dp).background(accent, CircleShape))
+                    StepState.DONE -> Icon(Icons.Outlined.Check, null, tint = colors.onPrimary, modifier = Modifier.size(16.dp))
+                    StepState.CANCELLED -> Icon(Icons.Outlined.Close, null, tint = colors.onError, modifier = Modifier.size(16.dp))
+                    StepState.CURRENT -> Box(Modifier.size(10.dp).background(colors.primary, CircleShape))
+                    StepState.PENDING -> Unit
                 }
             }
             if (!isLast) {
                 Box(
                     modifier = Modifier
                         .width(2.dp)
-                        .height(28.dp)
-                        .background(if (step.state == StepState.DONE) PikarooOrange else Color(0xFFE0E0E0))
+                        .heightIn(min = 28.dp)
+                        .weight(1f)
+                        .background(if (step.state == StepState.DONE) colors.primary else colors.outlineVariant)
                 )
             }
         }
@@ -282,13 +286,13 @@ private fun TimelineRow(step: TimelineStep, isLast: Boolean) {
         Column(modifier = Modifier.padding(bottom = if (isLast) 0.dp else 12.dp)) {
             Text(
                 text = stringResource(step.labelRes),
-                fontSize = 16.sp,
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = if (step.state == StepState.CURRENT) FontWeight.Bold else FontWeight.Medium,
-                color = if (step.state == StepState.PENDING) PikarooTextGray else InkText
+                color = if (step.state == StepState.PENDING) colors.onSurfaceVariant else colors.onSurface
             )
             val time = formatTime(step.at)
             if (time != null) {
-                Text(text = time, fontSize = 12.sp, color = PikarooTextGray)
+                Text(text = time, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
         }
     }
@@ -297,26 +301,21 @@ private fun TimelineRow(step: TimelineStep, isLast: Boolean) {
 @Composable
 private fun PickupCodeCard(order: OrderDto) {
     val pickup = order.pickup ?: return
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = PikarooLightOrange)
-    ) {
-        Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    PickarooCard(Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             pickup.code?.takeIf(String::isNotBlank)?.let { code ->
-                Text(stringResource(R.string.tracking_pickup_code), fontSize = 14.sp, color = PikarooTextGray)
+                Text(stringResource(R.string.tracking_pickup_code), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = code,
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    style = MaterialTheme.typography.headlineLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.testTag(TrackingTestTags.PICKUP_CODE)
                 )
             }
             val slot = formatTime(pickup.slotStart)
             if (slot != null) {
-                Text(stringResource(R.string.order_time_slot, slot), fontSize = 13.sp, color = PikarooTextGray)
+                Text(stringResource(R.string.order_time_slot, slot), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -324,25 +323,21 @@ private fun PickupCodeCard(order: OrderDto) {
 
 @Composable
 private fun SummaryCard(order: OrderDto) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White)
-    ) {
+    PickarooCard(Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(stringResource(R.string.tracking_summary), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.tracking_summary), style = MaterialTheme.typography.titleLarge)
             Spacer(modifier = Modifier.height(8.dp))
             order.items.forEach { line ->
                 Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                    Text("${line.quantity} × ${line.name}", modifier = Modifier.weight(1f), fontSize = 14.sp)
-                    Text(localizedMxn(line.lineTotal), fontSize = 14.sp)
+                    Text("${line.quantity} × ${line.name}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Text(localizedMxn(line.lineTotal), style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = Color(0xFFF0F0F0))
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
             SummaryLine(stringResource(R.string.cart_subtotal), localizedMxn(order.subtotal))
             if (order.fulfilment == Fulfilment.DELIVERY) {
                 SummaryLine(stringResource(R.string.cart_delivery_fee), localizedMxn(order.deliveryFee))
-                order.delivery?.let { Text(it.address, fontSize = 12.sp, color = PikarooTextGray) }
+                order.delivery?.let { Text(it.address, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             Spacer(modifier = Modifier.height(4.dp))
             SummaryLine(stringResource(R.string.cart_total), localizedMxn(order.total), bold = true)
@@ -353,7 +348,7 @@ private fun SummaryCard(order: OrderDto) {
 @Composable
 private fun SummaryLine(label: String, value: String, bold: Boolean = false) {
     Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-        Text(label, modifier = Modifier.weight(1f), fontSize = 14.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal)
-        Text(value, fontSize = 14.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium)
+        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal)
+        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium)
     }
 }
