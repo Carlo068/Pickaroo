@@ -334,7 +334,10 @@
     </plurals>
 
     <!-- Checkout -->
-    <string name="checkout_review_pickup">Pickup · Centro branch · Collect today</string>
+    <string name="checkout_review_pickup">Pickup</string>
+    <string name="checkout_review_pickup_store">Pickup · %1$s</string>
+    <string name="checkout_review_pickup_time">Pickup · Collect %1$s</string>
+    <string name="checkout_review_pickup_store_time">Pickup · %1$s · Collect %2$s</string>
     <string name="checkout_review_delivery">Delivery · %1$s</string>
     <string name="checkout_review_message">%1$s\nTotal: %2$s\nPayment due: %3$s</string>
     <string name="checkout_pay_in_store">in store</string>
