@@ -98,7 +98,11 @@ fun OrderView(
             title = stringResource(R.string.checkout_review_title),
             message = stringResource(
                 R.string.checkout_review_message,
-                if (state.method == DeliveryMethod.PICKUP) stringResource(R.string.checkout_review_pickup)
+                if (state.method == DeliveryMethod.PICKUP) pickupReviewSummary(
+                    storeName = cart.storeName,
+                    slotStart = state.pickupSlotStart,
+                    timeZone = viewModel.pickupAvailability.timeZone,
+                )
                 else stringResource(R.string.checkout_review_delivery, state.address.trim()),
                 localizedMxn(updatedQuoteTotal ?: state.total(cart)),
                 stringResource(
@@ -479,6 +483,19 @@ private fun RowsSkeleton(message: String, modifier: Modifier = Modifier) {
 private fun SectionCard(content: @Composable ColumnScope.() -> Unit) {
     PickarooCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), content = content)
+    }
+}
+
+// Review-dialog pickup line: the cart's own store and the chosen slot; a missing part is left out, never invented.
+@Composable
+private fun pickupReviewSummary(storeName: String?, slotStart: String?, timeZone: String): String {
+    val store = storeName?.trim()?.takeIf { it.isNotEmpty() }
+    val time = slotStart?.takeIf { it.isNotBlank() }?.let { formatPickupSlot(it, timeZone) }
+    return when {
+        store != null && time != null -> stringResource(R.string.checkout_review_pickup_store_time, store, time)
+        store != null -> stringResource(R.string.checkout_review_pickup_store, store)
+        time != null -> stringResource(R.string.checkout_review_pickup_time, time)
+        else -> stringResource(R.string.checkout_review_pickup)
     }
 }
 
