@@ -17,6 +17,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.focus.onFocusEvent
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -218,7 +224,6 @@ fun LoginView(
                 modifier = Modifier.testTag(if (isLogin) "login_email" else "register_email"),
                 enabled = !uiState.isLoading
             )
-            if (!isLogin) Text(stringResource(R.string.register_password_hint), color = Color.Gray, fontSize = 12.sp)
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -234,6 +239,14 @@ fun LoginView(
                 modifier = Modifier.testTag(if (isLogin) "login_password" else "register_password"),
                 enabled = !uiState.isLoading
             )
+            if (!isLogin) {
+                Text(
+                    stringResource(R.string.register_password_hint),
+                    color = PikarooTextGray,
+                    fontSize = 12.sp,
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp).testTag("register_password_hint")
+                )
+            }
 
             if (!isLogin) {
                 Spacer(modifier = Modifier.height(16.dp))
@@ -268,14 +281,32 @@ fun LoginView(
                     modifier = Modifier.fillMaxWidth().testTag("auth_error")
                 )
             }
-            if (uiState.registrationSubmitted) {
+            if (uiState.registrationSubmitted && uiState.error == null) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     stringResource(R.string.register_verify_email),
-                    color = PikarooOrange,
+                    color = PikarooSuccess,
                     fontSize = 14.sp,
                     modifier = Modifier.fillMaxWidth().testTag("register_verify_email")
                 )
+            }
+            uiState.resendNotice?.let { notice ->
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = notice.asString(),
+                    color = PikarooSuccess,
+                    fontSize = 14.sp,
+                    modifier = Modifier.fillMaxWidth().testTag("verification_resend_notice")
+                )
+            }
+            val canResend = if (isLogin) uiState.emailNotVerified
+                else uiState.registrationSubmitted && uiState.verificationEmail != null
+            if (canResend) {
+                TextButton(
+                    onClick = viewModel::resendVerification,
+                    enabled = !uiState.isLoading,
+                    modifier = Modifier.align(Alignment.Start).testTag("resend_verification")
+                ) { Text(stringResource(R.string.register_verify_resend), color = PikarooOrange) }
             }
 
             if (isLogin && uiState.biometricEnabled && uiState.biometricAvailable && !uiState.biometricFallbackRequired) {
@@ -446,6 +477,7 @@ fun TabItem(text: String, isSelected: Boolean, onClick: () -> Unit, modifier: Mo
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LoginTextField(
     value: String,
@@ -460,7 +492,10 @@ fun LoginTextField(
     enabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+    // Scrolls the field above the keyboard when it gains focus (the root column also has imePadding).
+    val bringIntoView = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
+    Column(modifier = Modifier.fillMaxWidth().bringIntoViewRequester(bringIntoView)) {
         Text(
             text = label,
             fontSize = 14.sp,
@@ -470,7 +505,9 @@ fun LoginTextField(
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
-            modifier = modifier.fillMaxWidth(),
+            modifier = modifier.fillMaxWidth().onFocusEvent { focus ->
+                if (focus.isFocused) scope.launch { bringIntoView.bringIntoView() }
+            },
             enabled = enabled,
             placeholder = { Text(text = placeholder, color = Color.LightGray) },
             leadingIcon = { Icon(imageVector = icon, contentDescription = null, tint = PikarooTextGray) },
@@ -479,7 +516,7 @@ fun LoginTextField(
                     IconButton(onClick = onPasswordToggle) {
                         Icon(
                             imageVector = if (isPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                            contentDescription = null,
+                            contentDescription = stringResource(if (isPasswordVisible) R.string.password_hide else R.string.password_show),
                             tint = PikarooTextGray
                         )
                     }

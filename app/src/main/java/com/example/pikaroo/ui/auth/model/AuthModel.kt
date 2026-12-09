@@ -91,6 +91,12 @@ data class LoginUiState(
     val error: UiText? = null,
     val isLoggedIn: Boolean = false,
     val registrationSubmitted: Boolean = false,
+    /** Address the verification email went to after registering; null when there is nothing to resend. */
+    val verificationEmail: String? = null,
+    /** Login was rejected with EMAIL_NOT_VERIFIED (correct password, unverified email). */
+    val emailNotVerified: Boolean = false,
+    /** Success feedback shown after the verification email was resent. */
+    val resendNotice: UiText? = null,
     val biometricAvailable: Boolean = false,
     val biometricEnabled: Boolean = false,
     val showBiometricOptIn: Boolean = false,

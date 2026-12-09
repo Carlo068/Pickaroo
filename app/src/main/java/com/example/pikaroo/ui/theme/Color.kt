@@ -6,6 +6,8 @@ val PikarooOrange = Color(0xFFF15A24)
 val PikarooLightOrange = Color(0xFFFFEADC)
 val PikarooGray = Color(0xFFF5F5F5)
 val PikarooTextGray = Color(0xFF757575)
+/** Success text on white; dark enough for AA contrast. */
+val PikarooSuccess = Color(0xFF1B7F4B)
 val PikarooBackground = Color(0xFFFBFBFB)
 val PikarooSurface = Color(0xFFFFFFFF)
 val PikarooBorder = Color(0xFFE6E6E6)

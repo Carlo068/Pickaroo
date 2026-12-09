@@ -79,7 +79,6 @@
     <string name="register_error_password_long">Your password must be 1024 characters or fewer</string>
     <string name="register_password_hint">Use 10 to 1024 characters.</string>
     <string name="register_error_password_mismatch">The passwords don\'t match</string>
-    <string name="register_error_email_taken">That email address is already in use</string>
     <string name="register_error_name">Enter your name</string>
     <string name="register_error_generic">Couldn\'t create your account. Please try again.</string>
     <string name="register_error_offline">Couldn\'t connect. Try again, or sign in if your account was already created.</string>
@@ -507,4 +506,17 @@
         <item quantity="one">%1$d product</item>
         <item quantity="other">%1$d products</item>
     </plurals>
+    <string name="register_verify_resend">Resend verification email</string>
+    <string name="verification_resend_sent">If the account exists, we sent you a new verification email.</string>
+    <string name="login_error_email_not_verified">Verify your email before signing in</string>
+    <string name="common_error_rate_limited">Too many attempts. Wait a while and try again.</string>
+    <string name="password_show">Show password</string>
+    <string name="password_hide">Hide password</string>
+    <string name="verify_email_title">Verify your email</string>
+    <string name="verify_email_progress">Verifying your email…</string>
+    <string name="verify_email_success">Your email is verified. You can sign in now.</string>
+    <string name="verify_email_failed">This verification link is invalid or has expired. Sign in to request a new one.</string>
+    <string name="verify_email_to_login">Go to sign in</string>
+    <string name="verify_email_retry">Try again</string>
+    <string name="verify_email_continue">Continue</string>
 </resources>

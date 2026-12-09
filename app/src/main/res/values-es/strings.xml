@@ -79,7 +79,6 @@
     <string name="register_error_password_long">La contraseña debe tener 1024 caracteres o menos</string>
     <string name="register_password_hint">Usa de 10 a 1024 caracteres.</string>
     <string name="register_error_password_mismatch">Las contraseñas no coinciden</string>
-    <string name="register_error_email_taken">El correo electrónico ya está en uso</string>
     <string name="register_error_name">Ingresa tu nombre</string>
     <string name="register_error_generic">No se pudo crear la cuenta. Intenta de nuevo.</string>
     <string name="register_error_offline">No se pudo conectar. Intenta de nuevo o inicia sesión si ya se creó tu cuenta.</string>
@@ -507,4 +506,17 @@
         <item quantity="one">%1$d producto</item>
         <item quantity="other">%1$d productos</item>
     </plurals>
+    <string name="register_verify_resend">Reenviar correo de verificación</string>
+    <string name="verification_resend_sent">Si la cuenta existe, te enviamos un nuevo correo de verificación.</string>
+    <string name="login_error_email_not_verified">Verifica tu correo antes de iniciar sesión</string>
+    <string name="common_error_rate_limited">Demasiados intentos. Espera un poco e inténtalo de nuevo.</string>
+    <string name="password_show">Mostrar contraseña</string>
+    <string name="password_hide">Ocultar contraseña</string>
+    <string name="verify_email_title">Verifica tu correo</string>
+    <string name="verify_email_progress">Verificando tu correo…</string>
+    <string name="verify_email_success">Tu correo está verificado. Ya puedes iniciar sesión.</string>
+    <string name="verify_email_failed">Este enlace de verificación no es válido o venció. Inicia sesión para solicitar uno nuevo.</string>
+    <string name="verify_email_to_login">Ir a iniciar sesión</string>
+    <string name="verify_email_retry">Reintentar</string>
+    <string name="verify_email_continue">Continuar</string>
 </resources>

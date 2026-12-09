@@ -20,5 +20,7 @@ fun registrationErrorMessage(code: String?): UiText = UiText.Res(when (code) {
     "WEAK_PASSWORD" -> R.string.register_error_password_short
     "PASSWORD_TOO_SHORT" -> R.string.register_error_password_short
     "PASSWORD_TOO_LONG" -> R.string.register_error_password_long
+    "RATE_LIMITED" -> R.string.common_error_rate_limited
+    "SERVICE_UNAVAILABLE" -> R.string.common_error_service_unavailable
     else -> R.string.register_error_generic
 })

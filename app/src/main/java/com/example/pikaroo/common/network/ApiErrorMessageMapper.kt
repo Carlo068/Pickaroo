@@ -15,6 +15,8 @@ object ApiErrorMessageMapper {
         "FORBIDDEN" -> UiText.Res(R.string.common_error_forbidden)
         "NOT_FOUND" -> UiText.Res(R.string.common_error_not_found)
         "SERVICE_UNAVAILABLE" -> UiText.Res(R.string.common_error_service_unavailable)
+        "RATE_LIMITED" -> UiText.Res(R.string.common_error_rate_limited)
+        "EMAIL_NOT_VERIFIED" -> UiText.Res(R.string.login_error_email_not_verified)
         "VALIDATION_ERROR", "BAD_USER_INPUT", "GRAPHQL_VALIDATION_FAILED", "GRAPHQL_PARSE_FAILED",
         "INVALID_NAME", "INVALID_PRICE", "INVALID_STOCK", "INVALID_QUANTITY", "INVALID_DAY_FORMAT" ->
             UiText.Res(R.string.common_error_invalid_data)
@@ -37,6 +39,7 @@ object ApiErrorMessageMapper {
                 403 -> "FORBIDDEN"
                 404 -> "NOT_FOUND"
                 409 -> "QUOTE_MISMATCH"
+                429 -> "RATE_LIMITED"
                 503 -> "SERVICE_UNAVAILABLE"
                 else -> null
             })

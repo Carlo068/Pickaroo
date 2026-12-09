@@ -19,6 +19,8 @@ import com.example.pikaroo.ui.auth.model.RoleMode
 import com.example.pikaroo.ui.auth.view.LoginView
 import com.example.pikaroo.ui.auth.view.PasswordRecoveryView
 import com.example.pikaroo.ui.auth.data.PasswordRecoveryLink
+import com.example.pikaroo.ui.auth.data.EmailVerificationLink
+import com.example.pikaroo.ui.auth.view.VerifyEmailView
 import com.example.pikaroo.ui.auth.viewmodel.LogoutViewModel
 import com.example.pikaroo.ui.driver.view.DriverHomeView
 import com.example.pikaroo.ui.onboarding.data.OnboardingPreferences
@@ -35,14 +37,18 @@ fun AppNavigation(
     recoveryLink: PasswordRecoveryLink? = null,
     recoveryRequestId: Long = 0L,
     onRecoveryLinkHandled: () -> Unit = {},
+    verificationLink: EmailVerificationLink? = null,
+    verificationRequestId: Long = 0L,
+    onVerificationLinkHandled: () -> Unit = {},
 ) {
     val rootNavController = rememberNavController()
     val context = LocalContext.current
     val container = remember { context.appContainer() }
     val session = container.sessionRepository
 
-    val startDestination = remember(recoveryRequestId) {
+    val startDestination = remember(recoveryRequestId, verificationRequestId) {
         when {
+            verificationRequestId > 0L && verificationLink != null -> AppRoute.VerifyEmail.route
             recoveryRequestId > 0L && recoveryLink != null -> AppRoute.PasswordRecovery.route
             container.biometricCredentialStore?.isEnabled() == true -> AppRoute.Login.route
             initialOrderId != null && RoleMode.CUSTOMER in session.availableModes() -> AppRoute.Tabs.route
@@ -144,6 +150,21 @@ fun AppNavigation(
             )
         }
 
+        composable(AppRoute.VerifyEmail.route) {
+            VerifyEmailView(
+                link = verificationLink,
+                linkRequestId = verificationRequestId,
+                onLinkHandled = onVerificationLinkHandled,
+                hasSession = session.isLoggedIn() && session.activeMode() != null,
+                onGoToLogin = {
+                    rootNavController.navigate(verifyEmailExitRoute(session.isLoggedIn(), session.activeMode())) {
+                        popUpTo(AppRoute.VerifyEmail.route) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+            )
+        }
+
         composable(AppRoute.Catalog.route) {
             GuestCatalogView(onRequireLogin = {
                 rootNavController.navigate(AppRoute.Login.route) { launchSingleTop = true }
@@ -215,6 +236,11 @@ fun AppNavigation(
         }
     }
 
+    LaunchedEffect(verificationRequestId, verificationLink) {
+        if (verificationRequestId > 0L && verificationLink != null) {
+            rootNavController.navigate(AppRoute.VerifyEmail.route) { launchSingleTop = true }
+        }
+    }
     LaunchedEffect(recoveryRequestId, recoveryLink) {
         if (recoveryRequestId > 0L && recoveryLink != null) {
             rootNavController.navigate(AppRoute.PasswordRecovery.route) { launchSingleTop = true }
